@@ -1460,3 +1460,196 @@ input[type='range'] {
     bottom: 24px !important;
   }
 }
+
+
+/* COMPACT GRAPHICAL HUD BAR (MAXIMIZED VIEWPORT) */
+.compact-hud-root {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.compact-hud-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: rgba(3, 19, 32, 0.78);
+  border: 1px solid rgba(186, 230, 253, 0.25);
+  backdrop-filter: blur(10px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.compact-hud-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.compact-hud-metrics,
+.compact-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.compact-compass {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.compact-compass-deg {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #e0f2fe;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+
+.compact-chip.alert {
+  border-color: rgba(248, 113, 113, 0.75);
+  background: rgba(127, 29, 29, 0.55);
+}
+
+.mini-bar-track {
+  width: 26px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+}
+
+.mini-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+
+.compact-gauge {
+  width: 44px !important;
+  height: 7px !important;
+  margin: 0 !important;
+}
+
+.compact-vel {
+  display: inline-flex;
+  align-items: center;
+}
+
+.compact-pill {
+  padding: 5px 8px !important;
+  min-height: 28px !important;
+  font-size: 0.74rem !important;
+}
+
+.compact-alert-stack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+/* TOP-LEFT CAMERA & FLASHLIGHT TOOLS */
+.top-left-tools {
+  position: absolute;
+  top: max(66px, calc(env(safe-area-inset-top) + 60px));
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 11;
+  pointer-events: auto;
+}
+
+.mini-tool-btn {
+  width: 52px;
+  height: 46px;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 3px;
+  font-size: 0.65rem;
+}
+
+/* RIGHT-THUMB ERGONOMIC D-PAD */
+.right-dpad-cluster {
+  flex-direction: column;
+  align-items: flex-end !important;
+  gap: 8px;
+}
+
+.dpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 48px);
+  gap: 5px;
+  align-items: center;
+  justify-items: center;
+}
+
+.dpad-btn {
+  width: 52px;
+  height: 48px;
+  border-radius: 14px;
+  padding: 0;
+}
+
+.dpad-spacer {
+  width: 52px;
+  height: 48px;
+  pointer-events: none;
+}
+
+.dpad-center-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.25);
+  border: 1px solid rgba(186, 230, 253, 0.4);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .compact-hud-bar {
+    padding: 5px 7px;
+    border-radius: 12px;
+  }
+  .top-left-tools {
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    left: max(8px, env(safe-area-inset-left));
+    flex-direction: row;
+  }
+  .dpad-grid {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 4px;
+  }
+  .dpad-btn {
+    width: 48px;
+    height: 44px;
+  }
+  .dpad-spacer {
+    width: 48px;
+    height: 44px;
+  }
+}

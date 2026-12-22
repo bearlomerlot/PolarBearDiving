@@ -101,6 +101,8 @@ const EMPTY_CONTROLS: ControlInputs = {
   drysuitDeflate: false,
   moveForward: false,
   moveBackward: false,
+  turnLeft: false,
+  turnRight: false,
   flashlightMode: 'off',
   kickStyle: 'frog',
 };

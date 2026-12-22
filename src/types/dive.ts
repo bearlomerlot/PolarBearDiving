@@ -244,6 +244,8 @@ export interface ControlInputs {
   drysuitDeflate: boolean;
   moveForward: boolean;
   moveBackward: boolean;
+  turnLeft: boolean;
+  turnRight: boolean;
   flashlightMode: FlashlightMode;
   kickStyle: KickStyle;
 }

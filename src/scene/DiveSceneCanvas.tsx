@@ -1350,7 +1350,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     // Exhale 3D rising bubbles (upgraded with bubbles_2.glb for both player & buddy divers)
     const exhaleCount = 48;
-    const fallbackExhaleGeo = new THREE.SphereGeometry(0.06, 8, 8);
+    const fallbackExhaleGeo = new THREE.SphereGeometry(0.025, 8, 8);
     const exhaleMat = new THREE.MeshStandardMaterial({
       color: '#e0f2fe',
       roughness: 0.1,
@@ -1377,7 +1377,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         bb.getCenter(ctr);
       }
       const maxE = Math.max(sz.x, sz.y, sz.z, 0.001);
-      const scale = 0.28 / maxE;
+      const scale = 0.11 / maxE;
       g.translate(-ctr.x, -ctr.y, -ctr.z);
       g.scale(scale, scale, scale);
       exhaleBubbles.forEach((b) => {
@@ -1787,6 +1787,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         rescueBeacon.visible = false;
       }
 
+      if (ctrl.turnLeft) yaw += 0.024;
+      if (ctrl.turnRight) yaw -= 0.024;
+
       camera.position.set(phys.posX, -phys.depthM, phys.posZ);
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
@@ -1891,7 +1894,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           b.mesh.position.x += b.vx + Math.sin(t * 5 + b.life * 8) * 0.004;
           b.mesh.position.y += b.vy;
           b.mesh.position.z += b.vz;
-          b.mesh.scale.setScalar(0.6 + (1 - b.life) * 1.1);
+          b.mesh.scale.setScalar(0.45 + (1 - b.life) * 0.65);
           if (b.life <= 0) b.mesh.visible = false;
         }
       });
