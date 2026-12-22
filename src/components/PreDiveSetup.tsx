@@ -1,0 +1,970 @@
+import React, { useState } from 'react';
+import {
+  Anchor,
+  Calendar,
+  CloudSun,
+  Compass,
+  Droplets,
+  Eye,
+  Gauge,
+  Globe,
+  MapPin,
+  Moon,
+  Play,
+  Scale,
+  Thermometer,
+  Trophy,
+  User,
+  Users,
+  Video,
+  Volume2,
+  VolumeX,
+  Waves,
+} from 'lucide-react';
+import {
+  CERT_MAX_DEPTH_M,
+  CertificationLevel,
+  CurrentPatternType,
+  CurrentStrengthLevel,
+  CustomMapConfig,
+  DivePlanConfig,
+  DiverProfile,
+  DiverRole,
+  DiveSite,
+  GameMode,
+  GearConfig,
+  Gender,
+  LeaderboardEntry,
+  UiFontMode,
+  WeatherType,
+} from '../types/dive';
+import { CYLINDERS, EXPOSURE_SUITS } from '../data/gear';
+import { DIVE_SITES } from '../data/diveSites';
+import {
+  estimateDiverBodyBuoyancyKg,
+  estimateRecommendedBallastKg,
+} from '../engine/buoyancyPhysics';
+import {
+  computeCurrentSpeedMs,
+  computeLightingState,
+  computeWaterTemperatureC,
+  formatDirectionLabel,
+} from '../engine/environmentEngine';
+import { DiveLogEntry } from '../engine/diveLogbook';
+import {
+  FirebaseRoomConfig,
+  MultiplayerSnapshot,
+  generateRoomCode,
+} from '../engine/multiplayerRoom';
+import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName } from '../i18n/translations';
+
+interface PreDiveSetupProps {
+  lang: LanguageCode;
+  t: Translations;
+  profile: DiverProfile;
+  gear: GearConfig;
+  site: DiveSite;
+  plan: DivePlanConfig;
+  leaderboard: LeaderboardEntry[];
+  gasUrl: string;
+  gasSyncing: boolean;
+  uiFontMode: UiFontMode;
+  customMap: CustomMapConfig;
+  isMuted: boolean;
+  enableEntryCutscene: boolean;
+  logbook: DiveLogEntry[];
+  multiplayer: MultiplayerSnapshot;
+  firebaseConfig: FirebaseRoomConfig;
+  onJoinRoom: (roomCode: string, cfg: FirebaseRoomConfig) => void;
+  onLeaveRoom: () => void;
+  onChangeLang: (lang: LanguageCode) => void;
+  onChangeProfile: (next: DiverProfile) => void;
+  onChangeGear: (next: GearConfig) => void;
+  onChangeSite: (next: DiveSite) => void;
+  onChangePlan: (next: DivePlanConfig) => void;
+  onChangeGasUrl: (url: string) => void;
+  onChangeUiFontMode: (mode: UiFontMode) => void;
+  onChangeCustomMap: (next: CustomMapConfig) => void;
+  onToggleMute: () => void;
+  onChangeEnableEntryCutscene: (enabled: boolean) => void;
+  onRefreshLeaderboard: () => void;
+  onOpenTutorial: () => void;
+  onStartDive: () => void;
+}
+
+export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
+  lang,
+  t,
+  profile,
+  gear,
+  site,
+  plan,
+  leaderboard,
+  gasUrl,
+  gasSyncing,
+  uiFontMode,
+  customMap,
+  isMuted,
+  enableEntryCutscene,
+  logbook,
+  multiplayer,
+  firebaseConfig,
+  onJoinRoom,
+  onLeaveRoom,
+  onChangeLang,
+  onChangeProfile,
+  onChangeGear,
+  onChangeSite,
+  onChangePlan,
+  onChangeGasUrl,
+  onChangeUiFontMode,
+  onChangeCustomMap,
+  onToggleMute,
+  onChangeEnableEntryCutscene,
+  onRefreshLeaderboard,
+  onOpenTutorial,
+  onStartDive,
+}) => {
+  const [logbookOpen, setLogbookOpen] = useState(false);
+  const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
+  const [fbCfg, setFbCfg] = useState<FirebaseRoomConfig>(firebaseConfig);
+  const [showFbCfg, setShowFbCfg] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 780 : true
+  );
+  const month = Math.max(1, Math.min(12, Number(plan.diveDate.split('-')[1]) || 7));
+  const recommendedBallast = estimateRecommendedBallastKg(profile, gear);
+  const bodyBuoyancy = estimateDiverBodyBuoyancyKg(profile);
+  const surfaceTemp = computeWaterTemperatureC(site, month, 1);
+  const deepTemp = computeWaterTemperatureC(site, month, site.maxDepthM * 0.85);
+  const currentSpeed = computeCurrentSpeedMs(site, month);
+  const currentDir = formatDirectionLabel(site.currentDirectionDeg);
+  const lightingPreview = computeLightingState(site, 5, plan.diveTime, plan.weather);
+
+  const selectedSuit = EXPOSURE_SUITS[gear.suitId];
+  const thermalWarning =
+    deepTemp < selectedSuit.recommendedTempC[0] - 2 ? t.chillyWarning : null;
+
+  return (
+    <div className="setup-screen">
+      <header className="setup-header">
+        <div className="header-top-row">
+          <div className="brand-badge">
+            <Waves size={18} />
+            <span>PolarBearDiving</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className={`chip-btn ${uiFontMode === 'young' ? 'active' : ''}`}
+              onClick={() => onChangeUiFontMode('young')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
+            >
+              <Eye size={14} />
+              <span>{t.ui.fontYoung}</span>
+            </button>
+            <button
+              type="button"
+              className={`chip-btn ${uiFontMode === 'presbyopia' ? 'active' : ''}`}
+              onClick={() => onChangeUiFontMode('presbyopia')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
+            >
+              <Eye size={16} />
+              <span>{t.ui.fontPresbyopia}</span>
+            </button>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={onToggleMute}
+              title={t.ui.musicOn}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
+            >
+              {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              <span>{isMuted ? t.ui.musicOff : t.ui.musicOn}</span>
+            </button>
+            <div className="lang-switcher">
+              <Globe size={15} />
+              <select
+                value={lang}
+                onChange={(e) => onChangeLang(e.target.value as LanguageCode)}
+                aria-label="Language"
+              >
+                {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
+                  <option key={code} value={code}>
+                    {LANGUAGE_LABELS[code]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <h1>PolarBearDiving</h1>
+        <p className="setup-subtitle">{t.appSubtitle}</p>
+        <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="chip-btn active"
+            onClick={onOpenTutorial}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {t.ui.tutBtn}
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setLogbookOpen(true)}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {t.ui.logbookBtn} ({logbook.length})
+          </button>
+          <button
+            type="button"
+            className={`chip-btn ${showAdvanced ? 'active' : ''}`}
+            onClick={() => setShowAdvanced((v) => !v)}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {showAdvanced ? t.ui.collapseAdv : t.ui.expandAdv}
+          </button>
+        </div>
+      </header>
+
+      <div className="setup-grid">
+        {/* 1. Diver Profile */}
+        <section className="setup-card">
+          <div className="card-title">
+            <User size={18} />
+            <h2>{t.secProfile}</h2>
+          </div>
+
+          <div className="field-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <label style={{ margin: 0 }}>{t.ui.diverNameLabel}</label>
+              <button
+                type="button"
+                className="chip-btn"
+                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
+                onClick={() => {
+                  onChangeProfile({ ...profile, name: generateRandomFunnyName(lang) });
+                }}
+              >
+                {t.ui.randomNameBtn}
+              </button>
+            </div>
+            <input
+              type="text"
+              className="select-input"
+              maxLength={24}
+              value={profile.name}
+              placeholder={t.ui.diverNameLabel}
+              onChange={(e) => onChangeProfile({ ...profile, name: e.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label>{t.gender}</label>
+            <div className="segmented-control">
+              {(['female', 'male', 'non-binary'] as Gender[]).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className={profile.gender === g ? 'active' : ''}
+                  onClick={() => onChangeProfile({ ...profile, gender: g })}
+                >
+                  {g === 'female' ? t.female : g === 'male' ? t.male : t.nonBinary}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label>{t.ui.gameModeLabel}</label>
+            <div className="segmented-control" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))' }}>
+              {(
+                [
+                  { id: 'standard', label: t.ui.modeStandard },
+                  { id: 'zen', label: t.ui.modeZen },
+                  { id: 'instructor', label: t.ui.modeInstructor },
+                  { id: 'rescue', label: t.ui.modeRescue },
+                ] as { id: GameMode; label: string }[]
+              ).map((gm) => (
+                <button
+                  key={gm.id}
+                  type="button"
+                  className={plan.gameMode === gm.id ? 'active' : ''}
+                  onClick={() => onChangePlan({ ...plan, gameMode: gm.id })}
+                >
+                  {gm.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label>{t.ui.certLabel}</label>
+            <div className="segmented-control" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))' }}>
+              {(
+                [
+                  { id: 'dsd', label: t.ui.certDsd },
+                  { id: 'ow', label: 'Open Water (18m)' },
+                  { id: 'aow', label: 'Advanced OW (30m)' },
+                  { id: 'deep', label: t.ui.certDeep },
+                  { id: 'nitrox', label: t.ui.certNitrox },
+                ] as { id: CertificationLevel; label: string }[]
+              ).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={profile.certification === c.id ? 'active' : ''}
+                  onClick={() => onChangeProfile({ ...profile, certification: c.id })}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <span style={{ fontSize: '0.72rem', color: '#7dd3fc' }}>
+              {t.ui.maxDepthLimit}: {Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification])} m
+            </span>
+          </div>
+
+          <div className="slider-row">
+            <div className="slider-label">
+              <span>{t.height}</span>
+              <strong>{profile.heightCm} cm</strong>
+            </div>
+            <input
+              type="range"
+              min={145}
+              max={205}
+              value={profile.heightCm}
+              onChange={(e) =>
+                onChangeProfile({ ...profile, heightCm: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="slider-row">
+            <div className="slider-label">
+              <span>{t.weight}</span>
+              <strong>{profile.weightKg} kg</strong>
+            </div>
+            <input
+              type="range"
+              min={45}
+              max={125}
+              value={profile.weightKg}
+              onChange={(e) =>
+                onChangeProfile({ ...profile, weightKg: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="metric-pill">
+            {t.bodyBuoyancy}: <strong>+{bodyBuoyancy.toFixed(1)} kg</strong>
+          </div>
+        </section>
+
+        {/* 2. Exposure Suit & Cylinder (Collapsible on mobile for fast dive start) */}
+        {showAdvanced && <section className="setup-card">
+          <div className="card-title">
+            <Gauge size={18} />
+            <h2>{t.secGear}</h2>
+          </div>
+
+          <div className="field-group">
+            <label>{t.exposureSuit}</label>
+            <div className="option-list">
+              {Object.values(EXPOSURE_SUITS).map((suit) => (
+                <button
+                  key={suit.id}
+                  type="button"
+                  className={`option-card ${gear.suitId === suit.id ? 'selected' : ''}`}
+                  onClick={() => onChangeGear({ ...gear, suitId: suit.id })}
+                >
+                  <div className="option-top">
+                    <strong>{t.suits[suit.id]?.name || suit.name}</strong>
+                    <span className="tag">
+                      {suit.recommendedTempC[0]}–{suit.recommendedTempC[1]}°C
+                    </span>
+                  </div>
+                  <p>{t.suits[suit.id]?.desc || suit.description}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label>{t.scubaCylinder}</label>
+            <div className="option-list two-col">
+              {Object.values(CYLINDERS).map((cyl) => (
+                <button
+                  key={cyl.id}
+                  type="button"
+                  className={`option-card ${gear.cylinderId === cyl.id ? 'selected' : ''}`}
+                  onClick={() => onChangeGear({ ...gear, cylinderId: cyl.id })}
+                >
+                  <div className="option-top">
+                    <strong>{t.cylinders[cyl.id]?.name || cyl.name}</strong>
+                    <span className="tag">200±10 bar</span>
+                  </div>
+                  <p>
+                    {t.fullBuoyancy}: {cyl.fullBuoyancyKg > 0 ? '+' : ''}
+                    {cyl.fullBuoyancyKg} kg · {t.emptyBuoyancy}: {cyl.emptyBuoyancyKg > 0 ? '+' : ''}
+                    {cyl.emptyBuoyancyKg} kg
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>}
+
+        {/* 3. Ballast Weight & Entry Method (Boat / Shore) */}
+        <section className="setup-card">
+          <div className="card-title">
+            <Scale size={18} />
+            <h2>{t.secBallast}</h2>
+          </div>
+
+          <div className="ballast-controls">
+            <button
+              type="button"
+              className="step-btn"
+              onClick={() =>
+                onChangeGear({
+                  ...gear,
+                  ballastWeightKg: Math.max(0, Math.round((gear.ballastWeightKg - 0.5) * 2) / 2),
+                })
+              }
+            >
+              −0.5 kg
+            </button>
+            <div className="ballast-readout">
+              <strong>{gear.ballastWeightKg.toFixed(1)} kg</strong>
+              <span>{t.leadWeightBelt}</span>
+            </div>
+            <button
+              type="button"
+              className="step-btn"
+              onClick={() =>
+                onChangeGear({
+                  ...gear,
+                  ballastWeightKg: Math.min(20, Math.round((gear.ballastWeightKg + 0.5) * 2) / 2),
+                })
+              }
+            >
+              +0.5 kg
+            </button>
+          </div>
+
+          <div className="recommend-row">
+            <span>
+              {t.recommendedBallast}: <strong>{recommendedBallast.toFixed(1)} kg</strong>
+            </span>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={() =>
+                onChangeGear({ ...gear, ballastWeightKg: recommendedBallast })
+              }
+            >
+              {t.autoMatch}
+            </button>
+          </div>
+
+          <div className="field-group">
+            <label>
+              <Anchor size={13} /> {t.entryMethod}
+            </label>
+            <div className="option-list two-col">
+              <button
+                type="button"
+                className={`option-card ${plan.entryMethod === 'boat' ? 'selected' : ''}`}
+                onClick={() => onChangePlan({ ...plan, entryMethod: 'boat' })}
+              >
+                <strong>🚤 {t.boatDive}</strong>
+                <p>{t.boatDiveDesc}</p>
+              </button>
+              <button
+                type="button"
+                className={`option-card ${plan.entryMethod === 'shore' ? 'selected' : ''}`}
+                onClick={() => onChangePlan({ ...plan, entryMethod: 'shore' })}
+              >
+                <strong>🏖️ {t.shoreDive}</strong>
+                <p>{t.shoreDiveDesc}</p>
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>{t.ui.cutsceneLabel}</span>
+              <button
+                type="button"
+                className={`chip-btn ${enableEntryCutscene ? 'active' : ''}`}
+                onClick={() => onChangeEnableEntryCutscene(!enableEntryCutscene)}
+              >
+                {enableEntryCutscene ? t.ui.cutsceneOn : t.ui.cutsceneOff}
+              </button>
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label>
+              <Users size={13} /> {t.buddyCountLabel}: <strong>{plan.buddyCount}</strong>
+            </label>
+            <input
+              type="range"
+              min={1}
+              max={5}
+              value={plan.buddyCount}
+              onChange={(e) =>
+                onChangePlan({ ...plan, buddyCount: Math.max(1, Number(e.target.value)) })
+              }
+            />
+          </div>
+
+          <div className="field-group">
+            <label>{t.diverRoleLabel}</label>
+            <div className="segmented-control">
+              {(
+                [
+                  { id: 'guide', label: t.roleGuide },
+                  { id: 'participant', label: t.roleParticipant },
+                  { id: 'sweep', label: t.roleSweep },
+                ] as { id: DiverRole; label: string }[]
+              ).map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={plan.diverRole === r.id ? 'active' : ''}
+                  onClick={() => onChangePlan({ ...plan, diverRole: r.id })}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {thermalWarning && <div className="warning-banner">{thermalWarning}</div>}
+        </section>
+
+        {/* 4. Dive Site, Date, Time & Weather */}
+        <section className="setup-card">
+          <div className="card-title">
+            <MapPin size={18} />
+            <h2>{t.secSite}</h2>
+          </div>
+
+          <div className="option-list two-col">
+            <div className="field-group">
+              <label>
+                <Calendar size={12} /> {t.diveDateLabel}
+              </label>
+              <input
+                type="date"
+                className="select-input"
+                value={plan.diveDate}
+                onChange={(e) => onChangePlan({ ...plan, diveDate: e.target.value })}
+              />
+            </div>
+            <div className="field-group">
+              <label>
+                {lightingPreview.isNightDive ? <Moon size={12} /> : <CloudSun size={12} />} {t.diveTimeLabel}
+              </label>
+              <input
+                type="time"
+                className="select-input"
+                value={plan.diveTime}
+                onChange={(e) => onChangePlan({ ...plan, diveTime: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label>{t.weatherLabel}</label>
+            <div className="segmented-control" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+              {(
+                [
+                  { id: 'sunny', label: t.weatherSunny },
+                  { id: 'cloudy', label: t.weatherCloudy },
+                  { id: 'overcast', label: t.weatherOvercast },
+                  { id: 'stormy', label: t.weatherStormy },
+                ] as { id: WeatherType; label: string }[]
+              ).map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  className={plan.weather === w.id ? 'active' : ''}
+                  onClick={() => onChangePlan({ ...plan, weather: w.id })}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="metric-pill">
+            {lightingPreview.isNightDive
+              ? t.nightDiveBanner
+              : `${t.dayLightBanner}${Math.round(lightingPreview.ambientLight * 100)}%`}
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="dive-site-select">{t.ui.siteSelectLabel} ({DIVE_SITES.length})</label>
+            <select
+              id="dive-site-select"
+              value={site.id}
+              onChange={(e) => {
+                const found = DIVE_SITES.find((s) => s.id === e.target.value);
+                if (found) onChangeSite(found);
+              }}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: 'rgba(15, 23, 42, 0.88)',
+                border: '1.5px solid rgba(56, 189, 248, 0.5)',
+                color: '#f8fafc',
+                fontSize: '0.92rem',
+                fontWeight: 700,
+              }}
+            >
+              {DIVE_SITES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.maxDepthM}{t.maxDepthUnit} · {t.topographies[s.topography] || s.topography})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="option-card selected" style={{ marginTop: 4 }}>
+            <div className="option-top">
+              <strong>{site.name}</strong>
+              <span className="tag">{site.maxDepthM}{t.maxDepthUnit}</span>
+            </div>
+            <p>
+              {site.region} · {t.topographies[site.topography] || site.topography.replace('-', ' ')}
+            </p>
+            <p style={{ marginTop: 4, color: '#cbd5e1' }}>{site.description}</p>
+            {site.panorama.youtubeVideoId && (
+              <span className="yt-badge">
+                <Video size={12} /> {t.videoRef}:{' '}
+                {site.panorama.referenceVideos
+                  ? site.panorama.referenceVideos.map((v) => v.youtubeVideoId).join(' / ')
+                  : site.panorama.youtubeVideoId}
+              </span>
+            )}
+          </div>
+
+          <div className="env-summary">
+            <div>
+              <Thermometer size={14} />
+              <span>
+                {surfaceTemp}°C → {deepTemp}°C
+              </span>
+            </div>
+            <div>
+              <Compass size={14} />
+              <span>
+                {t.current} {currentSpeed} m/s ({currentDir})
+              </span>
+            </div>
+            <div>
+              <Droplets size={14} />
+              <span>{t.visibilityLabel} {customMap.useCustomMap ? customMap.visibilityM : site.visibilityM}m</span>
+            </div>
+          </div>
+
+          {/* GPS + Pedometer Mode Toggle (Default OFF) */}
+          <div style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.55)', border: '1px solid rgba(52, 211, 153, 0.3)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '0.88rem', color: '#34d399' }}>{t.ui.gpsModeTitle}</strong>
+              <button
+                type="button"
+                className={`chip-btn ${plan.gpsModeEnabled ? 'active' : ''}`}
+                onClick={() => onChangePlan({ ...plan, gpsModeEnabled: !plan.gpsModeEnabled })}
+              >
+                {plan.gpsModeEnabled ? t.ui.gpsModeOn : t.ui.gpsModeOff}
+              </button>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4 }}>
+              {plan.gpsModeEnabled ? t.ui.gpsDescOn : t.ui.gpsDescOff}
+            </p>
+          </div>
+
+          {/* Custom Dive Map Parameters */}
+          <div style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.55)', border: '1px solid rgba(125, 211, 252, 0.25)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '0.88rem', color: '#38bdf8' }}>{t.ui.customMapTitle} ({CERT_MAX_DEPTH_M[profile.certification]}m)</strong>
+              <button
+                type="button"
+                className={`chip-btn ${customMap.useCustomMap ? 'active' : ''}`}
+                onClick={() => onChangeCustomMap({ ...customMap, useCustomMap: !customMap.useCustomMap })}
+              >
+                {customMap.useCustomMap ? t.ui.customMapActive : t.ui.customMapEnable}
+              </button>
+            </div>
+            {customMap.useCustomMap && (
+              <>
+                <div className="field-group">
+                  <label>{t.ui.currentStrengthLabel}</label>
+                  <div className="segmented-control" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(54px, 1fr))' }}>
+                    {(
+                      [
+                        { id: 'none', label: t.ui.curNone },
+                        { id: 'weak', label: t.ui.curWeak },
+                        { id: 'moderate', label: t.ui.curMod },
+                        { id: 'strong', label: t.ui.curStrong },
+                        { id: 'extreme', label: t.ui.curExtreme },
+                      ] as { id: CurrentStrengthLevel; label: string }[]
+                    ).map((lv) => (
+                      <button
+                        key={lv.id}
+                        type="button"
+                        className={customMap.currentStrength === lv.id ? 'active' : ''}
+                        onClick={() => onChangeCustomMap({ ...customMap, currentStrength: lv.id })}
+                      >
+                        {lv.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="field-group">
+                  <label>{t.ui.currentPatternLabel}</label>
+                  <div className="segmented-control" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(78px, 1fr))' }}>
+                    {(
+                      [
+                        { id: 'against', label: t.ui.patAgainst },
+                        { id: 'with', label: t.ui.patWith },
+                        { id: 'up-down', label: t.ui.patUpDown },
+                        { id: 'washing-machine', label: t.ui.patWash },
+                      ] as { id: CurrentPatternType; label: string }[]
+                    ).map((pt) => (
+                      <button
+                        key={pt.id}
+                        type="button"
+                        className={customMap.currentPattern === pt.id ? 'active' : ''}
+                        onClick={() => onChangeCustomMap({ ...customMap, currentPattern: pt.id })}
+                      >
+                        {pt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="slider-row">
+                  <div className="slider-label">
+                    <span>{t.ui.customVisLabel}</span>
+                    <strong>{customMap.visibilityM} m</strong>
+                  </div>
+                  <input
+                    type="range"
+                    min={5}
+                    max={50}
+                    step={1}
+                    value={customMap.visibilityM}
+                    onChange={(e) => onChangeCustomMap({ ...customMap, visibilityM: Number(e.target.value) })}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* 4. Dedicated Friends Leaderboard & Multiplayer Room Card */}
+        <section className="setup-card">
+          {/* Firebase Realtime Database Multiplayer Room (Default: Solo Mode) */}
+          <div style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.65)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '0.88rem', color: '#38bdf8' }}>
+                👥 多人同房連線（{multiplayer.status === 'connected' ? `房間 ${multiplayer.roomCode} · ${multiplayer.peers.length + 1}人` : '預設單人模式'}）
+              </strong>
+              <button type="button" className="chip-btn" style={{ padding: '3px 8px', fontSize: '0.72rem' }} onClick={() => setShowFbCfg((v) => !v)}>
+                {showFbCfg ? '收合 Firebase 設定' : '⚙️ Firebase 設定'}
+              </button>
+            </div>
+
+            {multiplayer.status === 'connected' ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.8rem', color: '#6ee7b7', fontWeight: 700 }}>
+                  ✅ 已連線 · 房號 {multiplayer.roomCode}
+                </span>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                  onClick={() => navigator.clipboard?.writeText(multiplayer.roomCode).catch(() => {})}
+                >
+                  📋 複製房號
+                </button>
+                <button type="button" className="chip-btn" style={{ padding: '4px 10px', fontSize: '0.76rem', borderColor: '#f87171', color: '#fca5a5' }} onClick={onLeaveRoom}>
+                  離開房間（回單人）
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  value={roomInput}
+                  onChange={(e) => setRoomInput(e.target.value.toUpperCase())}
+                  placeholder="輸入房號 (例: BEAR-1234)"
+                  style={{ flex: '1 1 130px', fontSize: '0.84rem', padding: '7px 10px', borderRadius: 8, background: 'rgba(2,16,28,0.85)', border: '1px solid rgba(125,211,252,0.35)', color: '#f8fafc' }}
+                />
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => setRoomInput(generateRoomCode())}
+                >
+                  🎲 產生房號
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn active"
+                  disabled={multiplayer.status === 'connecting'}
+                  onClick={() => {
+                    const code = roomInput.trim() || generateRoomCode();
+                    setRoomInput(code);
+                    onJoinRoom(code, fbCfg);
+                  }}
+                >
+                  {multiplayer.status === 'connecting' ? '連線中…' : '加入房間'}
+                </button>
+              </div>
+            )}
+
+            {multiplayer.errorMessage && (
+              <div style={{ fontSize: '0.76rem', color: '#fde68a' }}>
+                ⚠️ {multiplayer.errorMessage}
+              </div>
+            )}
+
+            {showFbCfg && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4, borderTop: '1px solid rgba(148,163,184,0.2)' }}>
+                <input
+                  type="url"
+                  value={fbCfg.databaseURL}
+                  onChange={(e) => setFbCfg({ ...fbCfg, databaseURL: e.target.value })}
+                  placeholder="Firebase databaseURL (https://polarbeardiving-dca94-default-rtdb.firebaseio.com)"
+                  style={{ fontSize: '0.78rem', padding: '6px 8px', borderRadius: 6, background: 'rgba(2,16,28,0.85)', border: '1px solid rgba(125,211,252,0.28)', color: '#e2e8f0' }}
+                />
+                <input
+                  type="text"
+                  value={fbCfg.apiKey}
+                  onChange={(e) => setFbCfg({ ...fbCfg, apiKey: e.target.value })}
+                  placeholder="Firebase auth/apiKey（若 RTDB 規則為公開讀寫可留空）"
+                  style={{ fontSize: '0.78rem', padding: '6px 8px', borderRadius: 6, background: 'rgba(2,16,28,0.85)', border: '1px solid rgba(125,211,252,0.28)', color: '#e2e8f0' }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="card-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Trophy size={18} color="#fbbf24" />
+              <h2>{t.ui.leaderboardTitle}</h2>
+            </div>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={onRefreshLeaderboard}
+              disabled={gasSyncing}
+            >
+              {gasSyncing ? t.ui.syncing : t.ui.syncLeaderboard}
+            </button>
+          </div>
+          <div className="leaderboard-box" style={{ marginTop: 0 }}>
+            {leaderboard.length === 0 ? (
+              <div style={{ fontSize: '0.86rem', color: '#94a3b8', padding: '8px 0' }}>
+                {t.ui.noLeaderboard}
+              </div>
+            ) : (
+              leaderboard.slice(0, 10).map((entry, idx) => (
+                <div key={entry.id} className="leaderboard-row">
+                  <span>
+                    #{idx + 1} <strong>{entry.diverName}</strong> ·{' '}
+                    <em style={{ color: '#7dd3fc' }}>{entry.rarestSpeciesName}</em>
+                  </span>
+                  <strong>{entry.totalScore} pts</strong>
+                </div>
+              ))
+            )}
+            <div style={{ marginTop: 10 }}>
+              <input
+                type="url"
+                value={gasUrl}
+                onChange={(e) => onChangeGasUrl(e.target.value)}
+                placeholder={t.ui.gasUrlPlaceholder}
+                style={{ width: '100%', fontSize: '0.84rem', padding: '8px 10px', borderRadius: 8, background: 'rgba(15,23,42,0.75)', border: '1px solid rgba(125,211,252,0.3)', color: '#f8fafc' }}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div
+        className="setup-footer"
+        style={{
+          position: 'sticky',
+          bottom: 8,
+          zIndex: 40,
+          paddingTop: 8,
+          background: 'linear-gradient(to top, rgba(2, 16, 28, 0.92), transparent)',
+        }}
+      >
+        <button type="button" className="primary-dive-btn" onClick={onStartDive}>
+          <Play size={20} />
+          <span>{t.startDive}</span>
+        </button>
+      </div>
+
+      {logbookOpen && (
+        <div className="entry-modal-backdrop" onClick={() => setLogbookOpen(false)}>
+          <div
+            className="dive-computer-card"
+            style={{ maxWidth: 520, width: '92vw', maxHeight: '84vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="dc-header">
+              <span>{t.ui.logbookTitle}</span>
+              <button type="button" className="ghost-btn" onClick={() => setLogbookOpen(false)}>
+                {t.ui.closeBtn}
+              </button>
+            </div>
+            {logbook.length === 0 ? (
+              <p style={{ fontSize: '0.86rem', color: '#94a3b8' }}>
+                {t.ui.logbookEmpty}
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {logbook.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      background: 'rgba(15, 23, 42, 0.72)',
+                      border: '1px solid rgba(56, 189, 248, 0.25)',
+                      fontSize: '0.8rem',
+                      color: '#e2e8f0',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#7dd3fc' }}>
+                      <span>#{item.diveNumber} · {item.siteName}</span>
+                      <span>{item.score} pts</span>
+                    </div>
+                    <div style={{ marginTop: 4, color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      <span>📅 {item.date}</span>
+                      <span>📏 {item.maxDepthM.toFixed(1)}m</span>
+                      <span>⏱️ {Math.round(item.durationSec / 60)}m{Math.round(item.durationSec % 60)}s</span>
+                      <span>💨 SAC {item.avgSacLMin.toFixed(1)} L/min</span>
+                      <span>{t.ui.missionsLabel} {item.missionsCompleted}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

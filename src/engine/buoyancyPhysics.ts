@@ -1,0 +1,471 @@
+import {
+  BuoyancyState,
+  ControlInputs,
+  DiverProfile,
+  EntryMethod,
+  GearConfig,
+  PhysicsState,
+} from '../types/dive';
+import { CYLINDERS, EXPOSURE_SUITS } from '../data/gear';
+
+const SEAWATER_DENSITY_KG_PER_L = 1.025;
+const AIR_DENSITY_KG_PER_L_STP = 0.001225;
+const BCD_MAX_LITERS = 20.0;
+const BCD_INFLATE_RATE_LS = 6.5;
+const BCD_DEFLATE_RATE_LS = 7.5;
+const BCD_LAG_SECONDS = 2.5; // 2-3 seconds realistic buoyancy response delay
+const DRYSUIT_INFLATE_RATE_LS = 3.2;
+const DRYSUIT_DEFLATE_RATE_LS = 3.8;
+const SURFACE_AIR_CONSUMPTION_L_PER_MIN = 18.0; // SAC rate at rest
+
+/**
+ * Tunable speed & air consumption multipliers for Frog Kick vs Flutter Kick.
+ */
+export const KICK_STYLE_PARAMS = {
+  frog: {
+    speedMultiplier: 0.65, // Slower horizontal propulsion
+    sacMultiplier: 0.78,   // More air-efficient in horizontal Trim
+  },
+  flutter: {
+    speedMultiplier: 1.0,  // Faster standard propulsion
+    sacMultiplier: 1.32,   // Higher air consumption
+  },
+} as const;
+
+/**
+ * Estimates baseline natural buoyancy of the diver's body in seawater (kg-force)
+ * based on gender, height, and weight (BMI-derived body composition approximation).
+ */
+export function estimateDiverBodyBuoyancyKg(profile: DiverProfile): number {
+  const heightM = Math.max(1.2, profile.heightCm / 100);
+  const bmi = profile.weightKg / (heightM * heightM);
+
+  // Baseline body fat % heuristic by gender & BMI
+  const genderOffset =
+    profile.gender === 'female' ? 0.9 : profile.gender === 'male' ? -0.3 : 0.3;
+  // Higher BMI generally correlates with slightly more positive buoyancy in seawater
+  const bmiContribution = (bmi - 22) * 0.18;
+
+  // Typical unclothed human in seawater with normal lungs is ~ +1.0 to +3.5 kg
+  return clamp(1.8 + genderOffset + bmiContribution, 0.2, 5.0);
+}
+
+/**
+ * Computes recommended ballast weight (kg) to achieve neutral buoyancy at 5m
+ * with a near-empty tank (safety stop neutrality).
+ */
+export function estimateRecommendedBallastKg(
+  profile: DiverProfile,
+  gear: GearConfig
+): number {
+  const suit = EXPOSURE_SUITS[gear.suitId];
+  const cylinder = CYLINDERS[gear.cylinderId];
+  const bodyB = estimateDiverBodyBuoyancyKg(profile);
+
+  // At 5m (1.5 ATA), compressible suit buoyancy is reduced
+  const pressure5m = 1.5;
+  const suitB5m =
+    suit.surfaceBuoyancyKg * (1 - suit.compressibleFraction) +
+    (suit.surfaceBuoyancyKg * suit.compressibleFraction) / pressure5m;
+
+  // Include ~1.5L comfort air in drysuit
+  const drysuitAirB = suit.isDrysuit ? 1.5 * SEAWATER_DENSITY_KG_PER_L : 0;
+
+  // Use near-empty cylinder buoyancy so diver can hold a 5m safety stop
+  const totalPositive = bodyB + suitB5m + drysuitAirB + cylinder.emptyBuoyancyKg;
+  return Math.max(0, Math.round(totalPositive * 2) / 2);
+}
+
+export function createInitialPhysicsState(
+  profile: DiverProfile,
+  gear: GearConfig,
+  initialTempC: number,
+  entryMethod: EntryMethod = 'boat'
+): PhysicsState {
+  const suit = EXPOSURE_SUITS[gear.suitId];
+  // Starting cylinder pressure: 200 bar ± 10 bar (190 - 210 bar)
+  const startPressureBar = Math.round(190 + Math.random() * 20);
+
+  // Start at 8.0m depth (1.8 ATA) with depth-adjusted Boyle's law buoyancy & air consumption
+  const startDepth = 8.0;
+  const startPosZ = entryMethod === 'boat' ? 0 : 14;
+  const startVertVel = entryMethod === 'boat' ? 0.55 : 0;
+  const startATA = 1 + startDepth / 10; // 1.8 ATA
+
+  const bcdAirLiters = entryMethod === 'boat' ? 3.2 : 4.0;
+  const drysuitAirLiters = suit.isDrysuit ? 2.2 : 0;
+
+  const netBuoyancyKg = computeNetBuoyancyKg({
+    profile,
+    gear,
+    depthM: startDepth,
+    bcdAirLiters,
+    drysuitAirLiters,
+    tankPressureBar: startPressureBar,
+    lungBuoyancyKg: 0,
+  });
+
+  return {
+    depthM: startDepth,
+    pressureATA: startATA,
+    verticalVelocityMs: startVertVel,
+    forwardSpeedMs: 0,
+    distanceTraveledM: 0,
+    posX: 0,
+    posZ: startPosZ,
+    bcdAirLiters,
+    effectiveBcdAirLiters: bcdAirLiters,
+    bcdMaxLiters: BCD_MAX_LITERS,
+    drysuitAirLiters,
+    tankPressureBar: startPressureBar,
+    netBuoyancyKg,
+    buoyancyState: classifyBuoyancy(netBuoyancyKg),
+    breathPhaseRad: 0,
+    isExhaling: false,
+    exertionSeconds: 0,
+    lungBuoyancyKg: 0,
+    elapsedSeconds: 0,
+    waterTempC: initialTempC,
+    effectiveCurrentAlongHeadingMs: 0,
+    ambientLight: 0.9,
+    isNightDive: false,
+    lowVisibilityActive: false,
+    surgeVerticalMs: 0,
+    ndlMinutes: 147,
+    ascentRateAlert: false,
+    po2Bar: startATA * (profile.certification === 'nitrox' ? 0.32 : 0.21),
+    po2Warning: false,
+    lowAirWarning: 'none',
+    flashlightBattery: 1.0,
+  };
+}
+
+function computeNetBuoyancyKg(params: {
+  profile: DiverProfile;
+  gear: GearConfig;
+  depthM: number;
+  bcdAirLiters: number;
+  drysuitAirLiters: number;
+  tankPressureBar: number;
+  lungBuoyancyKg: number;
+}): number {
+  const {
+    profile,
+    gear,
+    depthM,
+    bcdAirLiters,
+    drysuitAirLiters,
+    tankPressureBar,
+    lungBuoyancyKg,
+  } = params;
+
+  const pressureATA = 1 + depthM / 10;
+  const suit = EXPOSURE_SUITS[gear.suitId];
+  const cylinder = CYLINDERS[gear.cylinderId];
+
+  // 1. Diver body natural buoyancy
+  const bodyB = estimateDiverBodyBuoyancyKg(profile);
+
+  // 2. Exposure suit buoyancy (Boyle's Law compression on neoprene gas bubbles)
+  const suitNonCompressible =
+    suit.surfaceBuoyancyKg * (1 - suit.compressibleFraction);
+  const suitCompressible =
+    (suit.surfaceBuoyancyKg * suit.compressibleFraction) / pressureATA;
+  const suitB = suitNonCompressible + suitCompressible;
+
+  // 3. Cylinder buoyancy interpolates linearly from full -> empty as air is consumed
+  const pressureRatio = clamp(tankPressureBar / cylinder.maxPressureBar, 0, 1);
+  const cylinderB =
+    cylinder.emptyBuoyancyKg +
+    (cylinder.fullBuoyancyKg - cylinder.emptyBuoyancyKg) * pressureRatio;
+
+  // 4. BCD air buoyancy (displaced seawater minus negligible air mass)
+  const bcdB = bcdAirLiters * (SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA);
+
+  // 5. Drysuit internal air buoyancy
+  const drysuitB = suit.isDrysuit
+    ? drysuitAirLiters * (SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA)
+    : 0;
+
+  // 6. Lead ballast weight (lead density ~11.34 g/cm³, in seawater 1kg lead = ~ -0.91 kg net)
+  const ballastB = -gear.ballastWeightKg * 0.91;
+
+  return bodyB + suitB + cylinderB + bcdB + drysuitB + ballastB + lungBuoyancyKg;
+}
+
+export function classifyBuoyancy(netBuoyancyKg: number): BuoyancyState {
+  if (netBuoyancyKg > 0.55) return 'Positive';
+  if (netBuoyancyKg < -0.55) return 'Negative';
+  return 'Neutral';
+}
+
+export interface StepPhysicsParams {
+  state: PhysicsState;
+  profile: DiverProfile;
+  gear: GearConfig;
+  controls: ControlInputs;
+  dt: number;
+  maxDepthM: number;
+  /** Diver's horizontal yaw heading in radians (0 = -Z / North) */
+  headingRad: number;
+  /** Diver's vertical look pitch in radians (- = looking down, + = looking up) */
+  pitchRad?: number;
+  /** Current speed (m/s) and direction (degrees) */
+  currentSpeedMs: number;
+  currentDirectionDeg: number;
+  waterTempC: number;
+  ambientLight: number;
+  isNightDive: boolean;
+  lowVisibilityActive: boolean;
+  /** Vertical ocean current surge (+ pushes down, - lifts up) */
+  surgeVerticalMs: number;
+}
+
+/**
+ * Advances the real-time scuba buoyancy & movement simulation by `dt` seconds.
+ */
+export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
+  const {
+    state,
+    profile,
+    gear,
+    controls,
+    dt,
+    maxDepthM,
+    headingRad,
+    pitchRad = 0,
+    currentSpeedMs,
+    currentDirectionDeg,
+    waterTempC,
+    ambientLight,
+    isNightDive,
+    lowVisibilityActive,
+    surgeVerticalMs,
+  } = params;
+
+  const safeDt = clamp(dt, 0.001, 0.1);
+  const suit = EXPOSURE_SUITS[gear.suitId];
+  const cylinder = CYLINDERS[gear.cylinderId];
+
+  const prevATA = 1 + state.depthM / 10;
+
+  // 1. Continuous finning exertion tracking (ramps up air consumption when moving continuously)
+  const isSwimming = controls.moveForward || controls.moveBackward;
+  const exertionSeconds = isSwimming
+    ? Math.min(20, state.exertionSeconds + safeDt)
+    : Math.max(0, state.exertionSeconds - safeDt * 1.8);
+
+  // Breathing cycle speeds up with sustained exertion (~12 to 20 breaths/min)
+  const breathSpeed = 1.25 + (exertionSeconds / 20) * 0.85;
+  const breathPhaseRad = (state.breathPhaseRad + safeDt * breathSpeed) % (Math.PI * 2);
+  const lungBuoyancyKg = Math.sin(breathPhaseRad) * 0.5;
+  // Exhale occurs during the second half of the breath cycle (PI .. 2*PI)
+  const isExhaling = breathPhaseRad >= Math.PI && breathPhaseRad <= Math.PI * 1.85;
+
+  // 2. BCD & Drysuit inflation/deflation
+  let bcdAirLiters = state.bcdAirLiters;
+  let drysuitAirLiters = state.drysuitAirLiters;
+  let gasUsedFromTankLitersSurface = 0;
+
+  const hasAir = state.tankPressureBar > 5;
+
+  if (controls.bcdInflate && hasAir && bcdAirLiters < BCD_MAX_LITERS) {
+    const added = Math.min(BCD_INFLATE_RATE_LS * safeDt, BCD_MAX_LITERS - bcdAirLiters);
+    bcdAirLiters += added;
+    gasUsedFromTankLitersSurface += added * prevATA;
+  }
+  if (controls.bcdDeflate && bcdAirLiters > 0) {
+    bcdAirLiters = Math.max(0, bcdAirLiters - BCD_DEFLATE_RATE_LS * safeDt);
+  }
+
+  if (suit.isDrysuit) {
+    if (controls.drysuitInflate && hasAir && drysuitAirLiters < suit.maxInternalAirLiters) {
+      const added = Math.min(
+        DRYSUIT_INFLATE_RATE_LS * safeDt,
+        suit.maxInternalAirLiters - drysuitAirLiters
+      );
+      drysuitAirLiters += added;
+      gasUsedFromTankLitersSurface += added * prevATA;
+    }
+    if (controls.drysuitDeflate && drysuitAirLiters > 0) {
+      drysuitAirLiters = Math.max(0, drysuitAirLiters - DRYSUIT_DEFLATE_RATE_LS * safeDt);
+    }
+  }
+
+  // 3. 2.5-second delayed effective BCD air response
+  const lagAlpha = 1 - Math.exp(-safeDt / BCD_LAG_SECONDS);
+  let effectiveBcdAirLiters =
+    state.effectiveBcdAirLiters + (bcdAirLiters - state.effectiveBcdAirLiters) * lagAlpha;
+
+  // 4. Air consumption (SAC rate * ATA * kickStyle * suit thickness * cold temp * heavy ballast)
+  const kickParams = KICK_STYLE_PARAMS[controls.kickStyle];
+  const suitSacMult = suit.isDrysuit ? 1.28 : suit.id === 'wetsuit-5mm' ? 1.14 : 1.0;
+  const coldWaterSacMult = waterTempC < 15 ? 1.18 : waterTempC < 21 ? 1.08 : 1.0;
+  const ballastDragMult = 1 + Math.max(0, gear.ballastWeightKg - 6) * 0.025;
+  const suitSpeedMult =
+    (suit.isDrysuit ? 0.76 : suit.id === 'wetsuit-5mm' ? 0.89 : 1.0) *
+    Math.max(0.72, 1 - Math.max(0, gear.ballastWeightKg - 6) * 0.018);
+
+  const baseExertion = isSwimming
+    ? 1.55 + (exertionSeconds / 20) * 1.05
+    : 1.0 + (exertionSeconds / 20) * 0.35;
+  const exertionFactor =
+    (isSwimming ? baseExertion * kickParams.sacMultiplier : baseExertion) *
+    suitSacMult *
+    coldWaterSacMult *
+    ballastDragMult;
+  const breathingLitersSurface =
+    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) * prevATA * exertionFactor * safeDt;
+  const totalSurfaceLitersUsed = breathingLitersSurface + gasUsedFromTankLitersSurface;
+  const barDrop = totalSurfaceLitersUsed / cylinder.internalVolumeLiters;
+  const tankPressureBar = Math.max(0, state.tankPressureBar - barDrop);
+
+  // Flashlight battery drain: 30 min (1800s) on low, 15 min (900s) on high
+  const batteryDrainPerSec =
+    controls.flashlightMode === 'high'
+      ? 1 / 900
+      : controls.flashlightMode === 'low'
+        ? 1 / 1800
+        : 0;
+  const flashlightBattery = Math.max(0, state.flashlightBattery - batteryDrainPerSec * safeDt);
+
+  // 5. Net buoyancy & pronounced vertical ascent/descent with quadratic water drag
+  const netBuoyancyKg = computeNetBuoyancyKg({
+    profile,
+    gear,
+    depthM: state.depthM,
+    bcdAirLiters: effectiveBcdAirLiters,
+    drysuitAirLiters,
+    tankPressureBar,
+    lungBuoyancyKg,
+  });
+
+  // Stronger vertical response so BCD inflate/deflate produces clear ascent/descent
+  const effectiveMassKg = Math.max(45, (profile.weightKg + gear.ballastWeightKg + 18) * 0.62);
+  const buoyancyAccelMs2 = (-netBuoyancyKg * 9.81) / effectiveMassKg;
+  const verticalDragAccel =
+    -Math.sign(state.verticalVelocityMs) *
+      state.verticalVelocityMs *
+      state.verticalVelocityMs *
+      1.15 -
+    state.verticalVelocityMs * 0.72;
+
+  let verticalVelocityMs =
+    state.verticalVelocityMs + (buoyancyAccelMs2 + verticalDragAccel) * safeDt;
+  verticalVelocityMs = clamp(verticalVelocityMs + surgeVerticalMs * safeDt * 1.4, -2.5, 2.5);
+
+  // Flutter kick cannot move backward; only Frog kick allows backward finning
+  const allowBackward = controls.kickStyle === 'frog';
+  const swimThrustPre = controls.moveForward
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult
+    : controls.moveBackward && allowBackward
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult
+      : 0;
+  // Looking down (pitchRad < 0) + Forward -> positive vertical speed (descend deeper); looking up + Forward -> ascend
+  const swimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
+
+  let depthM = state.depthM + (verticalVelocityMs + swimVerticalMs) * safeDt;
+  if (depthM <= 0.5) {
+    depthM = 0.5;
+    if (verticalVelocityMs < 0) verticalVelocityMs = 0;
+  } else if (depthM >= maxDepthM) {
+    depthM = maxDepthM;
+    if (verticalVelocityMs > 0) verticalVelocityMs = 0;
+  }
+
+  // 6. Boyle's law expansion/compression of trapped BCD & Drysuit air as depth changes
+  const newATA = 1 + depthM / 10;
+  const pressureScale = prevATA / newATA;
+  bcdAirLiters = clamp(bcdAirLiters * pressureScale, 0, BCD_MAX_LITERS);
+  effectiveBcdAirLiters = clamp(effectiveBcdAirLiters * pressureScale, 0, BCD_MAX_LITERS);
+  if (suit.isDrysuit) {
+    drysuitAirLiters = clamp(
+      drysuitAirLiters * pressureScale,
+      0,
+      suit.maxInternalAirLiters
+    );
+  }
+
+  // 6. Horizontal finning + Ocean Current vector
+  const currentRad = (currentDirectionDeg * Math.PI) / 180;
+  const currentVx = Math.sin(currentRad) * currentSpeedMs;
+  const currentVz = -Math.cos(currentRad) * currentSpeedMs;
+
+  const forwardDirX = Math.sin(headingRad);
+  const forwardDirZ = -Math.cos(headingRad);
+
+  const effectiveCurrentAlongHeadingMs =
+    currentVx * forwardDirX + currentVz * forwardDirZ;
+
+  const swimThrust = controls.moveForward
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult
+    : controls.moveBackward && allowBackward
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult
+      : 0;
+
+  // Target forward speed along heading
+  const targetForwardSpeed = swimThrust + effectiveCurrentAlongHeadingMs;
+  const forwardSpeedMs =
+    state.forwardSpeedMs + (targetForwardSpeed - state.forwardSpeedMs) * Math.min(1, safeDt * 3.5);
+
+  const worldVx = forwardDirX * swimThrust + currentVx;
+  const worldVz = forwardDirZ * swimThrust + currentVz;
+
+  // Keep diver within expanded 185m exploration radius
+  const nextX = clamp(state.posX + worldVx * safeDt, -185, 185);
+  const nextZ = clamp(state.posZ + worldVz * safeDt, -185, 185);
+  const stepDist = Math.hypot(nextX - state.posX, nextZ - state.posZ);
+
+  // PADI safety metrics: NDL, Ascent Rate (>18m/min = -0.30m/s), PO2 (EANx 32 vs Air), Low Air
+  const depthFactor = depthM <= 12 ? 0.45 : depthM <= 18 ? 1.0 : depthM <= 24 ? 1.65 : depthM <= 30 ? 2.45 : 3.6;
+  const ndlCap = depthM <= 12 ? 147 : depthM <= 18 ? 56 : depthM <= 24 ? 37 : depthM <= 30 ? 20 : 12;
+  const ndlMinutes = clamp(
+    Math.min(state.ndlMinutes - (safeDt / 60) * depthFactor, ndlCap),
+    0,
+    147
+  );
+  const ascentRateAlert = verticalVelocityMs + swimVerticalMs < -0.32;
+  const o2Fraction = profile.certification === 'nitrox' ? 0.32 : 0.21;
+  const po2Bar = newATA * o2Fraction;
+  const po2Warning = po2Bar > 1.40;
+  const lowAirWarning: PhysicsState['lowAirWarning'] =
+    tankPressureBar <= 50 ? 'critical' : tankPressureBar <= 70 ? 'reserve' : 'none';
+
+  return {
+    depthM,
+    pressureATA: newATA,
+    verticalVelocityMs,
+    forwardSpeedMs,
+    distanceTraveledM: state.distanceTraveledM + stepDist,
+    posX: nextX,
+    posZ: nextZ,
+    bcdAirLiters,
+    effectiveBcdAirLiters,
+    bcdMaxLiters: BCD_MAX_LITERS,
+    drysuitAirLiters,
+    tankPressureBar,
+    netBuoyancyKg,
+    buoyancyState: classifyBuoyancy(netBuoyancyKg),
+    breathPhaseRad,
+    isExhaling,
+    exertionSeconds,
+    lungBuoyancyKg,
+    elapsedSeconds: state.elapsedSeconds + safeDt,
+    waterTempC,
+    effectiveCurrentAlongHeadingMs,
+    ambientLight,
+    isNightDive,
+    lowVisibilityActive,
+    surgeVerticalMs,
+    ndlMinutes,
+    ascentRateAlert,
+    po2Bar,
+    po2Warning,
+    lowAirWarning,
+    flashlightBattery,
+  };
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}

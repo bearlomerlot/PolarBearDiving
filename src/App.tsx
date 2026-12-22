@@ -1,0 +1,1451 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CERT_MAX_DEPTH_M,
+  ControlInputs,
+  CurrentChallengeLevel,
+  CurrentChallengeState,
+  CurrentStrengthLevel,
+  CustomMapConfig,
+  DivePlanConfig,
+  DiverProfile,
+  DiveSite,
+  GearConfig,
+  LeaderboardEntry,
+  PhotoFilterMode,
+  PhysicsState,
+  RarityTier,
+  SafetyStopState,
+  SpawnedSpeciesInstance,
+  UiFontMode,
+} from './types/dive';
+import { DIVE_SITES } from './data/diveSites';
+import { EXPOSURE_SUITS } from './data/gear';
+import {
+  createInitialPhysicsState,
+  estimateRecommendedBallastKg,
+  stepDivePhysics,
+} from './engine/buoyancyPhysics';
+import {
+  computeCurrentSpeedMs,
+  computeLightingState,
+  computeWaterTemperatureC,
+  generateSiteMarineLife,
+} from './engine/environmentEngine';
+import {
+  getReefObstacles,
+  getSeabedHeight,
+  resolveDiverCollisions,
+} from './engine/reefObstacles';
+import { buildYouTube360EmbedUrl } from './scene/panoramaFactory';
+import { PreDiveSetup } from './components/PreDiveSetup';
+import { DiveSceneCanvas, LivePhotoResult } from './scene/DiveSceneCanvas';
+import { DiveHUD } from './components/DiveHUD';
+import { TouchControls } from './components/TouchControls';
+import { SpeciesLogModal } from './components/SpeciesLogModal';
+import { PhotoMiniGameModal } from './components/PhotoMiniGameModal';
+import { SafetyStopComputer } from './components/SafetyStopComputer';
+import { BoatEntryStyle, EntryTransitionModal } from './components/EntryTransitionModal';
+import { GameTutorialModal } from './components/GameTutorialModal';
+import { DiveChartModal } from './components/DiveChartModal';
+import { RescueTrainingPanel } from './components/RescueTrainingPanel';
+import {
+  RescueStage,
+  RescueTrainingState,
+  computeRescueRank,
+  createInitialRescueState,
+} from './engine/rescueEngine';
+import {
+  fetchSharedLeaderboard,
+  getSavedGasUrl,
+  saveGasUrl,
+  submitScoreToGas,
+} from './engine/leaderboardService';
+import { audioHaptics } from './engine/audioHaptics';
+import { DiveLogEntry, appendDiveLogEntry, loadDiveLogbook } from './engine/diveLogbook';
+import { DiveMission, generateDiveMissions } from './engine/diveMissions';
+import { GpsPedometerController, GpsPedometerSnapshot } from './engine/gpsPedometerEngine';
+import {
+  FirebaseRoomConfig,
+  MultiplayerRoomClient,
+  MultiplayerSnapshot,
+  RemoteDiverState,
+  loadSavedFirebaseConfig,
+} from './engine/multiplayerRoom';
+import { isMobileOrTabletDevice } from './scene/underwaterShaders';
+import { LanguageCode, TRANSLATIONS, generateRandomFunnyName } from './i18n/translations';
+
+const LEADERBOARD_KEY = 'pelagic360_leaderboard_v1';
+
+const DEFAULT_PROFILE: DiverProfile = {
+  name: generateRandomFunnyName('zh-TW'),
+  gender: 'male',
+  certification: 'aow',
+  heightCm: 175,
+  weightKg: 72,
+};
+
+const DEFAULT_GEAR: GearConfig = {
+  suitId: 'wetsuit-3mm',
+  cylinderId: 'al80',
+  ballastWeightKg: 6.0,
+};
+
+const EMPTY_CONTROLS: ControlInputs = {
+  bcdInflate: false,
+  bcdDeflate: false,
+  drysuitInflate: false,
+  drysuitDeflate: false,
+  moveForward: false,
+  moveBackward: false,
+  flashlightMode: 'off',
+  kickStyle: 'frog',
+};
+
+const RARITY_RANK: Record<RarityTier, number> = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  legendary: 4,
+};
+
+function pickRandomCurrentChallenge(): CurrentChallengeState {
+  const levels: { level: CurrentChallengeLevel; pts: number; surge: number }[] = [
+    { level: 'mild', pts: 80, surge: 0.25 },
+    { level: 'moderate', pts: 180, surge: 0.55 },
+    { level: 'strong', pts: 320, surge: 0.9 },
+    { level: 'washing-machine', pts: 550, surge: 1.35 },
+  ];
+  const chosen = levels[Math.floor(Math.random() * levels.length)];
+  return {
+    status: 'pending',
+    level: chosen.level,
+    neutralSecondsHeld: 0,
+    targetSeconds: 30,
+    rewardPoints: chosen.pts,
+    verticalSurgeForce: chosen.surge,
+  };
+}
+
+function loadLeaderboard(): LeaderboardEntry[] {
+  try {
+    const raw = localStorage.getItem(LEADERBOARD_KEY);
+    return raw ? (JSON.parse(raw) as LeaderboardEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export const App: React.FC = () => {
+  const [lang, setLang] = useState<LanguageCode>('zh-TW');
+  const t = TRANSLATIONS[lang];
+
+  const [mode, setMode] = useState<'setup' | 'diving'>('setup');
+  const [profile, setProfile] = useState<DiverProfile>(DEFAULT_PROFILE);
+  const [gear, setGear] = useState<GearConfig>(() => ({
+    ...DEFAULT_GEAR,
+    ballastWeightKg: estimateRecommendedBallastKg(DEFAULT_PROFILE, DEFAULT_GEAR),
+  }));
+  const [site, setSite] = useState<DiveSite>(
+    () => DIVE_SITES.find((s) => s.isRandomSite) || DIVE_SITES[0]
+  );
+  const [plan, setPlan] = useState<DivePlanConfig>({
+    entryMethod: 'boat',
+    diveDate: '2026-07-15',
+    diveTime: '10:30',
+    weather: 'sunny',
+    buddyCount: 2,
+    diverRole: 'participant',
+    gpsModeEnabled: false,
+    gameMode: 'standard',
+  });
+  const month = Math.max(1, Math.min(12, Number(plan.diveDate.split('-')[1]) || 7));
+
+  const [controls, setControls] = useState<ControlInputs>(EMPTY_CONTROLS);
+  const controlsRef = useRef<ControlInputs>(EMPTY_CONTROLS);
+  const headingRef = useRef<number>(0);
+  const pitchRef = useRef<number>(0);
+
+  const [physics, setPhysics] = useState<PhysicsState>(() =>
+    createInitialPhysicsState(
+      DEFAULT_PROFILE,
+      DEFAULT_GEAR,
+      computeWaterTemperatureC(DIVE_SITES[0], 7, 3),
+      'boat'
+    )
+  );
+  const physicsRef = useRef<PhysicsState>(physics);
+
+  const [speciesList, setSpeciesList] = useState<SpawnedSpeciesInstance[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
+  const [selectedSpecies, setSelectedSpecies] = useState<SpawnedSpeciesInstance | null>(
+    null
+  );
+  const [photoTarget, setPhotoTarget] = useState<SpawnedSpeciesInstance | null>(null);
+  const [score, setScore] = useState(0);
+  const scoreRef = useRef(0);
+  const [rarestCatch, setRarestCatch] = useState<{ name: string; tier: RarityTier }>({
+    name: '—',
+    tier: 'common',
+  });
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(loadLeaderboard);
+  const [gasUrl, setGasUrl] = useState<string>(getSavedGasUrl);
+  const [gasSyncing, setGasSyncing] = useState(false);
+  const [enableEntryCutscene, setEnableEntryCutscene] = useState(false);
+  const [showEntryModal, setShowEntryModal] = useState(false);
+  const [uiFontMode, setUiFontMode] = useState<UiFontMode>('young');
+  const [isMuted, setIsMuted] = useState(false);
+  const [customMap, setCustomMap] = useState<CustomMapConfig>({
+    useCustomMap: false,
+    currentStrength: 'moderate',
+    currentPattern: 'with',
+    visibilityM: 25,
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font-mode', uiFontMode);
+  }, [uiFontMode]);
+
+  const handleToggleMute = () => {
+    const next = !isMuted;
+    setIsMuted(next);
+    audioHaptics.setMuted(next);
+  };
+
+  const handleRefreshLeaderboard = useCallback(async (overrideUrl?: string) => {
+    const targetUrl = overrideUrl ?? gasUrl;
+    if (!targetUrl.trim()) return;
+    setGasSyncing(true);
+    const remote = await fetchSharedLeaderboard(targetUrl);
+    setGasSyncing(false);
+    if (remote && remote.length > 0) {
+      setLeaderboard(remote);
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(remote));
+      } catch {
+        // ignore
+      }
+    }
+  }, [gasUrl]);
+
+  useEffect(() => {
+    if (gasUrl.trim()) {
+      handleRefreshLeaderboard(gasUrl);
+    }
+  }, []);
+
+  const [currentChallenge, setCurrentChallenge] = useState<CurrentChallengeState>(() =>
+    pickRandomCurrentChallenge()
+  );
+  const challengeRef = useRef<CurrentChallengeState>(currentChallenge);
+
+  const [safetyStop, setSafetyStop] = useState<SafetyStopState>({
+    phase: 'idle',
+    remainingSeconds: 180,
+    maxDepthReachedM: 8.0,
+    inZone: false,
+    dsmbChoice: 'orange',
+    dsmbDeployed: false,
+  });
+  const safetyStopRef = useRef<SafetyStopState>(safetyStop);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
+  const lastTurtleTouchRef = useRef<number>(0);
+  const [gyroEnabled, setGyroEnabled] = useState(() => isMobileOrTabletDevice());
+  const [showYouTubeRef, setShowYouTubeRef] = useState(false);
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+  const [qualityMode, setQualityMode] = useState<'high' | 'eco'>(() =>
+    isMobileOrTabletDevice() ? 'eco' : 'high'
+  );
+  const gpsTurnDeltaRef = useRef<number>(0);
+  const gpsControllerRef = useRef<GpsPedometerController | null>(null);
+  const capturePhotoRequestRef = useRef<((result: LivePhotoResult) => void) | null>(null);
+  const sandKickActiveRef = useRef<boolean>(false);
+  const nextEqualizeDepthRef = useRef<number>(3.5);
+  const teddyPhotographedRef = useRef<boolean>(false);
+  const [isInAppBrowser] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' && /LINE|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)
+  );
+  const [capturedPhotos, setCapturedPhotos] = useState<string[]>([]);
+  const [headingDeg, setHeadingDeg] = useState<number>(0);
+  const [proViewMode, setProViewMode] = useState<boolean>(false);
+  const [photoFilter, setPhotoFilter] = useState<PhotoFilterMode>('natural');
+  const [rescueState, setRescueState] = useState<RescueTrainingState>({
+    stage: 'idle',
+    elapsedSeconds: 0,
+    safeAscentViolations: 0,
+    breathsGiven: 0,
+    victimPos: [5, -9, -12],
+    distanceToVictimM: 10,
+    rank: null,
+  });
+  const remotePeersRef = useRef<RemoteDiverState[]>([]);
+  const multiplayerClientRef = useRef<MultiplayerRoomClient | null>(null);
+  const [firebaseConfig, setFirebaseConfig] = useState<FirebaseRoomConfig>(() =>
+    loadSavedFirebaseConfig()
+  );
+  const [multiplayer, setMultiplayer] = useState<MultiplayerSnapshot>({
+    status: 'solo',
+    roomCode: '',
+    playerId: '',
+    peers: [],
+    errorMessage: null,
+  });
+
+  useEffect(() => {
+    const client = new MultiplayerRoomClient((snap) => {
+      remotePeersRef.current = snap.peers;
+      setMultiplayer(snap);
+    });
+    multiplayerClientRef.current = client;
+    const onUnload = () => client.leaveRoom();
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      client.leaveRoom();
+    };
+  }, []);
+  const [buddyDistanceM, setBuddyDistanceM] = useState<number>(3.5);
+  const [equalizeNeeded, setEqualizeNeeded] = useState<boolean>(false);
+  const [missions, setMissions] = useState<DiveMission[]>(() => generateDiveMissions(DIVE_SITES[0]));
+  const [logbook, setLogbook] = useState<DiveLogEntry[]>(() => loadDiveLogbook());
+  const [gpsSnapshot, setGpsSnapshot] = useState<GpsPedometerSnapshot>({
+    status: 'idle',
+    steps: 0,
+    distanceM: 0,
+    forwardDirection: 1,
+    lastHeadingDeg: null,
+    unlockedChunks: 0,
+    errorReason: null,
+    hasLiveGps: false,
+    hasLiveMotion: false,
+  });
+
+  useEffect(() => {
+    if (mode !== 'diving' || !plan.gpsModeEnabled) {
+      gpsControllerRef.current?.stop();
+      gpsControllerRef.current = null;
+      return;
+    }
+    const reefObs = getReefObstacles(site, plan.entryMethod);
+    const ctrl = new GpsPedometerController({
+      onMoveStep: (deltaMeters, headingDeltaRad, unlockedChunks) => {
+        if (headingDeltaRad !== 0) {
+          gpsTurnDeltaRef.current += headingDeltaRad;
+        }
+        if (deltaMeters !== 0) {
+          const prev = physicsRef.current;
+          const h = headingRef.current;
+          const fx = Math.sin(h);
+          const fz = -Math.cos(h);
+          const rawX = Math.max(-180, Math.min(180, prev.posX + fx * deltaMeters));
+          const rawZ = Math.max(-180, Math.min(180, prev.posZ + fz * deltaMeters));
+          const col = resolveDiverCollisions(
+            rawX,
+            rawZ,
+            prev.depthM,
+            site,
+            plan.entryMethod,
+            reefObs
+          );
+          const nextState: PhysicsState = {
+            ...prev,
+            posX: col.posX,
+            posZ: col.posZ,
+            depthM: col.depthM,
+            distanceTraveledM: prev.distanceTraveledM + Math.abs(deltaMeters),
+          };
+          physicsRef.current = nextState;
+          setPhysics(nextState);
+        }
+        if (unlockedChunks > 0) {
+          setToast(`🗺️ GPS/計步推進解鎖新海底區塊 #${unlockedChunks}`);
+        }
+      },
+      onStatusChange: (snap) => setGpsSnapshot(snap),
+    });
+    gpsControllerRef.current = ctrl;
+    ctrl.start();
+    return () => {
+      ctrl.stop();
+      if (gpsControllerRef.current === ctrl) gpsControllerRef.current = null;
+    };
+  }, [mode, plan.gpsModeEnabled, site, plan.entryMethod]);
+
+  const handleToggleGpsMode = useCallback(() => {
+    setPlan((prev) => {
+      const nextEnabled = !prev.gpsModeEnabled;
+      setToast(
+        nextEnabled
+          ? '📍 已切換至 GPS 計步探索模式（保留目前潛水進度）'
+          : '🎮 已切換回傳統按鈕控制模式（保留目前潛水進度）'
+      );
+      return { ...prev, gpsModeEnabled: nextEnabled };
+    });
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3600);
+  }, []);
+
+  const handleJoinRoom = useCallback(
+    async (roomCode: string, cfg: FirebaseRoomConfig) => {
+      setFirebaseConfig(cfg);
+      const client = multiplayerClientRef.current;
+      if (!client) return;
+      const ok = await client.joinRoom(
+        roomCode,
+        {
+          name: profile.name || 'Diver',
+          x: physicsRef.current.posX,
+          y: -physicsRef.current.depthM,
+          z: physicsRef.current.posZ,
+          headingRad: headingRef.current,
+          kickStyle: controlsRef.current.kickStyle,
+          gpsChunks: gpsSnapshot.unlockedChunks,
+        },
+        cfg
+      );
+      if (ok) {
+        showToast(`👥 已加入多人房間 ${roomCode.trim().toUpperCase()}`);
+      } else {
+        showToast('⚠️ 無法連線至 Firebase，已安全退回單人模式');
+      }
+    },
+    [profile.name, gpsSnapshot.unlockedChunks, showToast]
+  );
+
+  const handleLeaveRoom = useCallback(() => {
+    multiplayerClientRef.current?.leaveRoom();
+    showToast('已離開房間，切換回單人模式');
+  }, [showToast]);
+
+  const handleTurtleTouch = useCallback(() => {
+    const now = performance.now();
+    if (now - lastTurtleTouchRef.current < 3200) return;
+    lastTurtleTouchRef.current = now;
+    if (plan.gameMode !== 'zen') {
+      scoreRef.current = Math.max(0, scoreRef.current - 100);
+      setScore(scoreRef.current);
+    }
+    audioHaptics.triggerHaptic([60, 40, 60]);
+    showToast('🐢 碰到海龜了！你要被罰款30萬台幣了喔！（−100 分）');
+  }, [plan.gameMode, showToast]);
+
+  const updateControls = useCallback((patch: Partial<ControlInputs>) => {
+    setControls((prev) => {
+      const next = { ...prev, ...patch };
+      controlsRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleStartDive = () => {
+    audioHaptics.startAmbientMusic();
+    if (enableEntryCutscene) {
+      setShowEntryModal(true);
+    } else {
+      handleCompleteEntry();
+    }
+  };
+
+  const handleCompleteEntry = (boatStyle?: BoatEntryStyle) => {
+    setShowEntryModal(false);
+    const chosenVisM = customMap.useCustomMap
+      ? customMap.visibilityM
+      : Math.round(5 + Math.random() * 45);
+    const strengthMap: Record<CurrentStrengthLevel, number> = {
+      none: 0,
+      weak: 0.25,
+      moderate: 0.55,
+      strong: 0.95,
+      extreme: 1.45,
+    };
+    const activeSite: DiveSite = {
+      ...site,
+      visibilityM: chosenVisM,
+      maxDepthM: customMap.useCustomMap ? CERT_MAX_DEPTH_M[profile.certification] : site.maxDepthM,
+      baseCurrentSpeedMs: customMap.useCustomMap
+        ? strengthMap[customMap.currentStrength]
+        : site.baseCurrentSpeedMs,
+      currentDirectionDeg: customMap.useCustomMap
+        ? customMap.currentPattern === 'against'
+          ? 180
+          : 0
+        : site.currentDirectionDeg,
+    };
+    setSite(activeSite);
+
+    const startDepth = 8.0;
+    const initialTemp = computeWaterTemperatureC(activeSite, month, startDepth);
+    const initialPhys = createInitialPhysicsState(
+      profile,
+      gear,
+      initialTemp,
+      plan.entryMethod
+    );
+    physicsRef.current = initialPhys;
+    setPhysics(initialPhys);
+    setControls(EMPTY_CONTROLS);
+    controlsRef.current = EMPTY_CONTROLS;
+    setSpeciesList(generateSiteMarineLife(activeSite, month));
+    setSelectedSpecies(null);
+    setPhotoTarget(null);
+    setLogOpen(false);
+    setShowYouTubeRef(false);
+    setActiveVideoIndex(0);
+    setScore(0);
+    scoreRef.current = 0;
+    setRarestCatch({ name: '—', tier: 'common' });
+    setMissions(generateDiveMissions(activeSite));
+    setEqualizeNeeded(false);
+    nextEqualizeDepthRef.current = 3.5;
+    teddyPhotographedRef.current = false;
+    setCapturedPhotos([]);
+    setRescueState(
+      plan.gameMode === 'rescue'
+        ? createInitialRescueState()
+        : {
+            stage: 'idle',
+            elapsedSeconds: 0,
+            safeAscentViolations: 0,
+            breathsGiven: 0,
+            victimPos: [5, -9, -12],
+            distanceToVictimM: 10,
+            rank: null,
+          }
+    );
+
+    const freshChallenge = pickRandomCurrentChallenge();
+    challengeRef.current = freshChallenge;
+    setCurrentChallenge(freshChallenge);
+
+    const freshSafety: SafetyStopState = {
+      phase: 'idle',
+      remainingSeconds: 180,
+      maxDepthReachedM: 8.0,
+      inZone: false,
+      dsmbChoice: 'orange',
+      dsmbDeployed: false,
+    };
+    safetyStopRef.current = freshSafety;
+    setSafetyStop(freshSafety);
+
+    setMode('diving');
+    audioHaptics.playBcdHiss(false);
+    if (boatStyle === 'giant-stride') {
+      showToast(`🦶 跨步式入水完成！能見度 ${chosenVisM}m`);
+    } else if (boatStyle === 'back-roll') {
+      showToast(`🔄 背滾式入水完成！能見度 ${chosenVisM}m`);
+    } else {
+      showToast(`${plan.entryMethod === 'boat' ? t.boatEntryToast : t.shoreEntryToast}（能見度 ${chosenVisM}m）`);
+    }
+  };
+
+  /** Triggers the 5m / 3-minute safety stop flow instead of exiting immediately */
+  const handleRequestEndDive = () => {
+    const next: SafetyStopState = {
+      ...safetyStopRef.current,
+      phase: 'guiding',
+      remainingSeconds: 180,
+    };
+    safetyStopRef.current = next;
+    setSafetyStop(next);
+    showToast('⏱️ 準備結束潛水：請先調整浮力至 5 米處進行 3 分鐘安全停留');
+  };
+
+  const handleCancelSafetyStop = () => {
+    const next: SafetyStopState = {
+      ...safetyStopRef.current,
+      phase: 'idle',
+      remainingSeconds: 180,
+    };
+    safetyStopRef.current = next;
+    setSafetyStop(next);
+  };
+
+  const handleSelectDsmb = (color: SafetyStopState['dsmbChoice']) => {
+    const next: SafetyStopState = {
+      ...safetyStopRef.current,
+      dsmbChoice: color,
+      dsmbDeployed: color === 'none' ? false : safetyStopRef.current.dsmbDeployed,
+    };
+    safetyStopRef.current = next;
+    setSafetyStop(next);
+  };
+
+  const handleDeployDsmb = () => {
+    if (safetyStopRef.current.dsmbDeployed || safetyStopRef.current.dsmbChoice === 'none') return;
+    const next: SafetyStopState = {
+      ...safetyStopRef.current,
+      dsmbDeployed: true,
+    };
+    safetyStopRef.current = next;
+    setSafetyStop(next);
+    scoreRef.current += 150;
+    setScore(Math.round(scoreRef.current));
+    showToast('🎈 已施放 DSMB 浮力帶！安全加分 +150 pts');
+  };
+
+  const handleExitDive = () => {
+    const finalScore = Math.round(scoreRef.current);
+    if (finalScore > 0 || rarestCatch.name !== '—') {
+      const entry: LeaderboardEntry = {
+        id: `${Date.now()}`,
+        diverName: profile.name.trim() || 'Diver',
+        totalScore: finalScore,
+        rarestSpeciesName: rarestCatch.name,
+        rarestTier: rarestCatch.tier,
+        siteName: site.name,
+        date: plan.diveDate,
+      };
+      const nextBoard = [...leaderboard, entry]
+        .sort((a, b) => {
+          const rDiff = RARITY_RANK[b.rarestTier] - RARITY_RANK[a.rarestTier];
+          return rDiff !== 0 ? rDiff : b.totalScore - a.totalScore;
+        })
+        .slice(0, 10);
+      setLeaderboard(nextBoard);
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(nextBoard));
+      } catch {
+        // Ignore storage quota errors
+      }
+      if (gasUrl.trim()) {
+        submitScoreToGas(gasUrl, entry).then((remote) => {
+          if (remote && remote.length > 0) setLeaderboard(remote);
+        });
+      }
+    }
+    showToast(plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore);
+    const consumedBar = Math.max(1, 200 - physicsRef.current.tankPressureBar);
+    const cylLiters = gear.cylinderId === 'steel-hp100' ? 12.9 : 11.1;
+    const durationMin = Math.max(0.25, physicsRef.current.elapsedSeconds / 60);
+    const avgAta = Math.max(1.2, 1 + (safetyStopRef.current.maxDepthReachedM * 0.5) / 10);
+    const avgSacLMin = (consumedBar * cylLiters) / (durationMin * avgAta);
+    setLogbook(
+      appendDiveLogEntry({
+        date: plan.diveDate,
+        siteName: site.name,
+        maxDepthM: safetyStopRef.current.maxDepthReachedM,
+        durationSec: physicsRef.current.elapsedSeconds,
+        avgSacLMin,
+        remainingBar: physicsRef.current.tankPressureBar,
+        score: scoreRef.current,
+        missionsCompleted: missions.filter((m) => m.completed).length,
+        photoCount: capturedPhotos.length,
+      })
+    );
+    audioHaptics.stopAmbientMusic();
+    setMode('setup');
+  };
+
+  const effectiveMaxDepthM = Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification]);
+
+  // Real-time physics, continuous neutral-buoyancy scoring, 60s current challenge & low-visibility event loop
+  useEffect(() => {
+    if (mode !== 'diving') return;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let lastUiSync = 0;
+    let lastCollisionAt = 0;
+    const currentSpeedMs = customMap.useCustomMap
+      ? site.baseCurrentSpeedMs
+      : computeCurrentSpeedMs(site, month);
+    const reefObstacles = getReefObstacles(site, plan.entryMethod);
+    let wasLowVis = false;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const prev = physicsRef.current;
+      const elapsed = prev.elapsedSeconds;
+
+      // Custom map directional/vertical current patterns & intermittent Japanese shark-site currents
+      let effectiveCurrentDir = site.currentDirectionDeg;
+      let effectiveCurrentSpeedMs = currentSpeedMs;
+      let customVerticalSurge = 0;
+      if (customMap.useCustomMap && currentSpeedMs > 0) {
+        if (customMap.currentPattern === 'up-down') {
+          customVerticalSurge = Math.sin(elapsed * 0.55) * currentSpeedMs * 1.1;
+        } else if (customMap.currentPattern === 'washing-machine') {
+          effectiveCurrentDir = (elapsed * 35) % 360;
+          customVerticalSurge =
+            (Math.sin(elapsed * 1.3) + 0.55 * Math.cos(elapsed * 2.1)) * currentSpeedMs * 1.15;
+        }
+      } else if (site.id === 'mikomoto-hammerheads') {
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.24 + Math.cos(elapsed * 0.11));
+        effectiveCurrentSpeedMs = currentSpeedMs * (0.55 + pulse * 0.9);
+        effectiveCurrentDir = (site.currentDirectionDeg + Math.sin(elapsed * 0.18) * 55 + 360) % 360;
+        customVerticalSurge = Math.sin(elapsed * 0.42) * 0.35;
+      } else if (site.id === 'tateyama-shark-scramble') {
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.2);
+        effectiveCurrentSpeedMs = currentSpeedMs * (0.6 + pulse * 0.75);
+        effectiveCurrentDir = (site.currentDirectionDeg + Math.sin(elapsed * 0.15) * 35 + 360) % 360;
+        customVerticalSurge = Math.sin(elapsed * 0.33) * 0.22;
+      }
+
+      // Sudden low-visibility turbidity windows (35-55s and 105-125s)
+      const lowVisibilityActive =
+        (elapsed >= 35 && elapsed <= 55) || (elapsed >= 105 && elapsed <= 125);
+      if (lowVisibilityActive && !wasLowVis) {
+        showToast('🌫️ 能見度驟降！請立即開啟手電筒，否則無法獲得分數！');
+      }
+      wasLowVis = lowVisibilityActive;
+
+      const hasLightIfRequired =
+        !lowVisibilityActive || controlsRef.current.flashlightMode !== 'off';
+
+      // Continuous scoring while holding Neutral Buoyancy Zone (-0.55..+0.55 kg): +5 pts/sec
+      if (prev.buoyancyState === 'Neutral' && hasLightIfRequired) {
+        scoreRef.current += 5 * dt;
+      }
+
+      // 60-second ocean current challenge (hold Neutral buoyancy for 30s)
+      const ch = challengeRef.current;
+      let surgeVerticalMs = 0;
+      if (ch.status === 'pending' && elapsed >= 60) {
+        ch.status = 'active';
+        showToast(
+          ch.level === 'washing-machine'
+            ? '🌀 遭遇洗衣機亂流！請維持中性浮力 30 秒 (+550分)'
+            : `🌊 遭遇海流 (${ch.level})！維持中性浮力 30 秒 (+${ch.rewardPoints}分)`
+        );
+      } else if (ch.status === 'active') {
+        // Washing machine oscillates up and down; others push steadily up or down
+        surgeVerticalMs =
+          ch.level === 'washing-machine'
+            ? Math.sin(elapsed * 2.1) * ch.verticalSurgeForce
+            : Math.sin(elapsed * 0.5) >= 0
+              ? ch.verticalSurgeForce
+              : -ch.verticalSurgeForce;
+
+        const hasLightIfRequired =
+          !lowVisibilityActive || controlsRef.current.flashlightMode !== 'off';
+        if (prev.buoyancyState === 'Neutral' && hasLightIfRequired) {
+          ch.neutralSecondsHeld += dt;
+          if (ch.neutralSecondsHeld >= ch.targetSeconds) {
+            ch.status = 'completed';
+            scoreRef.current += ch.rewardPoints;
+            setScore(scoreRef.current);
+            audioHaptics.playDiscoveryChime();
+            showToast(`✅ 成功穩住中性浮力 30 秒！獲得 +${ch.rewardPoints} 分`);
+          }
+        }
+      }
+
+      const waterTempC = computeWaterTemperatureC(site, month, prev.depthM);
+      const { ambientLight, isNightDive } = computeLightingState(
+        site,
+        prev.depthM,
+        plan.diveTime,
+        plan.weather
+      );
+
+      const rawNext = stepDivePhysics({
+        state: prev,
+        profile,
+        gear,
+        controls: controlsRef.current,
+        dt,
+        maxDepthM: effectiveMaxDepthM,
+        headingRad: headingRef.current,
+        pitchRad: pitchRef.current,
+        currentSpeedMs: effectiveCurrentSpeedMs,
+        currentDirectionDeg: effectiveCurrentDir,
+        waterTempC,
+        ambientLight,
+        isNightDive,
+        lowVisibilityActive,
+        surgeVerticalMs: surgeVerticalMs + customVerticalSurge,
+      });
+
+      const col = resolveDiverCollisions(
+        rawNext.posX,
+        rawNext.posZ,
+        rawNext.depthM,
+        site,
+        plan.entryMethod,
+        reefObstacles
+      );
+
+      if (col.collided && now - lastCollisionAt > 1600) {
+        lastCollisionAt = now;
+        scoreRef.current = Math.max(0, scoreRef.current - 25);
+        setScore(scoreRef.current);
+        audioHaptics.triggerHaptic([40, 30, 40]);
+        showToast('💥 撞到礁石！請控制中性浮力保護珊瑚 (−25 分)');
+      }
+
+      const next: PhysicsState = col.collided
+        ? {
+            ...rawNext,
+            posX: col.posX,
+            posZ: col.posZ,
+            depthM: col.depthM,
+            verticalVelocityMs: 0,
+          }
+        : rawNext;
+
+      if (plan.gameMode === 'zen') {
+        next.tankPressureBar = 200;
+        next.lowAirWarning = 'none';
+      }
+
+      if (next.flashlightBattery <= 0 && controlsRef.current.flashlightMode !== 'off') {
+        controlsRef.current = { ...controlsRef.current, flashlightMode: 'off' };
+        setControls((c) => ({ ...c, flashlightMode: 'off' }));
+        audioHaptics.triggerHaptic([35, 35]);
+        showToast('🪫 手電筒電量耗盡！');
+      }
+
+      physicsRef.current = next;
+      setHeadingDeg(Math.round((((headingRef.current * 180) / Math.PI) % 360 + 360) % 360));
+      multiplayerClientRef.current?.updateLocalState({
+        name: profile.name || 'Diver',
+        x: next.posX,
+        y: -next.depthM,
+        z: next.posZ,
+        headingRad: headingRef.current,
+        kickStyle: controlsRef.current.kickStyle,
+        gpsChunks: gpsSnapshot.unlockedChunks,
+      });
+
+      // Sand-kick penalty: flutter-kicking near sandy seabed without neutral buoyancy stirs up sand (-15 pts)
+      const seabedY = -site.maxDepthM + 2 + getSeabedHeight(next.posX, next.posZ, site, plan.entryMethod);
+      const clearanceM = -next.depthM - seabedY;
+      const isStirringSand =
+        plan.gameMode !== 'zen' &&
+        clearanceM < 2.3 &&
+        controlsRef.current.kickStyle === 'flutter' &&
+        (controlsRef.current.moveForward || next.forwardSpeedMs > 0.3) &&
+        next.buoyancyState !== 'Neutral';
+      sandKickActiveRef.current = isStirringSand;
+      if (isStirringSand && now - lastCollisionAt > 2200) {
+        lastCollisionAt = now;
+        scoreRef.current = Math.max(0, scoreRef.current - 15);
+        setScore(scoreRef.current);
+        audioHaptics.triggerHaptic([35, 25, 35]);
+        showToast('💨 靠近沙地未維持中性浮力又用自由踢，揚沙扣分！（−15 分）');
+      }
+
+      // PADI Ear Equalization check at 3.5m / 6.5m / 9.5m during descent
+      if (next.depthM >= nextEqualizeDepthRef.current && nextEqualizeDepthRef.current <= 10.5) {
+        setEqualizeNeeded(true);
+        nextEqualizeDepthRef.current += 3.0;
+      }
+
+      // PADI Ascent Rate (> 18m/min) warning
+      if (plan.gameMode !== 'zen' && next.ascentRateAlert && now - lastCollisionAt > 2600) {
+        lastCollisionAt = now;
+        scoreRef.current = Math.max(0, scoreRef.current - 10);
+        setScore(scoreRef.current);
+        audioHaptics.triggerHaptic([45, 25, 45]);
+        showToast('⚠️ 上升速率過快 (>18 m/min)！請放慢並控制排氣 (−10 分)');
+      }
+
+      // Advance Rescue Diver Training state machine
+      if (plan.gameMode === 'rescue') {
+        setRescueState((prevR) => {
+          if (prevR.stage === 'idle' || prevR.stage === 'completed') return prevR;
+          const nextElapsed = prevR.elapsedSeconds + dt;
+          const distV = Math.hypot(
+            prevR.victimPos[0] - next.posX,
+            prevR.victimPos[1] + next.depthM,
+            prevR.victimPos[2] - next.posZ
+          );
+          let nextStage: RescueStage = prevR.stage;
+          let nextViolations = prevR.safeAscentViolations;
+          let nextRank = prevR.rank;
+          if (prevR.stage === 'stage2-ascend') {
+            if (next.ascentRateAlert && Math.floor(nextElapsed) > Math.floor(prevR.elapsedSeconds)) {
+              nextViolations += 1;
+            }
+            if (next.depthM <= 1.5) {
+              nextStage = 'stage3-tow';
+              audioHaptics.playDiscoveryChime();
+              showToast('🌊 已安全帶抵水面！請進行人工呼吸 2 口並拖帶回起點');
+            }
+          } else if (prevR.stage === 'stage3-tow') {
+            if (prevR.breathsGiven >= 2 && Math.hypot(next.posX, next.posZ) < 12) {
+              nextStage = 'completed';
+              nextRank = computeRescueRank(nextElapsed, nextViolations, next.tankPressureBar);
+              scoreRef.current += nextRank === 'S' ? 500 : nextRank === 'A' ? 350 : 200;
+              setScore(scoreRef.current);
+              audioHaptics.playDiscoveryChime();
+            }
+          }
+          return {
+            ...prevR,
+            elapsedSeconds: nextElapsed,
+            distanceToVictimM: distV,
+            stage: nextStage,
+            safeAscentViolations: nextViolations,
+            rank: nextRank,
+          };
+        });
+      }
+
+      // Advance Neutral Buoyancy mission
+      if (next.buoyancyState === 'Neutral') {
+        setMissions((prevM) =>
+          prevM.map((m) => {
+            if (m.id !== 'mission-neutral' || m.completed) return m;
+            const np = Math.min(m.target, m.progress + dt);
+            const done = np >= m.target;
+            if (done) {
+              scoreRef.current += m.rewardPts;
+              setScore(scoreRef.current);
+              audioHaptics.playDiscoveryChime();
+              showToast(`🎯 完成任務「${m.title}」！+${m.rewardPts} 分`);
+            }
+            return { ...m, progress: np, completed: done };
+          })
+        );
+      }
+
+      // Track max depth & advance 5m / 3-minute Safety Stop state machine
+      const ss = safetyStopRef.current;
+      if (next.depthM > ss.maxDepthReachedM) {
+        ss.maxDepthReachedM = next.depthM;
+      }
+      if (ss.phase === 'guiding' || ss.phase === 'counting') {
+        const inZone = next.depthM >= 4.0 && next.depthM <= 6.0;
+        ss.inZone = inZone;
+        if (inZone) {
+          ss.phase = 'counting';
+          ss.remainingSeconds = Math.max(0, ss.remainingSeconds - dt);
+          if (ss.remainingSeconds <= 0) {
+            ss.phase = 'completed';
+            audioHaptics.playDiscoveryChime();
+            showToast('✅ 5 米 3 分鐘安全停留完成！');
+          }
+        } else if (ss.phase === 'counting') {
+          // Pause countdown if diver leaves 4.0-6.0m zone
+          ss.phase = 'guiding';
+        }
+      }
+
+      if (now - lastUiSync > 65) {
+        lastUiSync = now;
+        setPhysics(next);
+        setScore(Math.round(scoreRef.current));
+        setCurrentChallenge({ ...ch });
+        setSafetyStop({ ...ss });
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [mode, profile, gear, site, month, effectiveMaxDepthM, plan.entryMethod, plan.diveTime, plan.weather, showToast]);
+
+  // Desktop keyboard fallback controls
+  useEffect(() => {
+    if (mode !== 'diving') return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') updateControls({ moveForward: true });
+      if (k === 's' || k === 'arrowdown') updateControls({ moveBackward: true });
+      if (k === 'q' || k === ' ') {
+        audioHaptics.playBcdHiss(true);
+        updateControls({ bcdInflate: true });
+      }
+      if (k === 'e' || k === 'shift') {
+        audioHaptics.playBcdHiss(false);
+        updateControls({ bcdDeflate: true });
+      }
+      if (k === 'f') {
+        const order: ControlInputs['flashlightMode'][] = ['off', 'low', 'high'];
+        const next =
+          order[(order.indexOf(controlsRef.current.flashlightMode) + 1) % order.length];
+        audioHaptics.playFlashlightClick();
+        updateControls({ flashlightMode: next });
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') updateControls({ moveForward: false });
+      if (k === 's' || k === 'arrowdown') updateControls({ moveBackward: false });
+      if (k === 'q' || k === ' ') updateControls({ bcdInflate: false });
+      if (k === 'e' || k === 'shift') updateControls({ bcdDeflate: false });
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [mode, updateControls]);
+
+  const handleSpeciesDiscovered = useCallback(
+    (instance: SpawnedSpeciesInstance) => {
+      setSpeciesList((prev) =>
+        prev.map((item) =>
+          item.instanceId === instance.instanceId ? { ...item, discovered: true } : item
+        )
+      );
+      showToast(`${t.spottedToast}${instance.species.commonName}`);
+    },
+    [showToast, t.spottedToast]
+  );
+
+  // Tapping any creature in 3D space opens the Underwater Photo Mini-Game!
+  const handleSelectSpecies = useCallback((instance: SpawnedSpeciesInstance) => {
+    setSelectedSpecies(instance);
+    setPhotoTarget(instance);
+  }, []);
+
+  const handleCaptureScore = useCallback(
+    (points: number, instance: SpawnedSpeciesInstance) => {
+      if (points > 0) {
+        scoreRef.current += points;
+        setScore(scoreRef.current);
+        setSpeciesList((prev) =>
+          prev.map((item) =>
+            item.instanceId === instance.instanceId ? { ...item, discovered: true } : item
+          )
+        );
+        setRarestCatch((prev) =>
+          RARITY_RANK[instance.species.rarity] >= RARITY_RANK[prev.tier]
+            ? { name: instance.species.commonName, tier: instance.species.rarity }
+            : prev
+        );
+      }
+    },
+    []
+  );
+
+  const handleToggleGyro = async () => {
+    const devOrient = DeviceOrientationEvent as unknown as {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    if (!gyroEnabled && typeof devOrient?.requestPermission === 'function') {
+      try {
+        const res = await devOrient.requestPermission();
+        if (res !== 'granted') return;
+      } catch {
+        return;
+      }
+    }
+    setGyroEnabled((g) => !g);
+  };
+
+  if (mode === 'setup') {
+    return (
+      <>
+        <PreDiveSetup
+          lang={lang}
+          t={t}
+          profile={profile}
+          gear={gear}
+          site={site}
+          plan={plan}
+          leaderboard={leaderboard}
+          gasUrl={gasUrl}
+          gasSyncing={gasSyncing}
+          uiFontMode={uiFontMode}
+          customMap={customMap}
+          isMuted={isMuted}
+          enableEntryCutscene={enableEntryCutscene}
+          multiplayer={multiplayer}
+          firebaseConfig={firebaseConfig}
+          onJoinRoom={handleJoinRoom}
+          onLeaveRoom={handleLeaveRoom}
+          onChangeLang={(nextLang) => {
+            setLang(nextLang);
+            setProfile((p) => ({ ...p, name: generateRandomFunnyName(nextLang) }));
+          }}
+          onChangeProfile={setProfile}
+          onChangeGear={setGear}
+          onChangeSite={setSite}
+          onChangePlan={setPlan}
+          onChangeGasUrl={(u) => {
+            setGasUrl(u);
+            saveGasUrl(u);
+          }}
+          onChangeUiFontMode={setUiFontMode}
+          onChangeCustomMap={setCustomMap}
+          onToggleMute={handleToggleMute}
+          onChangeEnableEntryCutscene={setEnableEntryCutscene}
+          logbook={logbook}
+          onRefreshLeaderboard={() => handleRefreshLeaderboard()}
+          onOpenTutorial={() => setTutorialOpen(true)}
+          onStartDive={handleStartDive}
+        />
+        <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
+
+      <DiveChartModal
+        open={chartOpen}
+        title={t.ui.chartTitle}
+        closeLabel={t.ui.closeBtn}
+        site={site}
+        entryMethod={plan.entryMethod}
+        physics={physics}
+        headingDeg={headingDeg}
+        remotePeers={multiplayer.peers}
+        onClose={() => setChartOpen(false)}
+      />
+        {isInAppBrowser && (
+          <div
+            style={{
+              position: 'fixed',
+              top: 8,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 1100,
+              width: 'min(520px, 94vw)',
+              background: 'rgba(180, 83, 9, 0.96)',
+              border: '1.5px solid #fde68a',
+              borderRadius: 12,
+              padding: '8px 12px',
+              color: '#fffbeb',
+              fontSize: '0.8rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              flexWrap: 'wrap',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+            }}
+          >
+            <span>⚠️ 偵測到 LINE / App 內建瀏覽器，可能無法儲存照片！請改用 Safari / Chrome 開啟</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="chip-btn active"
+                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
+                onClick={() => {
+                  const u = new URL(window.location.href);
+                  u.searchParams.set('openExternalBrowser', '1');
+                  window.location.href = u.toString();
+                }}
+              >
+                🌐 外部瀏覽器開啟
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                  showToast('📋 已複製網址，請貼到 Safari / Chrome 開啟');
+                }}
+              >
+                📋 複製網址
+              </button>
+            </div>
+          </div>
+        )}
+        {toast && <div className="discovery-toast">{toast}</div>}
+        <EntryTransitionModal
+          open={showEntryModal}
+          entryMethod={plan.entryMethod}
+          siteName={site.name}
+          onCompleteEntry={handleCompleteEntry}
+          onCancel={() => setShowEntryModal(false)}
+        />
+      </>
+    );
+  }
+
+  const discoveredCount = speciesList.filter((s) => s.discovered).length;
+  const isDrysuit = EXPOSURE_SUITS[gear.suitId].isDrysuit;
+
+  const refVideos =
+    site.panorama.referenceVideos && site.panorama.referenceVideos.length > 0
+      ? site.panorama.referenceVideos
+      : site.panorama.youtubeVideoId
+        ? [
+            {
+              id: 'default-ref',
+              label: site.panorama.youtubeVideoId,
+              youtubeVideoId: site.panorama.youtubeVideoId,
+              youtubeUrl: site.panorama.youtubeUrl || '',
+            },
+          ]
+        : [];
+  const currentVideo = refVideos[activeVideoIndex] || refVideos[0];
+
+  const photoDistanceM = photoTarget
+    ? Math.hypot(
+        photoTarget.position[0] - physics.posX,
+        photoTarget.position[1] + physics.depthM,
+        photoTarget.position[2] - physics.posZ
+      )
+    : 5;
+
+  return (
+    <div className="dive-viewport">
+      <DiveSceneCanvas
+        site={site}
+        entryMethod={plan.entryMethod}
+        buddyCount={plan.buddyCount}
+        diverRole={plan.diverRole}
+        qualityMode={qualityMode}
+        physicsRef={physicsRef}
+        controlsRef={controlsRef}
+        headingRef={headingRef}
+        pitchRef={pitchRef}
+        gpsTurnDeltaRef={gpsTurnDeltaRef}
+        gpsChunkCount={gpsSnapshot.unlockedChunks}
+        capturePhotoRequestRef={capturePhotoRequestRef}
+        sandKickActiveRef={sandKickActiveRef}
+        dsmbColor={safetyStop.dsmbDeployed ? safetyStop.dsmbChoice : 'none'}
+        photoFilter={photoFilter}
+        rescueVictimPos={plan.gameMode === 'rescue' && rescueState.stage !== 'completed' ? rescueState.victimPos : null}
+        remotePeersRef={remotePeersRef}
+        speciesList={speciesList}
+        gyroEnabled={gyroEnabled}
+        onBuddyDistanceUpdate={setBuddyDistanceM}
+        onTurtleTouch={handleTurtleTouch}
+        onSpeciesDiscovered={handleSpeciesDiscovered}
+        onSelectSpecies={handleSelectSpecies}
+      />
+
+      <DiveHUD
+        t={t}
+        site={site}
+        entryMethod={plan.entryMethod}
+        maxAllowedDepthM={effectiveMaxDepthM}
+        physics={physics}
+        headingDeg={headingDeg}
+        score={score}
+        currentChallenge={currentChallenge}
+        discoveredCount={discoveredCount}
+        totalSpeciesCount={speciesList.length}
+        gyroEnabled={gyroEnabled}
+        showYouTubeRef={showYouTubeRef}
+        qualityMode={qualityMode}
+        proViewMode={proViewMode}
+        gameMode={plan.gameMode}
+        photoFilter={photoFilter}
+        buddyDistanceM={buddyDistanceM}
+        equalizeNeeded={equalizeNeeded}
+        missions={missions}
+        multiplayer={multiplayer}
+        onLeaveRoom={handleLeaveRoom}
+        onToggleGyro={handleToggleGyro}
+        onToggleYouTubeRef={() => setShowYouTubeRef((v) => !v)}
+        onToggleQuality={() => setQualityMode((q) => (q === 'high' ? 'eco' : 'high'))}
+        onToggleProView={() => setProViewMode((v) => !v)}
+        onCyclePhotoFilter={() => {
+          const order: PhotoFilterMode[] = ['natural', 'red-filter', 'vivid'];
+          setPhotoFilter((f) => order[(order.indexOf(f) + 1) % order.length]);
+        }}
+        onToggleFullscreen={() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+            const ori = screen.orientation as unknown as { lock?: (m: string) => Promise<void> };
+            ori?.lock?.('landscape').catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }}
+        onInstructorDepthChange={(d) => {
+          physicsRef.current = { ...physicsRef.current, depthM: d, pressureATA: 1 + d / 10 };
+          setPhysics(physicsRef.current);
+        }}
+        onEqualize={() => {
+          setEqualizeNeeded(false);
+          scoreRef.current += 20;
+          setScore(scoreRef.current);
+          audioHaptics.playDiscoveryChime();
+          showToast('👂 耳壓平衡完成！(+20 分)');
+        }}
+        onBuddyOk={() => {
+          scoreRef.current += 30;
+          setScore(scoreRef.current);
+          audioHaptics.playDiscoveryChime();
+          showToast('👌 已與潛伴互相確認 OK！(+30 分)');
+        }}
+        onOpenLog={() => setLogOpen(true)}
+        onToggleChart={() => setChartOpen((v) => !v)}
+        onOpenTutorial={() => setTutorialOpen(true)}
+        onExitDive={handleRequestEndDive}
+      />
+
+      <SafetyStopComputer
+        t={t}
+        safetyStop={safetyStop}
+        physics={physics}
+        score={score}
+        capturedPhotos={capturedPhotos}
+        onClearPhotos={() => setCapturedPhotos([])}
+        onSelectDsmb={handleSelectDsmb}
+        onDeployDsmb={handleDeployDsmb}
+        onFinishExit={handleExitDive}
+        onCancelSafetyStop={handleCancelSafetyStop}
+      />
+
+      {plan.gameMode === 'rescue' && (
+        <RescueTrainingPanel
+          rescue={rescueState}
+          physics={physics}
+          onCalmPanickedDiver={() => {
+            audioHaptics.playDiscoveryChime();
+            showToast('👌 已安撫恐慌潛伴！前往下一區搜尋無意識潛伴');
+            setRescueState((r) => ({
+              ...r,
+              stage: 'stage2-search',
+              victimPos: [-16, -site.maxDepthM + 4, -22],
+            }));
+          }}
+          onInflateVictimBcd={() => {
+            audioHaptics.playBcdHiss(true);
+            showToast('⬆️ 傷患已建立正浮力！請控制安全速率帶至水面');
+            setRescueState((r) => ({ ...r, stage: 'stage2-ascend' }));
+          }}
+          onGiveRescueBreath={() => {
+            audioHaptics.playExhaleBubbles();
+            setRescueState((r) => ({ ...r, breathsGiven: r.breathsGiven + 1 }));
+          }}
+          onFinishRescue={handleExitDive}
+        />
+      )}
+
+      {showYouTubeRef && currentVideo && (
+        <div className="yt-ref-panel">
+          <div className="yt-ref-header">
+            <span>{currentVideo.label}</span>
+            <button type="button" onClick={() => setShowYouTubeRef(false)}>
+              {t.hide}
+            </button>
+          </div>
+          {refVideos.length > 1 && (
+            <div className="yt-ref-tabs">
+              {refVideos.map((v, idx) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className={idx === activeVideoIndex ? 'active' : ''}
+                  onClick={() => setActiveVideoIndex(idx)}
+                >
+                  #{idx + 1} {v.youtubeVideoId}
+                </button>
+              ))}
+            </div>
+          )}
+          <iframe
+            src={buildYouTube360EmbedUrl(currentVideo.youtubeVideoId)}
+            title="YouTube Underwater Reference"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+      )}
+
+      {toast && <div className="discovery-toast">{toast}</div>}
+
+      <TouchControls
+        t={t}
+        controls={controls}
+        isDrysuit={isDrysuit}
+        bcdFillRatio={physics.bcdAirLiters / physics.bcdMaxLiters}
+        gpsModeEnabled={plan.gpsModeEnabled}
+        gpsSnapshot={gpsSnapshot}
+        onToggleGpsMode={handleToggleGpsMode}
+        onGpsSimulateStep={(dir) => gpsControllerRef.current?.simulateStep(dir)}
+        onGpsSimulateTurn={(deg) => gpsControllerRef.current?.simulateTurn(deg)}
+        onGpsSimulateAdvance={(m) => gpsControllerRef.current?.simulateGpsAdvance(m)}
+        onGpsSetDirection={(dir) => gpsControllerRef.current?.setForwardDirection(dir)}
+        photoCount={capturedPhotos.length}
+        proViewMode={proViewMode}
+        flashlightBattery={physics.flashlightBattery}
+        onTakePhoto={() => {
+          capturePhotoRequestRef.current = (res: LivePhotoResult) => {
+            setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);
+            let earned = res.photoScore;
+            let note = res.framingNote;
+            if (res.hitTeddyBear) {
+              if (teddyPhotographedRef.current) {
+                earned = 0;
+                note = '🧸 泰迪熊已經拍過囉！（每趟潛水限領一次 200 分）';
+              } else {
+                teddyPhotographedRef.current = true;
+                earned = 200;
+              }
+            }
+            scoreRef.current += earned;
+            setScore(scoreRef.current);
+            if (res.spottedSpecies) {
+              handleSpeciesDiscovered(res.spottedSpecies);
+            }
+            setMissions((prevM) =>
+              prevM.map((m) => {
+                if (m.completed) return m;
+                let inc = 0;
+                if (m.id === 'mission-photos') inc = 1;
+                if (m.id === 'mission-teddy' && res.hitTeddyBear) inc = 1;
+                if (m.id === 'mission-landmark' && res.hitChristStatue) inc = 1;
+                if (inc === 0) return m;
+                const np = Math.min(m.target, m.progress + inc);
+                const done = np >= m.target;
+                if (done) {
+                  scoreRef.current += m.rewardPts;
+                  setScore(scoreRef.current);
+                  audioHaptics.playDiscoveryChime();
+                }
+                return { ...m, progress: np, completed: done };
+              })
+            );
+            showToast(`📸 ${note}`);
+          };
+        }}
+        onUpdateControls={updateControls}
+      />
+
+      <div className="desktop-hint">{t.desktopHint}</div>
+
+      {logOpen && (
+        <SpeciesLogModal
+          t={t}
+          speciesList={speciesList}
+          selected={selectedSpecies}
+          onClose={() => setLogOpen(false)}
+          onSelect={(inst) => {
+            setSelectedSpecies(inst);
+            setLogOpen(false);
+            setPhotoTarget(inst);
+          }}
+        />
+      )}
+
+      <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
+
+      <DiveChartModal
+        open={chartOpen}
+        title={t.ui.chartTitle}
+        closeLabel={t.ui.closeBtn}
+        site={site}
+        entryMethod={plan.entryMethod}
+        physics={physics}
+        headingDeg={headingDeg}
+        remotePeers={multiplayer.peers}
+        onClose={() => setChartOpen(false)}
+      />
+
+      {photoTarget && (
+        <PhotoMiniGameModal
+          instance={photoTarget}
+          distanceM={photoDistanceM}
+          ambientLight={physics.ambientLight}
+          flashlightMode={controls.flashlightMode}
+          lowVisibilityActive={physics.lowVisibilityActive}
+          onCaptureScore={handleCaptureScore}
+          onClose={() => setPhotoTarget(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default App;

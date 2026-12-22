@@ -1,0 +1,258 @@
+import React, { useState } from 'react';
+import { AlertTriangle, Camera, CheckCircle2, Clock, Download, Flag, LogOut, ShieldAlert } from 'lucide-react';
+import { DsmbColor, PhysicsState, SafetyStopState } from '../types/dive';
+import { Translations } from '../i18n/translations';
+
+interface SafetyStopComputerProps {
+  t: Translations;
+  safetyStop: SafetyStopState;
+  physics: PhysicsState;
+  score: number;
+  capturedPhotos: string[];
+  onClearPhotos: () => void;
+  onSelectDsmb: (color: DsmbColor) => void;
+  onDeployDsmb: () => void;
+  onFinishExit: () => void;
+  onCancelSafetyStop: () => void;
+}
+
+export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
+  t,
+  safetyStop,
+  physics,
+  score,
+  capturedPhotos,
+  onClearPhotos,
+  onSelectDsmb,
+  onDeployDsmb,
+  onFinishExit,
+  onCancelSafetyStop,
+}) => {
+  const [savingPhotos, setSavingPhotos] = useState(false);
+
+  if (safetyStop.phase === 'idle') return null;
+
+  const handleSaveAllPhotos = async () => {
+    if (capturedPhotos.length === 0) return;
+    setSavingPhotos(true);
+    try {
+      const files: File[] = await Promise.all(
+        capturedPhotos.map(async (dataUrl, idx) => {
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          return new File([blob], `PolarBearDiving_${Date.now()}_${idx + 1}.jpg`, {
+            type: 'image/jpeg',
+          });
+        })
+      );
+
+      // Mobile/tablet native share sheet lets users tap "Save Image / 儲存影像" directly to Camera Roll / Photos
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({
+          files,
+          title: 'PolarBearDiving 水下攝影紀錄',
+        });
+      } else {
+        // Desktop (or fallback): download directly to the browser's Downloads folder
+        capturedPhotos.forEach((dataUrl, idx) => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `PolarBearDiving_${Date.now()}_${idx + 1}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        });
+      }
+    } catch {
+      // Fallback direct download if share was cancelled or unsupported
+      capturedPhotos.forEach((dataUrl, idx) => {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `PolarBearDiving_${Date.now()}_${idx + 1}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    } finally {
+      setSavingPhotos(false);
+    }
+  };
+
+  const mins = Math.floor(safetyStop.remainingSeconds / 60);
+  const secs = Math.floor(safetyStop.remainingSeconds % 60);
+  const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+  const depthDiff = physics.depthM - 5.0;
+  const guideHint =
+    physics.depthM > 6.0
+      ? `請使用 BCD + 緩慢上升 ${Math.abs(depthDiff).toFixed(1)}m 至 5.0m 停留區間`
+      : physics.depthM < 4.0
+        ? `過淺！請使用 BCD − 微幅下沉 ${Math.abs(depthDiff).toFixed(1)}m 回到 5.0m 區間`
+        : '已進入 4.0m–6.0m 安全停留區間，請維持中性浮力！';
+
+  return (
+    <div className="dive-computer-overlay">
+      <div className={`dive-computer-card phase-${safetyStop.phase}`}>
+        <div className="dc-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Clock size={16} color="#38bdf8" />
+            <span>DIVE COMPUTER · 5M 安全停留</span>
+          </div>
+          <span className="dc-badge">
+            {safetyStop.phase === 'completed'
+              ? 'COMPLETED'
+              : safetyStop.inZone
+                ? 'IN ZONE'
+                : 'ADJUST DEPTH'}
+          </span>
+        </div>
+
+        {safetyStop.phase === 'completed' ? (
+          <div className="dc-summary">
+            <div className="dc-complete-banner">
+              <CheckCircle2 size={24} color="#34d399" />
+              <div>
+                <strong>{t.ui.safetyStopComplete}</strong>
+                <div style={{ fontSize: '0.76rem', color: '#a7f3d0' }}>
+                  已完成 5 米 / 3 分鐘減壓安全停留
+                </div>
+              </div>
+            </div>
+
+            <div className="dc-metrics-grid">
+              <div>
+                <span>{t.ui.maxDepthLabel}</span>
+                <strong>{safetyStop.maxDepthReachedM.toFixed(1)} m</strong>
+              </div>
+              <div>
+                <span>{t.ui.remainingAirLabel}</span>
+                <strong>{Math.round(physics.tankPressureBar)} bar</strong>
+              </div>
+              <div>
+                <span>{t.ui.totalScoreLabel}</span>
+                <strong>{score} pts</strong>
+              </div>
+            </div>
+
+            {capturedPhotos.length > 0 && (
+              <div style={{ padding: 10, borderRadius: 10, background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: '#bae6fd' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Camera size={14} /> 本次拍攝 {capturedPhotos.length} 張水下照片
+                  </span>
+                  <button type="button" className="ghost-btn" style={{ padding: '2px 8px', fontSize: '0.72rem' }} onClick={onClearPhotos}>
+                    {t.ui.discardPhotosBtn}
+                  </button>
+                </div>
+                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+                  {capturedPhotos.map((src, i) => (
+                    <img key={i} src={src} alt={`Dive ${i + 1}`} style={{ width: 64, height: 42, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(148,163,184,0.4)' }} />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="chip-btn active"
+                  disabled={savingPhotos}
+                  onClick={handleSaveAllPhotos}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px' }}
+                >
+                  <Download size={14} />
+                  <span>{savingPhotos ? t.ui.savingPhotosBtn : t.ui.savePhotosBtn}</span>
+                </button>
+              </div>
+            )}
+
+            <button type="button" className="primary-dive-btn" onClick={onFinishExit}>
+              <LogOut size={17} />
+              <span>{t.ui.finishExitBtn}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="dc-timer-row">
+              <div className="dc-timer">{timeStr}</div>
+              <div className="dc-depth-col">
+                <div>
+                  目前深度：<strong>{physics.depthM.toFixed(1)} m</strong>
+                </div>
+                <div>
+                  目標停留：<strong>4.0 – 6.0 m</strong>
+                </div>
+                <div>
+                  剩餘殘壓：<strong>{Math.round(physics.tankPressureBar)} bar</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className={`dc-status-banner ${safetyStop.inZone ? 'ok' : 'warn'}`}>
+              {safetyStop.inZone ? (
+                <CheckCircle2 size={16} />
+              ) : (
+                <AlertTriangle size={16} />
+              )}
+              <span>{guideHint}</span>
+            </div>
+
+            <div className="dc-dsmb-box" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.72)', border: '1px solid rgba(125, 211, 252, 0.25)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.9rem', fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Flag size={16} color="#fb923c" /> 浮力帶 (DSMB) 選擇與施放
+                </span>
+                {safetyStop.dsmbDeployed && (
+                  <span style={{ color: '#34d399', fontSize: '0.82rem' }}>已施放 (+150 pts)</span>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(['orange', 'yellow', 'none'] as DsmbColor[]).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`chip-btn ${safetyStop.dsmbChoice === c ? 'active' : ''}`}
+                    style={{ fontSize: '0.85rem', padding: '6px 12px' }}
+                    onClick={() => onSelectDsmb(c)}
+                  >
+                    {c === 'orange' ? '🟠 橘色標準 DSMB' : c === 'yellow' ? '🟡 黃色夜潛 DSMB' : '不使用'}
+                  </button>
+                ))}
+                {safetyStop.dsmbChoice !== 'none' && !safetyStop.dsmbDeployed && (
+                  <button
+                    type="button"
+                    className="primary-dive-btn"
+                    style={{ padding: '6px 14px', fontSize: '0.88rem', width: 'auto' }}
+                    onClick={onDeployDsmb}
+                  >
+                    🎈 立即施放浮力帶
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="dc-actions-row">
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={onCancelSafetyStop}
+              >
+                {t.ui.continueDiveBtn}
+              </button>
+              <button
+                type="button"
+                className="dc-emergency-btn"
+                onClick={async () => {
+                  if (capturedPhotos.length > 0 && window.confirm(`您拍攝了 ${capturedPhotos.length} 張水下照片，要在結束前儲存嗎？（電腦存於下載資料夾／手機存至相簿）`)) {
+                    await handleSaveAllPhotos();
+                  }
+                  onFinishExit();
+                }}
+                title="緊急或測試直接出水"
+              >
+                <ShieldAlert size={13} /> {t.ui.emergencyExitBtn}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

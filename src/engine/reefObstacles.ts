@@ -1,0 +1,195 @@
+import { DiveSite, EntryMethod } from '../types/dive';
+
+export interface ReefObstacle {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * Shared seabed elevation function used by both the 3D terrain mesh
+ * and diver-vs-seabed/reef collision detection.
+ */
+export function getSeabedHeight(
+  x: number,
+  z: number,
+  site: DiveSite,
+  entryMethod: EntryMethod
+): number {
+  let y = 0;
+
+  if (site.isRandomSite) {
+    // Randomized multi-feature seabed with 14m-24m vertical terrain relief
+    y =
+      Math.sin(x * 0.065 + 1.1) * 6.5 +
+      Math.cos(z * 0.075 - 0.7) * 5.8 +
+      Math.sin((x - z) * 0.14) * 2.6 -
+      Math.exp(-((x + 12) * (x + 12) + (z + 18) * (z + 18)) / 280) * 7.5;
+  } else if (site.topography === 'steep-wall') {
+    // Dramatic 20m-26m vertical drop-off cliff wall on -X side plunging into deep abyss on +X
+    const wallSlope = Math.tanh((-x - 6) * 0.18) * 11.5;
+    const ledges = Math.sin(z * 0.11) * 2.6 + Math.cos(x * 0.16 + z * 0.08) * 1.6;
+    y = wallSlope + ledges;
+  } else if (site.topography === 'shipwreck') {
+    // 14m-18m deep saucer wreck crater surrounded by raised rocky perimeter rim
+    const r = Math.hypot(x, z + 14);
+    const crater = -7.5 * Math.exp(-(r * r) / 520) + 6.2 * Math.exp(-Math.pow(r - 30, 2) / 180);
+    y = crater + Math.sin(x * 0.1) * 1.6 + Math.cos(z * 0.1) * 1.5;
+  } else if (site.topography === 'kelp-forest') {
+    // 12m-16m rolling parallel rocky ridges & deep kelp gullies
+    y =
+      Math.sin(x * 0.14) * 5.8 +
+      Math.cos(z * 0.1 + x * 0.05) * 3.8 +
+      Math.sin((x + z) * 0.2) * 1.5;
+  } else if (site.topography === 'cold-fjord') {
+    // 18m-24m jagged V-shaped basalt fjord canyon with stepped rock shelves
+    const canyon = Math.min(14.0, Math.abs(x * 0.42)) - 6.5;
+    const steps = Math.floor(Math.sin(z * 0.11) * 2.8) * 1.25;
+    y = canyon + steps + Math.cos(x * 0.2 + z * 0.17) * 1.8;
+  } else {
+    // 'coral-reef': 12m-18m twin coral plateau terraces divided by a deep sandy canyon channel
+    const channel = -6.2 * Math.exp(-Math.pow(x - Math.sin(z * 0.08) * 11, 2) / 88);
+    const terraces = Math.sin(x * 0.08) * 4.5 + Math.cos(z * 0.09) * 4.2 + Math.sin((x + z) * 0.18) * 1.4;
+    y = channel + terraces;
+  }
+
+  if (entryMethod === 'shore' && z > 2) {
+    y += Math.min(site.maxDepthM - 2.5, (z - 2) * 0.85);
+  }
+  return y;
+}
+
+/**
+ * Returns deterministic 3D collision spheres for all coral bommies and reef landmarks
+ * so the diver is physically blocked and penalized when crashing into reefs.
+ */
+export function getReefObstacles(
+  site: DiveSite,
+  entryMethod: EntryMethod
+): ReefObstacle[] {
+  const floorDepth = -site.maxDepthM + 2;
+  const obstacles: ReefObstacle[] = [];
+
+  // 72 coral bommies / table corals spread across 3x expanded map
+  for (let i = 0; i < 72; i++) {
+    const angle = (i / 72) * Math.PI * 2 + (i % 3) * 0.2;
+    const dist = 10 + (i % 10) * 10.5;
+    const cx = Math.cos(angle) * dist;
+    const cz = Math.sin(angle) * dist - 10;
+    const groundY = floorDepth + getSeabedHeight(cx, cz, site, entryMethod);
+    obstacles.push({
+      id: `bommie-${i}`,
+      x: cx,
+      y: groundY + 0.75,
+      z: cz,
+      radius: i % 3 === 0 ? 1.55 : 1.2,
+    });
+  }
+
+  // Massive rock monolith plateau present on every dive site
+  const megaX = -15;
+  const megaZ = -18;
+  obstacles.push({
+    id: 'mega-rock-plateau',
+    x: megaX,
+    y: floorDepth + getSeabedHeight(megaX, megaZ, site, entryMethod) + 3.2,
+    z: megaZ,
+    radius: 6.4,
+  });
+
+  // Impassable sea_rock_2 & sea_cave rock formations across the expanded seabed
+  const caveSpots: [number, number, number][] = [
+    [-22, -26, 4.2],
+    [26, -34, 4.2],
+  ];
+  caveSpots.forEach(([cx, cz, rad], idx) => {
+    const groundY = floorDepth + getSeabedHeight(cx, cz, site, entryMethod);
+    obstacles.push({
+      id: `sea-cave-${idx}`,
+      x: cx,
+      y: groundY + 2.2,
+      z: cz,
+      radius: rad,
+    });
+  });
+
+  // Site landmarks (Blender .glb arches, walls, wrecks)
+  site.landmarks.forEach((lm) => {
+    const groundY = floorDepth + getSeabedHeight(lm.position[0], lm.position[2], site, entryMethod);
+    obstacles.push({
+      id: lm.id,
+      x: lm.position[0],
+      y: groundY + 1.8 * lm.scale,
+      z: lm.position[2],
+      radius: 2.3 * lm.scale,
+    });
+  });
+
+  return obstacles;
+}
+
+export interface CollisionResolution {
+  posX: number;
+  posZ: number;
+  depthM: number;
+  collided: boolean;
+}
+
+/**
+ * Resolves diver 3D position against seabed, canyon cliff walls, and reef obstacles.
+ */
+export function resolveDiverCollisions(
+  posX: number,
+  posZ: number,
+  depthM: number,
+  site: DiveSite,
+  entryMethod: EntryMethod,
+  obstacles: ReefObstacle[]
+): CollisionResolution {
+  let x = posX;
+  let z = posZ;
+  let d = depthM;
+  let collided = false;
+
+  // 1. Canyon cliff walls on left/right of 3x expanded map (|x| >= 42)
+  const wallLimit = 42;
+  if (x > wallLimit) {
+    x = wallLimit;
+    collided = true;
+  } else if (x < -wallLimit) {
+    x = -wallLimit;
+    collided = true;
+  }
+
+  // 2. Seabed floor collision
+  const floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
+  const maxAllowedDepth = Math.max(1.2, -(floorY + 0.65));
+  if (d > maxAllowedDepth) {
+    d = maxAllowedDepth;
+    collided = true;
+  }
+
+  // 3. Coral bommies & Blender reef landmarks
+  const diverY = -d;
+  const diverRadius = 0.65;
+  for (let i = 0; i < obstacles.length; i++) {
+    const ob = obstacles[i];
+    const dx = x - ob.x;
+    const dy = diverY - ob.y;
+    const dz = z - ob.z;
+    const dist = Math.hypot(dx, dy, dz);
+    const minDist = ob.radius + diverRadius;
+    if (dist < minDist && dist > 0.001) {
+      const push = (minDist - dist) / dist;
+      x += dx * push;
+      z += dz * push;
+      const newDiverY = diverY + dy * push;
+      d = Math.max(0.5, Math.min(maxAllowedDepth, -newDiverY));
+      collided = true;
+    }
+  }
+
+  return { posX: x, posZ: z, depthM: d, collided };
+}
