@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Clock, Download, Flag, LogOut, ShieldAlert } from 'lucide-react';
 import { DsmbColor, PhysicsState, SafetyStopState } from '../types/dive';
+import {
+  computePressureGroup,
+  computeRecommendedSurfaceIntervalMin,
+} from '../engine/buoyancyPhysics';
 import { Translations } from '../i18n/translations';
 
 interface SafetyStopComputerProps {
@@ -82,6 +86,14 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
   const mins = Math.floor(safetyStop.remainingSeconds / 60);
   const secs = Math.floor(safetyStop.remainingSeconds % 60);
   const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const diveMins = Math.floor(physics.elapsedSeconds / 60);
+  const diveSecs = Math.floor(physics.elapsedSeconds % 60);
+  const diveDurationStr = `${String(diveMins).padStart(2, '0')}:${String(diveSecs).padStart(2, '0')}`;
+  const pressureGroup = computePressureGroup(physics.nitrogenMinutes);
+  const recommendedSitMin = computeRecommendedSurfaceIntervalMin(
+    physics.nitrogenMinutes,
+    safetyStop.maxDepthReachedM
+  );
 
   const depthDiff = physics.depthM - 5.0;
   const guideHint =
@@ -126,12 +138,42 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                 <strong>{safetyStop.maxDepthReachedM.toFixed(1)} m</strong>
               </div>
               <div>
+                <span>潛水時間</span>
+                <strong>{diveDurationStr}</strong>
+              </div>
+              <div>
                 <span>{t.ui.remainingAirLabel}</span>
                 <strong>{Math.round(physics.tankPressureBar)} bar</strong>
               </div>
               <div>
                 <span>{t.ui.totalScoreLabel}</span>
                 <strong>{score} pts</strong>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 12,
+                background: 'rgba(14, 116, 144, 0.25)',
+                border: '1px solid rgba(56, 189, 248, 0.45)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem' }}>
+                <span style={{ color: '#bae6fd' }}>⏱️ 建議水面休息時間 (SIT)</span>
+                <strong style={{ color: '#fde047', fontSize: '1.05rem' }}>{recommendedSitMin} 分鐘</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
+                <span style={{ color: '#cbd5e1' }}>🫧 身體氮氣累積時間</span>
+                <strong style={{ color: '#7dd3fc' }}>
+                  {physics.nitrogenMinutes.toFixed(1)} 分鐘 (組別 {pressureGroup})
+                </strong>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                網頁未關閉前，系統會持續追蹤餘氮並在下一支潛水繼續累積。
               </div>
             </div>
 

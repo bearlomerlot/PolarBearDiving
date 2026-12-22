@@ -5,6 +5,7 @@ import {
   EntryMethod,
   GearConfig,
   PhysicsState,
+  SessionNitrogenState,
 } from '../types/dive';
 import { CYLINDERS, EXPOSURE_SUITS } from '../data/gear';
 
@@ -76,11 +77,35 @@ export function estimateRecommendedBallastKg(
   return Math.max(0, Math.round(totalPositive * 2) / 2);
 }
 
+export function computePressureGroup(nitrogenMin: number): string {
+  const idx = clamp(Math.floor(nitrogenMin / 2.2), 0, 25);
+  return String.fromCharCode(65 + idx); // A..Z
+}
+
+export function computeRecommendedSurfaceIntervalMin(
+  nitrogenMin: number,
+  maxDepthM: number
+): number {
+  if (nitrogenMin <= 0.15) return 15;
+  return Math.round(clamp(20 + nitrogenMin * 2.4 + Math.max(0, maxDepthM - 12) * 0.9, 25, 180));
+}
+
+export function computeCurrentResidualNitrogenMin(
+  session: SessionNitrogenState,
+  nowMs: number = Date.now()
+): number {
+  if (session.residualNitrogenMin <= 0 || session.lastDiveEndMs === null) return 0;
+  const surfaceMin = Math.max(0, (nowMs - session.lastDiveEndMs) / 60000);
+  // Tissue off-gassing with ~60 min half-life while webpage remains open
+  return session.residualNitrogenMin * Math.pow(0.5, surfaceMin / 60);
+}
+
 export function createInitialPhysicsState(
   profile: DiverProfile,
   gear: GearConfig,
   initialTempC: number,
-  entryMethod: EntryMethod = 'boat'
+  entryMethod: EntryMethod = 'boat',
+  initialNitrogenMin: number = 0
 ): PhysicsState {
   const suit = EXPOSURE_SUITS[gear.suitId];
   // Starting cylinder pressure: 200 bar ± 10 bar (190 - 210 bar)
@@ -131,12 +156,13 @@ export function createInitialPhysicsState(
     isNightDive: false,
     lowVisibilityActive: false,
     surgeVerticalMs: 0,
-    ndlMinutes: 147,
+    ndlMinutes: Math.max(5, 147 - initialNitrogenMin),
     ascentRateAlert: false,
     po2Bar: startATA * (profile.certification === 'nitrox' ? 0.32 : 0.21),
     po2Warning: false,
     lowAirWarning: 'none',
     flashlightBattery: 1.0,
+    nitrogenMinutes: initialNitrogenMin,
   };
 }
 
@@ -416,11 +442,13 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   const nextZ = clamp(state.posZ + worldVz * safeDt, -185, 185);
   const stepDist = Math.hypot(nextX - state.posX, nextZ - state.posZ);
 
-  // PADI safety metrics: NDL, Ascent Rate (>18m/min = -0.30m/s), PO2 (EANx 32 vs Air), Low Air
+  // PADI safety metrics: NDL, Ascent Rate (>18m/min = -0.30m/s), PO2 (EANx 32 vs Air), Low Air, Nitrogen load
   const depthFactor = depthM <= 12 ? 0.45 : depthM <= 18 ? 1.0 : depthM <= 24 ? 1.65 : depthM <= 30 ? 2.45 : 3.6;
   const ndlCap = depthM <= 12 ? 147 : depthM <= 18 ? 56 : depthM <= 24 ? 37 : depthM <= 30 ? 20 : 12;
+  const nitroRate = (0.35 + depthM / 14) * (profile.certification === 'nitrox' ? 0.82 : 1.0);
+  const nitrogenMinutes = state.nitrogenMinutes + (safeDt / 60) * nitroRate;
   const ndlMinutes = clamp(
-    Math.min(state.ndlMinutes - (safeDt / 60) * depthFactor, ndlCap),
+    Math.min(state.ndlMinutes - (safeDt / 60) * depthFactor, Math.max(5, ndlCap - nitrogenMinutes * 0.6)),
     0,
     147
   );
@@ -463,6 +491,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     po2Warning,
     lowAirWarning,
     flashlightBattery,
+    nitrogenMinutes,
   };
 }
 

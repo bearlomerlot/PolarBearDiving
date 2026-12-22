@@ -15,12 +15,16 @@ import {
   PhysicsState,
   RarityTier,
   SafetyStopState,
+  SessionNitrogenState,
   SpawnedSpeciesInstance,
   UiFontMode,
 } from './types/dive';
 import { DIVE_SITES } from './data/diveSites';
 import { EXPOSURE_SUITS } from './data/gear';
 import {
+  computeCurrentResidualNitrogenMin,
+  computePressureGroup,
+  computeRecommendedSurfaceIntervalMin,
   createInitialPhysicsState,
   estimateRecommendedBallastKg,
   stepDivePhysics,
@@ -174,6 +178,14 @@ export const App: React.FC = () => {
     )
   );
   const physicsRef = useRef<PhysicsState>(physics);
+
+  const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>({
+    diveCount: 0,
+    residualNitrogenMin: 0,
+    lastDiveEndMs: null,
+    recommendedSitMin: 0,
+    pressureGroup: 'A',
+  });
 
   const [speciesList, setSpeciesList] = useState<SpawnedSpeciesInstance[]>([]);
   const [logOpen, setLogOpen] = useState(false);
@@ -480,11 +492,13 @@ export const App: React.FC = () => {
 
     const startDepth = 8.0;
     const initialTemp = computeWaterTemperatureC(activeSite, month, startDepth);
+    const carriedNitrogen = computeCurrentResidualNitrogenMin(sessionNitrogen);
     const initialPhys = createInitialPhysicsState(
       profile,
       gear,
       initialTemp,
-      plan.entryMethod
+      plan.entryMethod,
+      carriedNitrogen
     );
     physicsRef.current = initialPhys;
     setPhysics(initialPhys);
@@ -619,7 +633,21 @@ export const App: React.FC = () => {
         });
       }
     }
-    showToast(plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore);
+    const finalNitrogenMin = physicsRef.current.nitrogenMinutes;
+    const recSitMin = computeRecommendedSurfaceIntervalMin(
+      finalNitrogenMin,
+      safetyStopRef.current.maxDepthReachedM
+    );
+    setSessionNitrogen((prev) => ({
+      diveCount: prev.diveCount + 1,
+      residualNitrogenMin: finalNitrogenMin,
+      lastDiveEndMs: Date.now(),
+      recommendedSitMin: recSitMin,
+      pressureGroup: computePressureGroup(finalNitrogenMin),
+    }));
+    showToast(
+      `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 建議水面休息 ${recSitMin} 分鐘`
+    );
     const consumedBar = Math.max(1, 200 - physicsRef.current.tankPressureBar);
     const cylLiters = gear.cylinderId === 'steel-hp100' ? 12.9 : 11.1;
     const durationMin = Math.max(0.25, physicsRef.current.elapsedSeconds / 60);
@@ -1056,6 +1084,7 @@ export const App: React.FC = () => {
           customMap={customMap}
           isMuted={isMuted}
           enableEntryCutscene={enableEntryCutscene}
+          sessionNitrogen={sessionNitrogen}
           multiplayer={multiplayer}
           firebaseConfig={firebaseConfig}
           onJoinRoom={handleJoinRoom}

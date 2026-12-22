@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Clock,
   Compass,
   Eye,
   Flashlight,
@@ -19,6 +20,7 @@ import { CurrentChallengeState, DiveSite, EntryMethod, GameMode, PhotoFilterMode
 import { DiveMission } from '../engine/diveMissions';
 import { MultiplayerSnapshot } from '../engine/multiplayerRoom';
 import { formatDirectionLabel } from '../engine/environmentEngine';
+import { computePressureGroup } from '../engine/buoyancyPhysics';
 import { Translations } from '../i18n/translations';
 
 interface DiveHUDProps {
@@ -110,6 +112,11 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
 
   const tankLow = physics.tankPressureBar < 50;
   const currentDir = formatDirectionLabel(site.currentDirectionDeg);
+  const normalizedHeading = Math.round(((headingDeg % 360) + 360) % 360);
+  const diveMins = Math.floor(physics.elapsedSeconds / 60);
+  const diveSecs = Math.floor(physics.elapsedSeconds % 60);
+  const diveTimeStr = `${String(diveMins).padStart(2, '0')}:${String(diveSecs).padStart(2, '0')}`;
+  const pressureGroup = computePressureGroup(physics.nitrogenMinutes);
 
   const gaugePercent = Math.max(
     0,
@@ -124,6 +131,16 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           <span className="hud-label">{t.depth} (MAX {maxAllowedDepthM}m)</span>
           <strong className="hud-value">{physics.depthM.toFixed(1)}m</strong>
           <span className="hud-sub">NDL {Math.round(physics.ndlMinutes)}m · PO₂ {physics.po2Bar.toFixed(2)}</span>
+        </div>
+
+        <div className="hud-metric">
+          <span className="hud-label">
+            <Clock size={11} /> 潛水時間
+          </span>
+          <strong className="hud-value">{diveTimeStr}</strong>
+          <span className="hud-sub">
+            N₂ {physics.nitrogenMinutes.toFixed(1)}m · PG {pressureGroup}
+          </span>
         </div>
 
         {!proViewMode && (
@@ -179,10 +196,45 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             style={{ left: `${gaugePercent}%` }}
           />
         </div>
-        <div className="current-strip">
-          <Compass size={12} style={{ transform: `rotate(${Math.round(headingDeg)}deg)`, transition: 'transform 0.12s linear' }} />
+        <div className="current-strip" style={{ gap: 8, alignItems: 'center' }}>
+          <div
+            aria-label={`Compass ${normalizedHeading}° ${formatDirectionLabel(headingDeg)}`}
+            style={{
+              position: 'relative',
+              width: 34,
+              height: 34,
+              flexShrink: 0,
+              borderRadius: '50%',
+              background: 'rgba(15, 23, 42, 0.85)',
+              border: '1.5px solid rgba(56, 189, 248, 0.6)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <svg width="32" height="32" viewBox="0 0 36 36">
+              {/* Fixed lubber triangle at top */}
+              <polygon points="18,1 15,6 21,6" fill="#fde047" />
+              {/* Rotating compass rose */}
+              <g transform={`rotate(${-normalizedHeading} 18 18)`}>
+                <circle cx="18" cy="18" r="13" fill="none" stroke="rgba(148,163,184,0.35)" strokeWidth="1" />
+                <text x="18" y="10.5" textAnchor="middle" fontSize="6.5" fontWeight="800" fill="#ef4444">N</text>
+                <text x="27.5" y="20" textAnchor="middle" fontSize="5.5" fontWeight="700" fill="#cbd5e1">E</text>
+                <text x="18" y="29.5" textAnchor="middle" fontSize="5.5" fontWeight="700" fill="#cbd5e1">S</text>
+                <text x="8.5" y="20" textAnchor="middle" fontSize="5.5" fontWeight="700" fill="#cbd5e1">W</text>
+                {/* Current direction marker */}
+                <circle
+                  cx={18 + Math.sin((site.currentDirectionDeg * Math.PI) / 180) * 12}
+                  cy={18 - Math.cos((site.currentDirectionDeg * Math.PI) / 180) * 12}
+                  r="2.2"
+                  fill="#38bdf8"
+                />
+              </g>
+            </svg>
+          </div>
           <span>
-            🧭 {Math.round(((headingDeg % 360) + 360) % 360)}° {formatDirectionLabel(headingDeg)} ·{' '}
+            <Compass size={11} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+            <strong>{normalizedHeading}° {formatDirectionLabel(headingDeg)}</strong> ·{' '}
             {entryMethod === 'boat' ? '🚤' : '🏖️'} {t.current} {currentDir} ·{' '}
             {physics.effectiveCurrentAlongHeadingMs >= 0.05
               ? `${t.tailwind} +${physics.effectiveCurrentAlongHeadingMs.toFixed(2)}`

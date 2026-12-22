@@ -305,4 +305,14 @@ export interface PhysicsState {
   lowAirWarning: 'none' | 'reserve' | 'critical';
   /** Remaining flashlight battery (0..1; 30 min on low, 15 min on high) */
   flashlightBattery: number;
+  /** Cumulative residual + dive nitrogen loading time (minutes), persists while page stays open */
+  nitrogenMinutes: number;
+}
+
+export interface SessionNitrogenState {
+  diveCount: number;
+  residualNitrogenMin: number;
+  lastDiveEndMs: number | null;
+  recommendedSitMin: number;
+  pressureGroup: string;
 }

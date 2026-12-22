@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Anchor,
   Calendar,
@@ -35,12 +35,15 @@ import {
   GearConfig,
   Gender,
   LeaderboardEntry,
+  SessionNitrogenState,
   UiFontMode,
   WeatherType,
 } from '../types/dive';
 import { CYLINDERS, EXPOSURE_SUITS } from '../data/gear';
 import { DIVE_SITES } from '../data/diveSites';
 import {
+  computeCurrentResidualNitrogenMin,
+  computePressureGroup,
   estimateDiverBodyBuoyancyKg,
   estimateRecommendedBallastKg,
 } from '../engine/buoyancyPhysics';
@@ -72,6 +75,7 @@ interface PreDiveSetupProps {
   customMap: CustomMapConfig;
   isMuted: boolean;
   enableEntryCutscene: boolean;
+  sessionNitrogen: SessionNitrogenState;
   logbook: DiveLogEntry[];
   multiplayer: MultiplayerSnapshot;
   firebaseConfig: FirebaseRoomConfig;
@@ -106,6 +110,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   customMap,
   isMuted,
   enableEntryCutscene,
+  sessionNitrogen,
   logbook,
   multiplayer,
   firebaseConfig,
@@ -132,6 +137,20 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   const [showAdvanced, setShowAdvanced] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 780 : true
   );
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (sessionNitrogen.diveCount === 0) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [sessionNitrogen.diveCount]);
+
+  const currentResidualMin = computeCurrentResidualNitrogenMin(sessionNitrogen, nowMs);
+  const currentPg = computePressureGroup(currentResidualMin);
+  const surfaceSec =
+    sessionNitrogen.lastDiveEndMs !== null
+      ? Math.max(0, Math.floor((nowMs - sessionNitrogen.lastDiveEndMs) / 1000))
+      : 0;
+  const surfaceTimerStr = `${String(Math.floor(surfaceSec / 60)).padStart(2, '0')}:${String(surfaceSec % 60).padStart(2, '0')}`;
   const month = Math.max(1, Math.min(12, Number(plan.diveDate.split('-')[1]) || 7));
   const recommendedBallast = estimateRecommendedBallastKg(profile, gear);
   const bodyBuoyancy = estimateDiverBodyBuoyancyKg(profile);
@@ -229,6 +248,42 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </button>
         </div>
       </header>
+
+      {sessionNitrogen.diveCount > 0 && (
+        <div
+          style={{
+            margin: '0 auto 12px',
+            maxWidth: 1120,
+            padding: '10px 14px',
+            borderRadius: 14,
+            background: 'rgba(14, 116, 144, 0.24)',
+            border: '1px solid rgba(56, 189, 248, 0.45)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            fontSize: '0.88rem',
+          }}
+        >
+          <div>
+            <strong style={{ color: '#7dd3fc' }}>
+              🫧 重複潛水餘氮追蹤（已完成 {sessionNitrogen.diveCount} 支潛水）
+            </strong>
+            <span style={{ color: '#cbd5e1', marginLeft: 8 }}>
+              建議水面休息：<strong style={{ color: '#fde047' }}>{sessionNitrogen.recommendedSitMin} 分鐘</strong>
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', color: '#e2e8f0' }}>
+            <span>
+              已休息：<strong>{surfaceTimerStr}</strong>
+            </span>
+            <span>
+              身體氮氣累積：<strong style={{ color: '#38bdf8' }}>{currentResidualMin.toFixed(1)} 分鐘</strong>（組別 {currentPg}，下一支繼續累積）
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="setup-grid">
         {/* 1. Diver Profile */}
