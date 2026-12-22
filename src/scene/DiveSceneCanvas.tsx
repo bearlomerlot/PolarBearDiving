@@ -96,15 +96,15 @@ function buildOceanEnvironmentGroup(
     return x - Math.floor(x);
   };
 
-  // 1. Expanded Circular PBR Seabed Terrain (280m radius, broad topography & fault drop-offs)
-  const geo = new THREE.CircleGeometry(280, qCfg.seabedSegments);
+  // 1. Compact PBR Seabed Terrain (195m radius = ~50% sand area, dense reef & fault drop-off coverage)
+  const geo = new THREE.CircleGeometry(195, qCfg.seabedSegments);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    const edgeDrop = r > 180 ? -(r - 180) * 0.14 : 0;
+    const edgeDrop = r > 135 ? -(r - 135) * 0.18 : 0;
     pos.setY(i, getSeabedHeight(x, z, site, entryMethod) + edgeDrop);
   }
   geo.computeVertexNormals();
@@ -237,7 +237,7 @@ function buildOceanEnvironmentGroup(
       for (let i = 0; i < spritePerBatch; i++) {
         const seed = mIdx * 2000 + i + 1;
         const angle = hash01(seed) * Math.PI * 2;
-        const dist = 3.8 + Math.pow(hash01(seed + 1), 1.15) * 92;
+        const dist = 3.2 + Math.pow(hash01(seed + 1), 1.15) * 66;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
         const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.14;
@@ -276,7 +276,7 @@ function buildOceanEnvironmentGroup(
     for (let i = 0; i < moundCount; i++) {
       const seed = 9000 + i;
       const angle = hash01(seed) * Math.PI * 2;
-      const dist = 4.0 + Math.pow(hash01(seed + 1), 1.1) * 82;
+      const dist = 3.5 + Math.pow(hash01(seed + 1), 1.1) * 62;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.1;
@@ -339,7 +339,7 @@ function buildOceanEnvironmentGroup(
 
   tryExtractMarineGlbGeometry('seabedRock', true, true).then((rockGeo) => {
     if (!rockGeo) return;
-    const rockCount = 44;
+    const rockCount = 88;
     const inst = new THREE.InstancedMesh(rockGeo, rockBaseMat, rockCount);
     inst.receiveShadow = true;
     for (let i = 0; i < rockCount; i++) {
@@ -401,19 +401,25 @@ function buildOceanEnvironmentGroup(
   // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault outcrops + 2 Impassable Underwater Caves (sea_cave.glb)
   tryExtractMarineGlbGeometry('seaRock2', true, true).then((rock2Geo) => {
     if (!rock2Geo) return;
-    const count2 = 36;
+    const count2 = 72;
     const inst2 = new THREE.InstancedMesh(rock2Geo, rockBaseMat, count2);
     inst2.receiveShadow = true;
     for (let i = 0; i < count2; i++) {
       const seed = 55000 + i;
+      // Place first 16 rocks along the x≈16 drop-off fault cliff edge on every map
+      const isFaultCliff = i < 16;
       const ang = hash01(seed) * Math.PI * 2;
-      const r = 14 + hash01(seed + 1) * 125;
-      const x = Math.cos(ang) * r;
-      const z = Math.sin(ang) * r;
+      const r = 10 + hash01(seed + 1) * 82;
+      const x = isFaultCliff ? 13 + hash01(seed + 1) * 7 : Math.cos(ang) * r;
+      const z = isFaultCliff ? -56 + (i / 15) * 112 : Math.sin(ang) * r;
       const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.35;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
-      coralDummy.scale.set(2.4 + hash01(seed + 3) * 3.0, 2.2 + hash01(seed + 4) * 3.4, 2.4 + hash01(seed + 5) * 3.0);
+      coralDummy.scale.set(
+        isFaultCliff ? 4.2 + hash01(seed + 3) * 3.5 : 2.6 + hash01(seed + 3) * 3.2,
+        isFaultCliff ? 5.2 + hash01(seed + 4) * 4.5 : 2.5 + hash01(seed + 4) * 3.8,
+        isFaultCliff ? 4.2 + hash01(seed + 5) * 3.5 : 2.6 + hash01(seed + 5) * 3.2
+      );
       coralDummy.updateMatrix();
       inst2.setMatrixAt(i, coralDummy.matrix);
     }

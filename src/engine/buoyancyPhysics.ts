@@ -12,8 +12,8 @@ import { CYLINDERS, EXPOSURE_SUITS } from '../data/gear';
 const SEAWATER_DENSITY_KG_PER_L = 1.025;
 const AIR_DENSITY_KG_PER_L_STP = 0.001225;
 const BCD_MAX_LITERS = 20.0;
-const BCD_INFLATE_RATE_LS = 6.5;
-const BCD_DEFLATE_RATE_LS = 7.5;
+const BCD_INFLATE_RATE_LS = 5.0;
+const BCD_DEFLATE_RATE_LS = 7.2;
 const BCD_LAG_SECONDS = 2.5; // 2-3 seconds realistic buoyancy response delay
 const DRYSUIT_INFLATE_RATE_LS = 3.2;
 const DRYSUIT_DEFLATE_RATE_LS = 3.8;
@@ -366,19 +366,22 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     lungBuoyancyKg,
   });
 
-  // Stronger vertical response so BCD inflate/deflate produces clear ascent/descent
+  // Gentler upward buoyancy response so ascent speed is smooth & controllable
   const effectiveMassKg = Math.max(45, (profile.weightKg + gear.ballastWeightKg + 18) * 0.62);
-  const buoyancyAccelMs2 = (-netBuoyancyKg * 9.81) / effectiveMassKg;
+  const rawBuoyancyAccel = (-netBuoyancyKg * 9.81) / effectiveMassKg;
+  const buoyancyAccelMs2 = rawBuoyancyAccel < 0 ? rawBuoyancyAccel * 0.72 : rawBuoyancyAccel;
+  const ascentDragMult = state.verticalVelocityMs < 0 ? 1.45 : 1.0;
   const verticalDragAccel =
-    -Math.sign(state.verticalVelocityMs) *
+    (-Math.sign(state.verticalVelocityMs) *
       state.verticalVelocityMs *
       state.verticalVelocityMs *
       1.15 -
-    state.verticalVelocityMs * 0.72;
+      state.verticalVelocityMs * 0.72) *
+    ascentDragMult;
 
   let verticalVelocityMs =
     state.verticalVelocityMs + (buoyancyAccelMs2 + verticalDragAccel) * safeDt;
-  verticalVelocityMs = clamp(verticalVelocityMs + surgeVerticalMs * safeDt * 1.4, -2.5, 2.5);
+  verticalVelocityMs = clamp(verticalVelocityMs + surgeVerticalMs * safeDt * 1.4, -1.35, 2.2);
 
   // Flutter kick cannot move backward; only Frog kick allows backward finning
   const allowBackward = controls.kickStyle === 'frog';
@@ -387,8 +390,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     : controls.moveBackward && allowBackward
       ? -1.45 * kickParams.speedMultiplier * suitSpeedMult
       : 0;
-  // Looking down (pitchRad < 0) + Forward -> positive vertical speed (descend deeper); looking up + Forward -> ascend
-  const swimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
+  // Looking down (pitchRad < 0) + Forward -> descend; looking up + Forward -> gentler ascent
+  const rawSwimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
+  const swimVerticalMs = rawSwimVerticalMs < 0 ? rawSwimVerticalMs * 0.75 : rawSwimVerticalMs;
 
   let depthM = state.depthM + (verticalVelocityMs + swimVerticalMs) * safeDt;
   if (depthM <= 0.5) {

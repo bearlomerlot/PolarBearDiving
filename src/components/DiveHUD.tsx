@@ -134,10 +134,21 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
         </div>
 
         <div className="hud-metric">
-          <span className="hud-label">
+          <span className="hud-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <Clock size={11} /> 潛水時間
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                backgroundColor: Math.floor(physics.elapsedSeconds) % 2 === 0 ? '#38bdf8' : 'rgba(56,189,248,0.28)',
+                display: 'inline-block',
+              }}
+            />
           </span>
-          <strong className="hud-value">{diveTimeStr}</strong>
+          <strong className="hud-value" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {diveTimeStr}
+          </strong>
           <span className="hud-sub">
             N₂ {physics.nitrogenMinutes.toFixed(1)}m · PG {pressureGroup}
           </span>

@@ -55,6 +55,14 @@ export function getSeabedHeight(
     y = channel + terraces;
   }
 
+  // Every dive site includes a broad sloped reef incline + a dramatic big drop-off fault (大斷層)
+  const broadSlope = Math.max(-8.5, Math.min(8.5, -x * 0.12 - z * 0.08));
+  const bigFaultDrop =
+    site.topography === 'steep-wall'
+      ? 0 // steep-wall already has its 23m wallSlope drop-off
+      : -7.5 * (1 + Math.tanh((x - 16) * 0.24));
+  y += broadSlope * 0.55 + bigFaultDrop;
+
   if (entryMethod === 'shore' && z > 2) {
     y += Math.min(site.maxDepthM - 2.5, (z - 2) * 0.85);
   }
