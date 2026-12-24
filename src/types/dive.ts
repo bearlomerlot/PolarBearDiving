@@ -246,6 +246,8 @@ export interface ControlInputs {
   moveBackward: boolean;
   turnLeft: boolean;
   turnRight: boolean;
+  dpvEnabled: boolean;
+  dpvSpeedLevel: 1 | 2 | 3;
   flashlightMode: FlashlightMode;
   kickStyle: KickStyle;
 }
@@ -307,6 +309,8 @@ export interface PhysicsState {
   lowAirWarning: 'none' | 'reserve' | 'critical';
   /** Remaining flashlight battery (0..1; 30 min on low, 15 min on high) */
   flashlightBattery: number;
+  /** Remaining DPV underwater scooter battery (0..1) */
+  dpvBattery: number;
   /** Cumulative residual + dive nitrogen loading time (minutes), persists while page stays open */
   nitrogenMinutes: number;
 }

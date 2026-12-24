@@ -55,12 +55,12 @@ export function getSeabedHeight(
     y = channel + terraces;
   }
 
-  // Every dive site includes a broad sloped reef incline + a dramatic big drop-off fault (大斷層)
-  const broadSlope = Math.max(-8.5, Math.min(8.5, -x * 0.12 - z * 0.08));
+  // Every dive site includes a broad sloped reef incline + steep dramatic drop-off faults (陡峭斷層)
+  const broadSlope = Math.max(-9.0, Math.min(9.0, -x * 0.13 - z * 0.09));
   const bigFaultDrop =
     site.topography === 'steep-wall'
       ? 0 // steep-wall already has its 23m wallSlope drop-off
-      : -7.5 * (1 + Math.tanh((x - 16) * 0.24));
+      : -8.5 * (1 + Math.tanh((x - 16) * 0.45)) - 4.2 * (1 + Math.tanh((-z - 28) * 0.4));
   y += broadSlope * 0.55 + bigFaultDrop;
 
   if (entryMethod === 'shore' && z > 2) {
@@ -161,13 +161,13 @@ export function resolveDiverCollisions(
   let d = depthM;
   let collided = false;
 
-  // 1. Canyon cliff walls on left/right of 3x expanded map (|x| >= 42)
-  const wallLimit = 42;
-  if (x > wallLimit) {
-    x = wallLimit;
-    collided = true;
-  } else if (x < -wallLimit) {
-    x = -wallLimit;
+  // 1. Perimeter Reef Rock Ring enclosing the playable dive arena (r <= 88m)
+  const arenaRadius = 88;
+  const distFromCenter = Math.hypot(x, z);
+  if (distFromCenter > arenaRadius) {
+    const scale = arenaRadius / distFromCenter;
+    x *= scale;
+    z *= scale;
     collided = true;
   }
 

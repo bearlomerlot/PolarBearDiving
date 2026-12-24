@@ -1089,17 +1089,21 @@ input[type='range'] {
 .viewfinder-frame {
   position: relative;
   width: 100%;
-  height: 200px;
+  aspect-ratio: 4 / 3;
+  max-height: 36vh;
   border-radius: 12px;
   overflow: hidden;
   border: 2px solid rgba(56, 189, 248, 0.45);
   background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .viewfinder-frame img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: filter 0.12s ease;
 }
 
@@ -1629,6 +1633,72 @@ input[type='range'] {
   pointer-events: none;
 }
 
+.dpv-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.dpv-speed-pills {
+  display: flex;
+  gap: 3px;
+}
+
+.dpad-lr {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(8, 47, 73, 0.86);
+}
+
+/* AUTO-SCALING FOR 9:16 PORTRAIT & 16:9 LANDSCAPE (PHONES & TABLETS) */
+@media (orientation: portrait) {
+  .bcd-btn {
+    width: clamp(68px, 19vw, 94px) !important;
+    height: clamp(50px, 12vw, 66px) !important;
+    font-size: clamp(0.72rem, 2.8vw, 0.9rem) !important;
+  }
+  .dpad-grid {
+    grid-template-columns: repeat(3, clamp(42px, 11.5vw, 54px));
+    grid-template-rows: repeat(3, clamp(40px, 10.5vw, 50px));
+    gap: 4px;
+  }
+  .dpad-btn,
+  .dpad-spacer {
+    width: clamp(42px, 11.5vw, 54px);
+    height: clamp(40px, 10.5vw, 50px);
+  }
+  .mini-tool-btn {
+    width: clamp(44px, 12vw, 54px);
+    height: clamp(40px, 11vw, 48px);
+  }
+  .kick-pill {
+    font-size: clamp(0.64rem, 2.5vw, 0.78rem) !important;
+    padding: 4px 7px !important;
+  }
+}
+
+@media (orientation: landscape) {
+  .bcd-btn {
+    width: clamp(74px, 11vw, 102px) !important;
+    height: clamp(44px, 11vh, 62px) !important;
+    font-size: clamp(0.74rem, 1.8vh, 0.92rem) !important;
+  }
+  .dpad-grid {
+    grid-template-columns: repeat(3, clamp(42px, 10vh, 54px));
+    grid-template-rows: repeat(3, clamp(38px, 9.5vh, 50px));
+    gap: 4px;
+  }
+  .dpad-btn,
+  .dpad-spacer {
+    width: clamp(42px, 10vh, 54px);
+    height: clamp(38px, 9.5vh, 50px);
+  }
+  .viewfinder-frame {
+    max-height: 32vh;
+  }
+}
+
 @media (max-width: 640px) {
   .compact-hud-bar {
     padding: 5px 7px;
@@ -1638,18 +1708,5 @@ input[type='range'] {
     top: max(62px, calc(env(safe-area-inset-top) + 56px));
     left: max(8px, env(safe-area-inset-left));
     flex-direction: row;
-  }
-  .dpad-grid {
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(3, 44px);
-    gap: 4px;
-  }
-  .dpad-btn {
-    width: 48px;
-    height: 44px;
-  }
-  .dpad-spacer {
-    width: 48px;
-    height: 44px;
   }
 }

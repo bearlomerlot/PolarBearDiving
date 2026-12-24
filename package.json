@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/stamp-version.mjs && tsc -b && vite build",
+    "publish:all": "powershell -ExecutionPolicy Bypass -File scripts/publish-all.ps1",
     "build:singlefile": "tsc -b && vite build --config vite.singlefile.config.ts",
     "build:mobile": "tsc -b && vite build --config vite.singlefile.config.ts && node -e \"const fs=require('fs');fs.copyFileSync('dist-standalone/index.html','dist-standalone/PolarBearDiving_Mobile.html');fs.copyFileSync('dist-standalone/index.html','google-apps-script/PolarBearDiving_Mobile.html');\"",
     "gas:push": "npm run build:mobile && cd google-apps-script && npx @google/clasp push --force",
@@ -13,6 +14,9 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

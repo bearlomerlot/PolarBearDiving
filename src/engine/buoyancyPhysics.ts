@@ -162,6 +162,7 @@ export function createInitialPhysicsState(
     po2Warning: false,
     lowAirWarning: 'none',
     flashlightBattery: 1.0,
+    dpvBattery: 1.0,
     nitrogenMinutes: initialNitrogenMin,
   };
 }
@@ -355,6 +356,27 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
         : 0;
   const flashlightBattery = Math.max(0, state.flashlightBattery - batteryDrainPerSec * safeDt);
 
+  // DPV (Underwater Scooter) battery drain & thrust boost
+  const dpvDrainRates: Record<1 | 2 | 3, number> = {
+    1: 1 / 1200, // 20 min
+    2: 1 / 720,  // 12 min
+    3: 1 / 420,  // 7 min
+  };
+  const dpvSpeedMults: Record<1 | 2 | 3, number> = {
+    1: 1.75,
+    2: 2.45,
+    3: 3.25,
+  };
+  const dpvMoving =
+    controls.dpvEnabled && state.dpvBattery > 0 && (controls.moveForward || controls.moveBackward);
+  const dpvBattery = clamp(
+    state.dpvBattery - (dpvMoving ? dpvDrainRates[controls.dpvSpeedLevel] * safeDt : 0),
+    0,
+    1
+  );
+  const dpvActive = controls.dpvEnabled && dpvBattery > 0;
+  const dpvMult = dpvActive ? dpvSpeedMults[controls.dpvSpeedLevel] : 1.0;
+
   // 5. Net buoyancy & pronounced vertical ascent/descent with quadratic water drag
   const netBuoyancyKg = computeNetBuoyancyKg({
     profile,
@@ -383,12 +405,12 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     state.verticalVelocityMs + (buoyancyAccelMs2 + verticalDragAccel) * safeDt;
   verticalVelocityMs = clamp(verticalVelocityMs + surgeVerticalMs * safeDt * 1.4, -1.35, 2.2);
 
-  // Flutter kick cannot move backward; only Frog kick allows backward finning
-  const allowBackward = controls.kickStyle === 'frog';
+  // Flutter kick cannot move backward; only Frog kick (or DPV) allows backward movement
+  const allowBackward = controls.kickStyle === 'frog' || dpvActive;
   const swimThrustPre = controls.moveForward
-    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult
     : controls.moveBackward && allowBackward
-      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1)
       : 0;
   // Looking down (pitchRad < 0) + Forward -> descend; looking up + Forward -> gentler ascent
   const rawSwimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
@@ -428,9 +450,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     currentVx * forwardDirX + currentVz * forwardDirZ;
 
   const swimThrust = controls.moveForward
-    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult
     : controls.moveBackward && allowBackward
-      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1)
       : 0;
 
   // Target forward speed along heading
@@ -495,6 +517,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     po2Warning,
     lowAirWarning,
     flashlightBattery,
+    dpvBattery,
     nitrogenMinutes,
   };
 }

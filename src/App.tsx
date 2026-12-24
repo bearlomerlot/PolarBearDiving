@@ -77,6 +77,7 @@ import {
 } from './engine/multiplayerRoom';
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
 import { LanguageCode, TRANSLATIONS, generateRandomFunnyName } from './i18n/translations';
+import { APP_BUILD_ID } from './version';
 
 const LEADERBOARD_KEY = 'pelagic360_leaderboard_v1';
 
@@ -103,6 +104,8 @@ const EMPTY_CONTROLS: ControlInputs = {
   moveBackward: false,
   turnLeft: false,
   turnRight: false,
+  dpvEnabled: false,
+  dpvSpeedLevel: 2,
   flashlightMode: 'off',
   kickStyle: 'frog',
 };
@@ -208,6 +211,29 @@ export const App: React.FC = () => {
   const [showEntryModal, setShowEntryModal] = useState(false);
   const [uiFontMode, setUiFontMode] = useState<UiFontMode>('young');
   const [isMuted, setIsMuted] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{ buildId: string; apkUrl: string; webUrl: string } | null>(null);
+
+  // Auto-update listener (Service Worker for Web/PWA + version.json check for mobile APK & browsers)
+  useEffect(() => {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
+    }
+    const checkVersion = () => {
+      fetch(`https://bearlomerlot.github.io/PolarBearDiving/version.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && data.buildId && data.buildId !== APP_BUILD_ID) {
+            setUpdateInfo(data);
+          }
+        })
+        .catch(() => {});
+    };
+    checkVersion();
+    window.addEventListener('focus', checkVersion);
+    return () => window.removeEventListener('focus', checkVersion);
+  }, []);
   const [customMap, setCustomMap] = useState<CustomMapConfig>({
     useCustomMap: false,
     currentStrength: 'moderate',
@@ -834,6 +860,13 @@ export const App: React.FC = () => {
         showToast('🪫 手電筒電量耗盡！');
       }
 
+      if (next.dpvBattery <= 0 && controlsRef.current.dpvEnabled) {
+        controlsRef.current = { ...controlsRef.current, dpvEnabled: false };
+        setControls((c) => ({ ...c, dpvEnabled: false }));
+        audioHaptics.triggerHaptic([35, 35]);
+        showToast('🪫 水推電量耗盡！已切換回踢水模式');
+      }
+
       physicsRef.current = next;
       setHeadingDeg(Math.round((((headingRef.current * 180) / Math.PI) % 360 + 360) % 360));
       multiplayerClientRef.current?.updateLocalState({
@@ -879,11 +912,11 @@ export const App: React.FC = () => {
         showToast('⚠️ 上升速率過快 (>18 m/min)！請放慢並控制排氣 (−10 分)');
       }
 
-      // Advance Rescue Diver Training state machine
-      if (plan.gameMode === 'rescue') {
+      // Advance Rescue Diver Training state machine (throttled to UI sync rate, victim stays stationary!)
+      if (plan.gameMode === 'rescue' && now - lastUiSync > 65) {
         setRescueState((prevR) => {
           if (prevR.stage === 'idle' || prevR.stage === 'completed') return prevR;
-          const nextElapsed = prevR.elapsedSeconds + dt;
+          const nextElapsed = prevR.elapsedSeconds + Math.max(dt, 0.065);
           const distV = Math.hypot(
             prevR.victimPos[0] - next.posX,
             prevR.victimPos[1] + next.depthM,
@@ -1070,8 +1103,55 @@ export const App: React.FC = () => {
   };
 
   if (mode === 'setup') {
+    const isCapacitorNative =
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost');
     return (
       <>
+        {updateInfo && (
+          <div
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 40,
+              background: 'linear-gradient(90deg, rgba(14,116,144,0.95), rgba(2,132,199,0.95))',
+              color: '#f8fafc',
+              padding: '8px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              fontSize: '0.84rem',
+              borderBottom: '1px solid rgba(186,230,253,0.45)',
+            }}
+          >
+            <span>🔄 偵測到新版更新 (v{updateInfo.buildId})！目前版本：v{APP_BUILD_ID}</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="chip-btn active"
+                style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                onClick={() => {
+                  if (isCapacitorNative && /Android/i.test(navigator.userAgent)) {
+                    window.open(updateInfo.apkUrl, '_blank');
+                  } else {
+                    window.location.reload();
+                  }
+                }}
+              >
+                {isCapacitorNative && /Android/i.test(navigator.userAgent) ? '📥 下載新版 APK' : '🔄 立即更新'}
+              </button>
+              <button
+                type="button"
+                className="ghost-btn"
+                style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                onClick={() => setUpdateInfo(null)}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         <PreDiveSetup
           lang={lang}
           t={t}
@@ -1323,11 +1403,13 @@ export const App: React.FC = () => {
           physics={physics}
           onCalmPanickedDiver={() => {
             audioHaptics.playDiscoveryChime();
-            showToast('👌 已安撫恐慌潛伴！前往下一區搜尋無意識潛伴');
+            showToast('👌 已安撫恐慌潛伴！前往固定座標搜尋無意識潛伴');
+            const victimFloorY =
+              -site.maxDepthM + 2 + getSeabedHeight(-16, -22, site, plan.entryMethod) + 0.6;
             setRescueState((r) => ({
               ...r,
               stage: 'stage2-search',
-              victimPos: [-16, -site.maxDepthM + 4, -22],
+              victimPos: [-16, victimFloorY, -22],
             }));
           }}
           onInflateVictimBcd={() => {
@@ -1391,6 +1473,7 @@ export const App: React.FC = () => {
         photoCount={capturedPhotos.length}
         proViewMode={proViewMode}
         flashlightBattery={physics.flashlightBattery}
+        dpvBattery={physics.dpvBattery}
         onTakePhoto={() => {
           capturePhotoRequestRef.current = (res: LivePhotoResult) => {
             setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);

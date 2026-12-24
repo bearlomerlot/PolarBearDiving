@@ -96,16 +96,17 @@ function buildOceanEnvironmentGroup(
     return x - Math.floor(x);
   };
 
-  // 1. Compact PBR Seabed Terrain (195m radius = ~50% sand area, dense reef & fault drop-off coverage)
-  const geo = new THREE.CircleGeometry(195, qCfg.seabedSegments);
+  // 1. True 2D-Grid PBR Seabed Terrain (220x220m, full slope, steep faults & zero floating corals)
+  const geo = new THREE.PlaneGeometry(220, 220, qCfg.seabedSegments, qCfg.seabedSegments);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    const edgeDrop = r > 135 ? -(r - 135) * 0.18 : 0;
-    pos.setY(i, getSeabedHeight(x, z, site, entryMethod) + edgeDrop);
+    // Steep outer reef bowl rim rising slightly outside playable radius r>92
+    const rimLift = r > 92 ? Math.min(8, (r - 92) * 0.25) : 0;
+    pos.setY(i, getSeabedHeight(x, z, site, entryMethod) + rimLift);
   }
   geo.computeVertexNormals();
 
@@ -237,10 +238,11 @@ function buildOceanEnvironmentGroup(
       for (let i = 0; i < spritePerBatch; i++) {
         const seed = mIdx * 2000 + i + 1;
         const angle = hash01(seed) * Math.PI * 2;
-        const dist = 3.2 + Math.pow(hash01(seed + 1), 1.15) * 66;
+        // Uniformly spread across 3.5m..86m so coral reefs aren't clustered in one spot
+        const dist = 3.5 + Math.sqrt(hash01(seed + 1)) * 82;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
-        const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.14;
+        const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.25;
         const sc = 1.05 + hash01(seed + 2) * 1.45;
 
         coralDummy.position.set(x, y, z);
@@ -276,10 +278,10 @@ function buildOceanEnvironmentGroup(
     for (let i = 0; i < moundCount; i++) {
       const seed = 9000 + i;
       const angle = hash01(seed) * Math.PI * 2;
-      const dist = 3.5 + Math.pow(hash01(seed + 1), 1.1) * 62;
+      const dist = 3.5 + Math.sqrt(hash01(seed + 1)) * 80;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
-      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.1;
+      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.22;
       const sc = 0.95 + hash01(seed + 2) * 1.55;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 3) * Math.PI * 2, 0);
@@ -398,27 +400,35 @@ function buildOceanEnvironmentGroup(
     env.add(inst);
   });
 
-  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault outcrops + 2 Impassable Underwater Caves (sea_cave.glb)
+  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault cliffs, sandy-area boulders & 36 Perimeter Reef Wall rocks
   tryExtractMarineGlbGeometry('seaRock2', true, true).then((rock2Geo) => {
     if (!rock2Geo) return;
-    const count2 = 72;
+    const count2 = 96;
     const inst2 = new THREE.InstancedMesh(rock2Geo, rockBaseMat, count2);
     inst2.receiveShadow = true;
     for (let i = 0; i < count2; i++) {
       const seed = 55000 + i;
-      // Place first 16 rocks along the x≈16 drop-off fault cliff edge on every map
-      const isFaultCliff = i < 16;
-      const ang = hash01(seed) * Math.PI * 2;
-      const r = 10 + hash01(seed + 1) * 82;
-      const x = isFaultCliff ? 13 + hash01(seed + 1) * 7 : Math.cos(ang) * r;
-      const z = isFaultCliff ? -56 + (i / 15) * 112 : Math.sin(ang) * r;
-      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.35;
+      const isPerimeterWall = i < 36;
+      const isFaultCliff = i >= 36 && i < 56;
+      const ang = isPerimeterWall ? (i / 36) * Math.PI * 2 : hash01(seed) * Math.PI * 2;
+      const r = isPerimeterWall ? 91.5 : 8 + Math.sqrt(hash01(seed + 1)) * 76;
+      const x = isFaultCliff
+        ? i < 48
+          ? 14 + hash01(seed + 1) * 5
+          : -45 + ((i - 48) / 8) * 90
+        : Math.cos(ang) * r;
+      const z = isFaultCliff
+        ? i < 48
+          ? -55 + ((i - 36) / 11) * 110
+          : -28 + hash01(seed + 1) * 4
+        : Math.sin(ang) * r;
+      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.45;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
       coralDummy.scale.set(
-        isFaultCliff ? 4.2 + hash01(seed + 3) * 3.5 : 2.6 + hash01(seed + 3) * 3.2,
-        isFaultCliff ? 5.2 + hash01(seed + 4) * 4.5 : 2.5 + hash01(seed + 4) * 3.8,
-        isFaultCliff ? 4.2 + hash01(seed + 5) * 3.5 : 2.6 + hash01(seed + 5) * 3.2
+        isPerimeterWall ? 7.5 + hash01(seed + 3) * 3.0 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
+        isPerimeterWall ? 9.5 + hash01(seed + 4) * 5.0 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
+        isPerimeterWall ? 7.5 + hash01(seed + 5) * 3.0 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
       );
       coralDummy.updateMatrix();
       inst2.setMatrixAt(i, coralDummy.matrix);
@@ -1709,14 +1719,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
     };
 
-    // Rescue Diver Victim Beacon Ring (visible only in Rescue Mode)
+    // Rescue Diver Stationary Unconscious Victim + Beacon Ring (visible only in Rescue Mode)
+    const rescueGroup = new THREE.Group();
     const rescueBeacon = new THREE.Mesh(
       new THREE.TorusGeometry(1.1, 0.12, 8, 24),
       new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.85 })
     );
     rescueBeacon.rotation.x = Math.PI / 2;
-    rescueBeacon.visible = false;
-    scene.add(rescueBeacon);
+    rescueGroup.add(rescueBeacon);
+    rescueGroup.visible = false;
+    scene.add(rescueGroup);
+
+    createInlinedDiverInstance(99, 0)
+      .then((victimHandle: DiverInstanceHandle) => {
+        if (cancelled) return;
+        // Motionless horizontal unconscious diver resting near seabed
+        victimHandle.group.rotation.z = Math.PI * 0.15;
+        victimHandle.group.position.set(0, 0.35, 0);
+        rescueGroup.add(victimHandle.group);
+      })
+      .catch(() => {});
 
     // Remote Multiplayer Friends (Firebase RTDB peers, smooth Lerp + Frog/Flutter sync)
     const remoteMap = new Map<
@@ -1776,15 +1798,16 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
 
       if (rescueBeaconRef.current) {
-        rescueBeacon.visible = true;
-        rescueBeacon.position.set(
+        rescueGroup.visible = true;
+        rescueGroup.position.set(
           rescueBeaconRef.current[0],
-          rescueBeaconRef.current[1] + 1.2 + Math.sin(t * 3.0) * 0.25,
+          rescueBeaconRef.current[1],
           rescueBeaconRef.current[2]
         );
-        rescueBeacon.scale.setScalar(1 + 0.18 * Math.sin(t * 4.0));
+        rescueBeacon.position.y = 0.8 + Math.sin(t * 2.5) * 0.15;
+        rescueBeacon.scale.setScalar(1 + 0.14 * Math.sin(t * 3.5));
       } else {
-        rescueBeacon.visible = false;
+        rescueGroup.visible = false;
       }
 
       if (ctrl.turnLeft) yaw += 0.024;

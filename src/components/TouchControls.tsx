@@ -30,6 +30,7 @@ interface TouchControlsProps {
   photoCount: number;
   proViewMode: boolean;
   flashlightBattery: number;
+  dpvBattery: number;
   onTakePhoto: () => void;
   onUpdateControls: (patch: Partial<ControlInputs>) => void;
 }
@@ -49,6 +50,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   photoCount,
   proViewMode,
   flashlightBattery,
+  dpvBattery,
   onTakePhoto,
   onUpdateControls,
 }) => {
@@ -166,7 +168,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       </div>
 
       <div className="touch-controls-layer" style={proViewMode ? { opacity: 0.36, transition: 'opacity 0.2s' } : undefined}>
-        {/* LEFT SIDE: BCD Inflate / Deflate (+ Drysuit valve if equipped) */}
+        {/* LEFT SIDE: Left-Thumb Up / Down (BCD + / BCD −) */}
         <div className="control-zone left-zone">
           <div className="bcd-meter">
             <div
@@ -182,7 +184,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               {...bindHold('bcdInflate', true)}
             >
               <ArrowUp size={22} />
-              <span>BCD +</span>
+              <span>上浮 BCD+</span>
             </button>
 
             <button
@@ -191,7 +193,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               {...bindHold('bcdDeflate', false)}
             >
               <ArrowDown size={22} />
-              <span>BCD −</span>
+              <span>下潛 BCD−</span>
             </button>
 
             {isDrysuit && (
@@ -215,8 +217,69 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           </div>
         </div>
 
-        {/* RIGHT SIDE: Right-thumb D-Pad (Forward / Backward / Left / Right) + Kick Style */}
+        {/* RIGHT SIDE: DPV Scooter + Kick Style + Right-Thumb Left/Right/Forward/Backward */}
         <div className="control-zone right-zone right-dpad-cluster">
+          {/* DPV Underwater Scooter Toggle + Speed + Battery Bar */}
+          <div className="dpv-bar-row" onPointerDown={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className={`kick-pill ${controls.dpvEnabled && dpvBattery > 0 ? 'active' : ''}`}
+              style={dpvBattery <= 0 ? { opacity: 0.45 } : undefined}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (dpvBattery <= 0) return;
+                audioHaptics.playFlashlightClick();
+                onUpdateControls({ dpvEnabled: !controls.dpvEnabled });
+              }}
+            >
+              🛵 水推
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 24,
+                  height: 5,
+                  marginLeft: 5,
+                  borderRadius: 999,
+                  background: 'rgba(15,23,42,0.8)',
+                  border: '1px solid rgba(148,163,184,0.45)',
+                  overflow: 'hidden',
+                  verticalAlign: 'middle',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    width: `${Math.round(dpvBattery * 100)}%`,
+                    height: '100%',
+                    background:
+                      dpvBattery > 0.4 ? '#34d399' : dpvBattery > 0.18 ? '#f59e0b' : '#ef4444',
+                  }}
+                />
+              </span>
+            </button>
+
+            {controls.dpvEnabled && dpvBattery > 0 && (
+              <div className="dpv-speed-pills">
+                {([1, 2, 3] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    className={`kick-pill ${controls.dpvSpeedLevel === lvl ? 'active' : ''}`}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      audioHaptics.triggerHaptic(10);
+                      onUpdateControls({ dpvSpeedLevel: lvl });
+                    }}
+                  >
+                    {lvl}檔
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="kick-toggle-row" title="切換模式與踢法">
             <button
               type="button"
@@ -265,13 +328,13 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                 aria-label={t.fwd}
                 {...bindHold('moveForward')}
               >
-                <ChevronUp size={24} />
+                <ChevronUp size={22} />
               </button>
               <div className="dpad-spacer" />
 
               <button
                 type="button"
-                className={`touch-btn dpad-btn ${controls.turnLeft ? 'pressed' : ''}`}
+                className={`touch-btn dpad-btn dpad-lr ${controls.turnLeft ? 'pressed' : ''}`}
                 aria-label="Turn Left"
                 {...bindHold('turnLeft')}
               >
@@ -280,7 +343,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               <div className="dpad-center-dot" />
               <button
                 type="button"
-                className={`touch-btn dpad-btn ${controls.turnRight ? 'pressed' : ''}`}
+                className={`touch-btn dpad-btn dpad-lr ${controls.turnRight ? 'pressed' : ''}`}
                 aria-label="Turn Right"
                 {...bindHold('turnRight')}
               >
@@ -290,14 +353,20 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               <div className="dpad-spacer" />
               <button
                 type="button"
-                disabled={controls.kickStyle === 'flutter'}
-                className={`touch-btn dpad-btn ${controls.moveBackward && controls.kickStyle === 'frog' ? 'pressed' : ''}`}
-                style={controls.kickStyle === 'flutter' ? { opacity: 0.35, cursor: 'not-allowed' } : undefined}
+                disabled={controls.kickStyle === 'flutter' && !(controls.dpvEnabled && dpvBattery > 0)}
+                className={`touch-btn dpad-btn ${controls.moveBackward && (controls.kickStyle === 'frog' || (controls.dpvEnabled && dpvBattery > 0)) ? 'pressed' : ''}`}
+                style={
+                  controls.kickStyle === 'flutter' && !(controls.dpvEnabled && dpvBattery > 0)
+                    ? { opacity: 0.35, cursor: 'not-allowed' }
+                    : undefined
+                }
                 aria-label={t.rev}
-                title={controls.kickStyle === 'flutter' ? '自由踢不可後退，請切換至蛙踢' : t.rev}
-                {...(controls.kickStyle === 'flutter' ? {} : bindHold('moveBackward'))}
+                title={controls.kickStyle === 'flutter' ? '自由踢不可後退，請切換至蛙踢或開啟水推' : t.rev}
+                {...(controls.kickStyle === 'flutter' && !(controls.dpvEnabled && dpvBattery > 0)
+                  ? {}
+                  : bindHold('moveBackward'))}
               >
-                <ChevronDown size={24} />
+                <ChevronDown size={22} />
               </button>
               <div className="dpad-spacer" />
             </div>
