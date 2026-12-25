@@ -21,7 +21,7 @@ fs.writeFileSync(
       buildId,
       updatedAt: now.toISOString(),
       webUrl: 'https://bearlomerlot.github.io/PolarBearDiving/',
-      apkUrl: 'https://github.com/bearlomerlot/PolarBearDiving/releases/download/v1.0.0/PolarBearDiving.apk',
+      apkUrl: 'https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.0.0/PolarBearDiving.apk',
     },
     null,
     2

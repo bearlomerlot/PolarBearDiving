@@ -43,6 +43,19 @@ export function getSeabedHeight(
       Math.sin(x * 0.14) * 5.8 +
       Math.cos(z * 0.1 + x * 0.05) * 3.8 +
       Math.sin((x + z) * 0.2) * 1.5;
+  } else if (site.id === 'kenting-outlet') {
+    // Matches Kenting Outlet 140m Blender topography: meandering sandy channel + twin reef ridges + outer drop-off
+    const meanderX = x - Math.sin(z * 0.065) * 6.5;
+    const ridgeMask = 1.0 - Math.exp(-(meanderX * meanderX) / 115.0);
+    const ridgeHeight =
+      ridgeMask *
+      (4.8 +
+        Math.sin(x * 0.14 + z * 0.12) * 1.4 +
+        Math.cos(x * 0.22 - z * 0.18) * 0.8);
+    const sandRipples = (1.0 - ridgeMask) * 0.15 * Math.sin(z * 1.2 + meanderX * 0.3);
+    const shoreSlope = Math.max(0.0, (z - 26.0) * 0.32);
+    const dropOff = -10.5 * (0.5 * (1.0 + Math.tanh((-z - 28.0) * 0.2)));
+    y = ridgeHeight + sandRipples + shoreSlope + dropOff;
   } else if (site.topography === 'cold-fjord') {
     // 18m-24m jagged V-shaped basalt fjord canyon with stepped rock shelves
     const canyon = Math.min(14.0, Math.abs(x * 0.42)) - 6.5;
@@ -56,12 +69,14 @@ export function getSeabedHeight(
   }
 
   // Every dive site includes a broad sloped reef incline + steep dramatic drop-off faults (陡峭斷層)
-  const broadSlope = Math.max(-9.0, Math.min(9.0, -x * 0.13 - z * 0.09));
-  const bigFaultDrop =
-    site.topography === 'steep-wall'
-      ? 0 // steep-wall already has its 23m wallSlope drop-off
-      : -8.5 * (1 + Math.tanh((x - 16) * 0.45)) - 4.2 * (1 + Math.tanh((-z - 28) * 0.4));
-  y += broadSlope * 0.55 + bigFaultDrop;
+  if (site.id !== 'kenting-outlet') {
+    const broadSlope = Math.max(-9.0, Math.min(9.0, -x * 0.13 - z * 0.09));
+    const bigFaultDrop =
+      site.topography === 'steep-wall'
+        ? 0 // steep-wall already has its 23m wallSlope drop-off
+        : -8.5 * (1 + Math.tanh((x - 16) * 0.45)) - 4.2 * (1 + Math.tanh((-z - 28) * 0.4));
+    y += broadSlope * 0.55 + bigFaultDrop;
+  }
 
   if (entryMethod === 'shore' && z > 2) {
     y += Math.min(site.maxDepthM - 2.5, (z - 2) * 0.85);

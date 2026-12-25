@@ -202,6 +202,10 @@ export function createSwimmingFishShaderMaterial(
       uFogColor: { value: new THREE.Color('#0c4a6e') },
       uFogDensity: { value: 0.02 },
       uLightLevel: { value: 0.9 },
+      uCamPos: { value: new THREE.Vector3() },
+      uFlashlightPos: { value: new THREE.Vector3() },
+      uFlashlightDir: { value: new THREE.Vector3(0, 0, -1) },
+      uFlashlightPower: { value: 0.0 },
     },
     vertexShader: /* glsl */ `
       attribute float aPhase;
@@ -212,6 +216,7 @@ export function createSwimmingFishShaderMaterial(
       varying float vFogDepth;
       varying float vNormalY;
       varying float vPhase;
+      varying vec3 vWorldPos;
 
       void main() {
         vUv = uv;
@@ -222,6 +227,7 @@ export function createSwimmingFishShaderMaterial(
         pos.z += sin(uTime * uWaveFreq + aPhase + pos.x * 4.5) * uWaveAmp * flexWeight;
 
         vec4 worldPos = instanceMatrix * vec4(pos, 1.0);
+        vWorldPos = worldPos.xyz;
         vNormalY = normalize((instanceMatrix * vec4(normal, 0.0)).y);
         vec4 mvPosition = viewMatrix * worldPos;
         vFogDepth = -mvPosition.z;
@@ -234,10 +240,15 @@ export function createSwimmingFishShaderMaterial(
       uniform vec3 uFogColor;
       uniform float uFogDensity;
       uniform float uLightLevel;
+      uniform vec3 uCamPos;
+      uniform vec3 uFlashlightPos;
+      uniform vec3 uFlashlightDir;
+      uniform float uFlashlightPower;
       varying vec2 vUv;
       varying float vFogDepth;
       varying float vNormalY;
       varying float vPhase;
+      varying vec3 vWorldPos;
 
       void main() {
         vec4 texel = texture2D(uMap, vUv);
@@ -246,11 +257,200 @@ export function createSwimmingFishShaderMaterial(
         // Top-down underwater sunlight + caustic shimmer on upper flank
         float topLight = 0.72 + 0.38 * clamp(vNormalY * 0.5 + 0.5, 0.0, 1.0);
         float causticGlint = 0.08 * sin(uTime * 3.2 + vPhase + vUv.x * 8.0) * max(0.0, vNormalY);
-        vec3 lit = texel.rgb * (0.42 + uLightLevel * 0.68) * topLight + vec3(0.15, 0.35, 0.45) * causticGlint * uLightLevel;
+        vec3 baseLit = texel.rgb * (0.42 + uLightLevel * 0.68) * topLight + vec3(0.15, 0.35, 0.45) * causticGlint * uLightLevel;
+
+        // Beer-Lambert wavelength absorption (distant baitballs become moody oceanic silhouettes)
+        float dist = length(vWorldPos - uCamPos);
+        float depth = max(0.0, -vWorldPos.y);
+        float opticalPath = dist * 0.65 + depth * 0.3;
+        vec3 beer = exp(-opticalPath * vec3(0.085, 0.025, 0.009));
+
+        // Flashlight warm color restoration on nearby fish
+        vec3 toFish = vWorldPos - uFlashlightPos;
+        float tDist = length(toFish);
+        float cone = smoothstep(0.76, 0.95, dot(toFish / max(tDist, 0.001), normalize(uFlashlightDir)));
+        float torch = uFlashlightPower * cone * exp(-tDist * 0.09);
+
+        vec3 absorbed = baseLit * mix(vec3(1.0), beer, 0.72);
+        vec3 lit = mix(absorbed, baseLit * vec3(1.18, 1.08, 0.95), clamp(torch, 0.0, 1.0));
 
         float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
         vec3 finalCol = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
         gl_FragColor = vec4(finalCol, texel.a);
+      }
+    `,
+  });
+}
+
+export interface UnderwaterOpticsUniforms {
+  uTime: { value: number };
+  uCamPos: { value: THREE.Vector3 };
+  uFlashlightPos: { value: THREE.Vector3 };
+  uFlashlightDir: { value: THREE.Vector3 };
+  uFlashlightPower: { value: number };
+  uNightMode: { value: number };
+  uAmbientLight: { value: number };
+}
+
+export function createUnderwaterOpticsUniforms(): UnderwaterOpticsUniforms {
+  return {
+    uTime: { value: 0 },
+    uCamPos: { value: new THREE.Vector3() },
+    uFlashlightPos: { value: new THREE.Vector3() },
+    uFlashlightDir: { value: new THREE.Vector3(0, 0, -1) },
+    uFlashlightPower: { value: 0 },
+    uNightMode: { value: 0 },
+    uAmbientLight: { value: 0.9 },
+  };
+}
+
+/**
+ * Injects physically-inspired Beer-Lambert wavelength absorption,
+ * flashlight warm-color restoration, and dual-layer world-space projected caustics
+ * into any MeshStandardMaterial (works for both Mesh and InstancedMesh).
+ */
+export function applyBeerLambertUnderwaterShader(
+  mat: THREE.MeshStandardMaterial,
+  uniforms: UnderwaterOpticsUniforms,
+  causticsStrength = 0.28
+): THREE.MeshStandardMaterial {
+  mat.customProgramCacheKey = () => `uw-beer-caustics-${causticsStrength.toFixed(2)}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uUwTime = uniforms.uTime;
+    shader.uniforms.uUwCamPos = uniforms.uCamPos;
+    shader.uniforms.uUwFlashPos = uniforms.uFlashlightPos;
+    shader.uniforms.uUwFlashDir = uniforms.uFlashlightDir;
+    shader.uniforms.uUwFlashPower = uniforms.uFlashlightPower;
+    shader.uniforms.uUwNight = uniforms.uNightMode;
+    shader.uniforms.uUwAmbient = uniforms.uAmbientLight;
+    shader.uniforms.uUwCaustics = { value: causticsStrength };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vUwWorldPos;
+        varying vec3 vUwWorldNormal;`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 uwPos = vec4(transformed, 1.0);
+        vec3 uwNorm = objectNormal;
+        #ifdef USE_INSTANCING
+          uwPos = instanceMatrix * uwPos;
+          uwNorm = mat3(instanceMatrix) * uwNorm;
+        #endif
+        uwPos = modelMatrix * uwPos;
+        vUwWorldPos = uwPos.xyz;
+        vUwWorldNormal = normalize(mat3(modelMatrix) * uwNorm);`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uUwTime;
+        uniform vec3 uUwCamPos;
+        uniform vec3 uUwFlashPos;
+        uniform vec3 uUwFlashDir;
+        uniform float uUwFlashPower;
+        uniform float uUwNight;
+        uniform float uUwAmbient;
+        uniform float uUwCaustics;
+        varying vec3 vUwWorldPos;
+        varying vec3 vUwWorldNormal;
+
+        float uwCausticWave(vec2 p, float t) {
+          float w1 = sin(p.x * 1.45 + t * 1.3 + sin(p.y * 1.15 - t * 0.9));
+          float w2 = sin(p.y * 1.65 - t * 1.1 + cos(p.x * 1.25 + t * 0.8));
+          float w3 = sin((p.x + p.y) * 1.1 + t * 1.5);
+          float c = abs(w1 + w2 * 0.85 + w3 * 0.55) / 2.4;
+          return pow(clamp(1.0 - c, 0.0, 1.0), 4.2);
+        }`
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `
+        // 1. Dual-layer world-space projected caustics on upward-facing surfaces
+        if (uUwCaustics > 0.01 && uUwNight < 0.5) {
+          float uwDepthC = max(0.0, -vUwWorldPos.y);
+          float upFacing = smoothstep(0.1, 0.85, vUwWorldNormal.y);
+          float depthFadeC = exp(-uwDepthC * 0.065) * uUwAmbient;
+          float c1 = uwCausticWave(vUwWorldPos.xz * 0.42, uUwTime);
+          float c2 = uwCausticWave(vUwWorldPos.xz * 0.68 + vec2(3.7, -2.1), -uUwTime * 0.82);
+          float causticVal = (c1 * 0.6 + c2 * 0.4) * upFacing * depthFadeC * uUwCaustics;
+          gl_FragColor.rgb += vec3(0.42, 0.88, 1.0) * causticVal;
+        }
+
+        // 2. Beer-Lambert wavelength absorption + flashlight warm color restoration
+        float uwDist = length(vUwWorldPos - uUwCamPos);
+        float uwDepth = max(0.0, -vUwWorldPos.y);
+        float opticalPath = uwDist * 0.68 + uwDepth * 0.34;
+        vec3 beer = exp(-opticalPath * vec3(0.085, 0.026, 0.009));
+
+        vec3 toFrag = vUwWorldPos - uUwFlashPos;
+        float tDist = length(toFrag);
+        float cone = smoothstep(0.75, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
+        float torch = uUwFlashPower * cone * exp(-tDist * 0.082);
+
+        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.78);
+        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.15, 1.06, 0.94), clamp(torch * 1.15, 0.0, 1.0));
+
+        #include <fog_fragment>`
+      );
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/**
+ * Realistic overhead Snell's Window shader:
+ * Bright refracted sky/sun disc inside critical angle with animated water ripples,
+ * transitioning smoothly to dark total-internal-reflection ocean surface at outer edge.
+ */
+export function createSnellsWindowShaderMaterial(surfaceHex: string): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uSurfaceColor: { value: new THREE.Color(surfaceHex) },
+      uAmbientLight: { value: 0.9 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSurfaceColor;
+      uniform float uAmbientLight;
+      varying vec2 vUv;
+
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+
+        // Animated water surface ripple distortion
+        float w1 = sin(p.x * 14.0 + uTime * 1.6 + sin(p.y * 10.0 - uTime * 1.1));
+        float w2 = cos(p.y * 18.0 - uTime * 1.4 + cos(p.x * 12.0 + uTime * 0.9));
+        float ripple = (w1 * 0.55 + w2 * 0.45) * 0.08;
+
+        // Snell's critical angle inner core + feathered ripple edge
+        float core = 1.0 - smoothstep(0.08, 0.72 + ripple, r);
+        float halo = 1.0 - smoothstep(0.35, 0.98, r);
+        float glint = pow(max(0.0, w1 * w2), 2.0) * (1.0 - r) * 0.45;
+
+        vec3 col = mix(uSurfaceColor, vec3(0.92, 0.99, 1.0), core * 0.72 + glint);
+        float alpha = clamp((core * 0.55 + halo * 0.22 + glint) * uAmbientLight, 0.0, 0.85);
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });
