@@ -455,3 +455,53 @@ export function createSnellsWindowShaderMaterial(surfaceHex: string): THREE.Shad
     `,
   });
 }
+
+/**
+ * Animated GLSL shader for flowing underwater sunbeam curtains (水中流光):
+ * Scrolling dual-wave light ribbons with soft horizontal/vertical fade.
+ */
+export function createFlowingLightShaftMaterial(
+  sunbeamHex: string,
+  phase = 0
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPhase: { value: phase },
+      uColor: { value: new THREE.Color(sunbeamHex) },
+      uOpacity: { value: 0.35 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uPhase;
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      void main() {
+        float hEdge = sin(vUv.x * 3.14159265);
+        float vFade = smoothstep(0.0, 0.78, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
+
+        // Dual flowing light ribbons descending & swaying across the water column
+        float flow1 = sin(vUv.x * 11.0 - uTime * 1.15 + vUv.y * 4.5 + uPhase) * 0.5 + 0.5;
+        float flow2 = sin(vUv.x * 19.0 + uTime * 0.85 - vUv.y * 6.0 + uPhase * 1.7) * 0.5 + 0.5;
+        float shimmer = pow(flow1 * 0.6 + flow2 * 0.4, 1.8);
+
+        float alpha = hEdge * hEdge * vFade * (0.28 + shimmer * 0.95) * uOpacity;
+        vec3 col = mix(uColor, vec3(0.92, 0.99, 1.0), shimmer * 0.45);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.75));
+      }
+    `,
+  });
+}

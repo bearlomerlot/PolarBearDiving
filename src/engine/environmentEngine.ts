@@ -137,28 +137,47 @@ export function generateSiteMarineLife(
       : site.climate === 'subpolar' || midTemp < 16
         ? coldFallback
         : MARINE_SPECIES.slice(0, 6);
-  const largeAnimalIds = new Set([
+  const rarePelagicIds = new Set([
     'green-sea-turtle',
     'reef-manta',
     'gray-reef-shark',
     'giant-pacific-octopus',
   ]);
+  const isMantaStation = site.id === 'maldives-manta-point';
+  const isSharkSite =
+    site.id === 'mikomoto-hammerheads' || site.id === 'tateyama-shark-scramble';
 
-  // Double marine life encounter density (~70-85 creatures, closer to exploration routes)
+  // Realistic ecological density: abundant reef fish schools, but rare/occasional rays & turtles
   const expandedPool: MarineSpecies[] = [];
   const repeats = 9;
   for (let r = 0; r < repeats; r++) {
     basePool.forEach((sp) => {
-      expandedPool.push(sp);
-      if (largeAnimalIds.has(sp.id) && r % 2 === 0) {
+      if (!rarePelagicIds.has(sp.id)) {
         expandedPool.push(sp);
       }
     });
   }
 
+  // Add realistic, occasional large marine life encounters
+  basePool.forEach((sp) => {
+    if (sp.id === 'reef-manta') {
+      const count = isMantaStation ? (Math.random() < 0.6 ? 2 : 1) : Math.random() < 0.42 ? 1 : 0;
+      for (let i = 0; i < count; i++) expandedPool.push(sp);
+    } else if (sp.id === 'green-sea-turtle') {
+      const count = Math.random() < 0.45 ? 2 : 1;
+      for (let i = 0; i < count; i++) expandedPool.push(sp);
+    } else if (sp.id === 'gray-reef-shark') {
+      const count = isSharkSite ? 5 : Math.random() < 0.5 ? 2 : 1;
+      for (let i = 0; i < count; i++) expandedPool.push(sp);
+    } else if (sp.id === 'giant-pacific-octopus') {
+      const count = Math.random() < 0.5 ? 2 : 1;
+      for (let i = 0; i < count; i++) expandedPool.push(sp);
+    }
+  });
+
   return expandedPool.map((species, idx) => {
     const angle = (idx / expandedPool.length) * Math.PI * 2 + (idx % 5) * 0.35;
-    const isLarge = largeAnimalIds.has(species.id);
+    const isLarge = rarePelagicIds.has(species.id);
     const radius = isLarge
       ? 6.5 + (idx % 6) * 5.0
       : species.behavior === 'crevice'

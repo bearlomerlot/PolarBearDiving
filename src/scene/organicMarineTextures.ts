@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * delicate gorgonian sea fans, or swaying sea anemones—eliminating blocky cylinders/capsules.
  */
 export function createCoralSpriteTexture(
-  kind: 'staghorn' | 'seafan' | 'anemone'
+  kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip'
 ): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -61,7 +61,7 @@ export function createCoralSpriteTexture(
       );
     }
   } else if (kind === 'seafan') {
-    // Bold crimson-orange gorgonian sea fan with dark base depth
+    // Bold crimson-orange gorgonian sea fan with delicate side lattice
     const drawFan = (
       x: number,
       y: number,
@@ -70,7 +70,7 @@ export function createCoralSpriteTexture(
       width: number,
       depth: number
     ) => {
-      if (depth <= 0 || len < 8) return;
+      if (depth <= 0 || len < 7) return;
       const nx = x + Math.cos(angle) * len;
       const ny = y + Math.sin(angle) * len;
 
@@ -82,10 +82,56 @@ export function createCoralSpriteTexture(
       ctx.lineTo(nx, ny);
       ctx.stroke();
 
-      drawFan(nx, ny, len * 0.76, angle - 0.36, width * 0.74, depth - 1);
-      drawFan(nx, ny, len * 0.76, angle + 0.36, width * 0.74, depth - 1);
+      drawFan(nx, ny, len * 0.77, angle - 0.34, width * 0.74, depth - 1);
+      drawFan(nx, ny, len * 0.77, angle + 0.34, width * 0.74, depth - 1);
     };
     drawFan(size / 2, size - 6, 56, -Math.PI / 2, 12, 5);
+  } else if (kind === 'rose') {
+    // Layered Montipora / Rose Coral (玫瑰珊瑚) ruffled spiral plates
+    const cx = size / 2;
+    const cy = size * 0.62;
+    const rings = 5;
+    for (let ring = rings; ring >= 1; ring--) {
+      const petals = 5 + ring * 2;
+      const radius = ring * 21;
+      for (let p = 0; p < petals; p++) {
+        const ang = (p / petals) * Math.PI * 2 + ring * 0.45;
+        const px = cx + Math.cos(ang) * radius * 0.85;
+        const py = cy + Math.sin(ang) * radius * 0.42 - (rings - ring) * 8;
+        const grad = ctx.createRadialGradient(px, py - 4, 2, px, py, 24);
+        grad.addColorStop(0, '#fda4af');
+        grad.addColorStop(0.6, '#e11d48');
+        grad.addColorStop(1, '#881337');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 22, 13, ang * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 228, 230, 0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+  } else if (kind === 'whip') {
+    // Graceful swaying Sea Whips & Soft Gorgonian Coral (軟絲 / 鞭珊瑚)
+    for (let i = 0; i < 11; i++) {
+      const t = i / 10;
+      const sx = size * (0.28 + t * 0.44);
+      const sy = size - 6;
+      const sway = Math.sin(i * 1.4) * 32;
+      const ex = sx + sway + (t - 0.5) * 48;
+      const ey = 22 + Math.abs(t - 0.5) * 38;
+      const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+      grad.addColorStop(0, '#6b21a8');
+      grad.addColorStop(0.5, '#f43f5e');
+      grad.addColorStop(1, '#fde047');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 6.5 - Math.abs(t - 0.5) * 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(sx - sway * 0.6, sy - 75, ex + sway * 0.5, ey + 65, ex, ey);
+      ctx.stroke();
+    }
   } else {
     // Lush bushy soft coral / sea anemone mound
     for (let i = 0; i < 26; i++) {

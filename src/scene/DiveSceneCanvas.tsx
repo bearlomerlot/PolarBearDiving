@@ -22,6 +22,7 @@ import {
 import { createCausticTexture, createProceduralPbrSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
+  createFlowingLightShaftMaterial,
   createSnellsWindowShaderMaterial,
   createSoftParticleTexture,
   createSwimmingFishShaderMaterial,
@@ -291,14 +292,16 @@ function buildOceanEnvironmentGroup(
     '#f43f5e',
     '#38bdf8',
   ];
-  // 2A. Hybrid Extended Coral Carpet (stretches continuously 4m..110m across the entire seabed at 60 FPS)
+  // 2A. Hybrid Extended Coral Carpet (5 distinct coral species: staghorn, seafan, anemone, rose, whip)
   const staghornTex = createCoralSpriteTexture('staghorn');
   const seafanTex = createCoralSpriteTexture('seafan');
   const anemoneTex = createCoralSpriteTexture('anemone');
-  const spriteCoralMats = [staghornTex, seafanTex, anemoneTex].map((tex) => {
+  const roseTex = createCoralSpriteTexture('rose');
+  const whipTex = createCoralSpriteTexture('whip');
+  const spriteCoralMats = [staghornTex, seafanTex, anemoneTex, roseTex, whipTex].map((tex) => {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      alphaTest: 0.24,
+      alphaTest: 0.22,
       side: THREE.DoubleSide,
       roughness: 0.72,
     });
@@ -327,9 +330,16 @@ function buildOceanEnvironmentGroup(
   crossedCoralGeo.computeVertexNormals();
 
   const totalInstancedCorals = qCfg.instancedCoralCount;
-  const spritePerBatch = Math.floor((totalInstancedCorals * 0.82) / 3);
+  const spritePerBatch = Math.floor((totalInstancedCorals * 0.82) / spriteCoralMats.length);
   const moundCount = Math.floor(totalInstancedCorals * 0.14);
   const heroGlbCoralCount = Math.max(24, Math.floor(totalInstancedCorals * 0.04));
+
+  // Precompute 18 multi-species coral cluster hubs so corals form rich natural reef communities
+  const clusterHubs = Array.from({ length: 18 }, (_, cIdx) => {
+    const cAng = (cIdx / 18) * Math.PI * 2 + hash01(500 + cIdx) * 0.45;
+    const cDist = (site.id === 'kenting-outlet' ? 5 : 7) + hash01(600 + cIdx) * (site.id === 'kenting-outlet' ? 36 : 58);
+    return { x: Math.cos(cAng) * cDist, z: Math.sin(cAng) * cDist };
+  });
 
   const coralDummy = new THREE.Object3D();
   const coralTint = new THREE.Color();
@@ -344,12 +354,22 @@ function buildOceanEnvironmentGroup(
       const yOffsets = new Float32Array(spritePerBatch);
       for (let i = 0; i < spritePerBatch; i++) {
         const seed = mIdx * 2000 + i + 1;
-        const angle = hash01(seed) * Math.PI * 2;
-        // Uniformly spread across 2.5m..84m (Outlet packs extra dense foreground & ridge corals)
-        const maxDist = site.id === 'kenting-outlet' ? 46 : 82;
-        const dist = 2.0 + Math.sqrt(hash01(seed + 1)) * maxDist;
-        const x = Math.cos(angle) * dist;
-        const z = Math.sin(angle) * dist;
+        let x: number;
+        let z: number;
+        if (i % 3 !== 0) {
+          // 66% form multi-species reef clusters (玫瑰珊瑚 + 海扇 + 軟絲 + 鹿角珊瑚群聚)
+          const hub = clusterHubs[(i + mIdx * 3) % clusterHubs.length];
+          const localAng = hash01(seed) * Math.PI * 2;
+          const localR = Math.sqrt(hash01(seed + 1)) * 7.5;
+          x = hub.x + Math.cos(localAng) * localR;
+          z = hub.z + Math.sin(localAng) * localR;
+        } else {
+          const angle = hash01(seed) * Math.PI * 2;
+          const maxDist = site.id === 'kenting-outlet' ? 46 : 82;
+          const dist = 2.0 + Math.sqrt(hash01(seed + 1)) * maxDist;
+          x = Math.cos(angle) * dist;
+          z = Math.sin(angle) * dist;
+        }
         const yOffset = site.id === 'kenting-outlet' ? 0.18 : -0.25;
         yOffsets[i] = yOffset;
         const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) + yOffset;
@@ -412,15 +432,17 @@ function buildOceanEnvironmentGroup(
     surfaceSnapMeshes.push({ inst: moundInst, yOffsets: moundYOffsets });
     env.add(moundInst);
 
-    // Hero 3D `.glb` coral accents (lightweight count for 60 FPS mobile/desktop)
+    // Hero 3D `.glb` coral accents across 4 distinct species (staghorn, seafan, table/rose, anemone)
     const heroCoralSlots: { key: MarineGlbKey; hex: string; offsetSeed: number }[] = [
       { key: 'coralStaghornOrange', hex: '#f97316', offsetSeed: 21000 },
       { key: 'coralSeafanPink', hex: '#ec4899', offsetSeed: 23000 },
+      { key: 'coralTableTeal', hex: '#fb7185', offsetSeed: 25000 },
+      { key: 'coralAnemonePurple', hex: '#a855f7', offsetSeed: 27000 },
     ];
     heroCoralSlots.forEach(({ key, hex, offsetSeed }, sIdx) => {
       tryExtractMarineGlbGeometry(key, false, true).then((glbGeo) => {
         if (!glbGeo) return;
-        const perSlot = Math.floor(heroGlbCoralCount / 2);
+        const perSlot = Math.max(8, Math.floor(heroGlbCoralCount / heroCoralSlots.length));
         const mat = new THREE.MeshStandardMaterial({
           color: hex,
           roughness: 0.68,
@@ -1264,41 +1286,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     flashlight.target = flashlightTarget;
     scene.add(camera);
 
-    // 2B. Dynamic Angel Light / Volumetric God-Ray Shafts (天使光)
-    const rayCanvas = document.createElement('canvas');
-    rayCanvas.width = 128;
-    rayCanvas.height = 256;
-    const rCtx = rayCanvas.getContext('2d')!;
-    const rGrad = rCtx.createLinearGradient(0, 0, 0, 256);
-    rGrad.addColorStop(0.0, 'rgba(224, 247, 255, 0.42)');
-    rGrad.addColorStop(0.35, 'rgba(165, 243, 252, 0.22)');
-    rGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.08)');
-    rGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
-    rCtx.fillStyle = rGrad;
-    rCtx.fillRect(0, 0, 128, 256);
-    // Horizontal soft edge falloff
-    rCtx.globalCompositeOperation = 'destination-in';
-    const hGrad = rCtx.createLinearGradient(0, 0, 128, 0);
-    hGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-    hGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
-    hGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-    rCtx.fillStyle = hGrad;
-    rCtx.fillRect(0, 0, 128, 256);
-    const rayTex = new THREE.CanvasTexture(rayCanvas);
-    rayTex.colorSpace = THREE.SRGBColorSpace;
-
-    const angelShafts: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; baseX: number; baseZ: number; phase: number }[] = [];
-    const shaftGeo = new THREE.PlaneGeometry(7.2, 34);
+    // 2B. Dynamic Flowing Angel Light / Volumetric God-Ray Curtains (水中流光)
+    const angelShafts: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; baseX: number; baseZ: number; phase: number }[] = [];
+    const shaftGeo = new THREE.PlaneGeometry(8.5, 36);
     for (let r = 0; r < 14; r++) {
-      const mat = new THREE.MeshBasicMaterial({
-        map: rayTex,
-        color: site.panorama.palette.sunbeam,
-        transparent: true,
-        opacity: 0.34,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
+      const phase = r * 0.85;
+      const mat = createFlowingLightShaftMaterial(site.panorama.palette.sunbeam, phase);
       const mesh = new THREE.Mesh(shaftGeo, mat);
       const ang = (r / 14) * Math.PI * 2;
       const dist = 6 + (r % 4) * 7.5;
@@ -1308,7 +1301,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       mesh.rotation.z = -0.18 + (r % 3) * 0.06;
       mesh.rotation.y = ang;
       scene.add(mesh);
-      angelShafts.push({ mesh, mat, baseX: bx, baseZ: bz, phase: r * 0.85 });
+      angelShafts.push({ mesh, mat, baseX: bx, baseZ: bz, phase });
     }
 
     // 2C. Optional 3D DSMB (Delayed Surface Marker Buoy) deployed during safety stop
@@ -2132,7 +2125,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         oceanSurfaceObj.rotation.y = Math.sin(t * 0.15) * 0.08;
       }
 
-      // Animate dynamic Angel Light (God-Ray) shafts
+      // Animate dynamic Flowing Angel Light (水中流光) curtains
       angelShafts.forEach((s) => {
         s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive;
         if (!s.mesh.visible) return;
@@ -2140,7 +2133,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         s.mesh.position.z = phys.posZ * 0.65 + s.baseZ + Math.cos(t * 0.48 + s.phase) * 2.4;
         s.mesh.rotation.z = -0.16 + Math.sin(t * 0.62 + s.phase) * 0.08;
         const depthFade = Math.max(0.08, 1 - phys.depthM / (site.maxDepthM * 1.2));
-        s.mat.opacity = lightLvl * depthFade * (0.26 + 0.16 * Math.sin(t * 1.45 + s.phase));
+        s.mat.uniforms.uTime.value = t;
+        s.mat.uniforms.uOpacity.value = lightLvl * depthFade * (0.30 + 0.16 * Math.sin(t * 1.45 + s.phase));
       });
 
       // Keep DSMB buoy floating in front of diver when deployed
