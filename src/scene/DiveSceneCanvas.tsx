@@ -1,5 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   ControlInputs,
   DiveSite,
@@ -1207,6 +1211,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
+    // Step 1 Visual Upgrade: Post-processing UnrealBloomPass + OutputPass (High quality, non-battery-saver)
+    let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+    if (qualityMode === 'high' && !batterySaver) {
+      try {
+        const w = Math.max(1, container.clientWidth);
+        const h = Math.max(1, container.clientHeight);
+        composer = new EffectComposer(renderer);
+        composer.setPixelRatio(Math.min(window.devicePixelRatio, qCfg.maxPixelRatio));
+        composer.setSize(w, h);
+        composer.addPass(new RenderPass(scene, camera));
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.34, 0.52, 0.78);
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+      } catch {
+        composer = null;
+        bloomPass = null;
+      }
+    }
+
     // WebGL Context Loss & Restore handler + telemetry
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -1867,9 +1891,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     const onResize = () => {
       if (!container) return;
-      camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(w, h);
+      composer?.setSize(w, h);
+      bloomPass?.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
 
@@ -2624,7 +2652,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      renderer.render(scene, camera);
+      if (bloomPass) {
+        bloomPass.strength = phys.isNightDive ? 0.16 : 0.22 + phys.ambientLight * 0.16;
+      }
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
 
       if (capturePhotoRequestRef.current) {
         const cb = capturePhotoRequestRef.current;
@@ -2748,6 +2783,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         entry.labelMat.dispose();
       });
       remoteMap.clear();
+      composer?.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);
     };
