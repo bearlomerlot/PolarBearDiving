@@ -120,17 +120,21 @@ export function generateSiteMarineLife(
     const monthMatch = sp.activeMonths.includes(month);
     const tempMatch =
       midTemp >= sp.tempRangeC[0] - 2 && midTemp <= sp.tempRangeC[1] + 2;
-    return topoMatch && monthMatch && tempMatch;
+    const coldBlock =
+      (site.climate === 'subpolar' || midTemp < 16) && sp.tempRangeC[0] >= 20;
+    return topoMatch && monthMatch && tempMatch && !coldBlock;
   });
 
   // Never spawn tropical coral-reef fish/turtles in subpolar/cold waters!
   const coldFallback = MARINE_SPECIES.filter(
-    (sp) => sp.topographies.includes('cold-fjord') || sp.tempRangeC[0] <= 12
+    (sp) =>
+      (sp.topographies.includes('cold-fjord') || sp.topographies.includes('kelp-forest')) &&
+      sp.tempRangeC[0] <= 15
   );
   const basePool =
     eligible.length >= 2
       ? eligible
-      : site.climate === 'subpolar'
+      : site.climate === 'subpolar' || midTemp < 16
         ? coldFallback
         : MARINE_SPECIES.slice(0, 6);
   const largeAnimalIds = new Set([

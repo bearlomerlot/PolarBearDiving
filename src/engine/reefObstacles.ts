@@ -161,8 +161,8 @@ export function resolveDiverCollisions(
   let d = depthM;
   let collided = false;
 
-  // 1. Perimeter Reef Rock Ring enclosing the playable dive arena (r <= 88m)
-  const arenaRadius = 88;
+  // 1. Grand Canyon / Steep Fault Cliff Ring enclosing the playable dive arena (r <= 84m)
+  const arenaRadius = 84;
   const distFromCenter = Math.hypot(x, z);
   if (distFromCenter > arenaRadius) {
     const scale = arenaRadius / distFromCenter;

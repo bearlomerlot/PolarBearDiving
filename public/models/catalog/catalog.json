@@ -1,0 +1,602 @@
+[
+  {
+    "id": 1,
+    "file": "001_diver_male_flutter.glb",
+    "category": "diver",
+    "label": "Male Diver (Flutter Kick)"
+  },
+  {
+    "id": 2,
+    "file": "002_diver_female_flutter.glb",
+    "category": "diver",
+    "label": "Female Diver (Flutter Kick)"
+  },
+  {
+    "id": 3,
+    "file": "003_boat_dive_cruiser.glb",
+    "category": "boat",
+    "label": "Dive Cruiser Boat"
+  },
+  {
+    "id": 4,
+    "file": "004_boat_zodiac_rib.glb",
+    "category": "boat",
+    "label": "Zodiac Dive RIB"
+  },
+  {
+    "id": 5,
+    "file": "005_boat_outrigger.glb",
+    "category": "boat",
+    "label": "Tropical Outrigger Boat"
+  },
+  {
+    "id": 6,
+    "file": "006_canyon_wall_tall.glb",
+    "category": "terrain",
+    "label": "Grand Canyon Cliff Wall"
+  },
+  {
+    "id": 7,
+    "file": "007_fault_cliff_stepped.glb",
+    "category": "terrain",
+    "label": "Steep Fault Drop-off Ledge"
+  },
+  {
+    "id": 8,
+    "file": "008_cave_grotto_arch.glb",
+    "category": "terrain",
+    "label": "Limestone Sea Cave Arch"
+  },
+  {
+    "id": 9,
+    "file": "009_cave_tunnel_deep.glb",
+    "category": "terrain",
+    "label": "Deep Reef Swim-Through Tunnel"
+  },
+  {
+    "id": 10,
+    "file": "010_cave_overhang_ledge.glb",
+    "category": "terrain",
+    "label": "Porous Reef Overhang Cave"
+  },
+  {
+    "id": 11,
+    "file": "011_basalt_column_cluster.glb",
+    "category": "terrain",
+    "label": "Silfra Basalt Fissure Columns"
+  },
+  {
+    "id": 12,
+    "file": "012_lava_pinnacle_green.glb",
+    "category": "terrain",
+    "label": "Green Island Lava Pinnacle"
+  },
+  {
+    "id": 13,
+    "file": "013_tetrapod_concrete.glb",
+    "category": "terrain",
+    "label": "Outlet Tetrapod Breakwater"
+  },
+  {
+    "id": 14,
+    "file": "014_bommie_limestone_lg.glb",
+    "category": "terrain",
+    "label": "Large Calcified Reef Bommie"
+  },
+  {
+    "id": 15,
+    "file": "015_bommie_porous_sm.glb",
+    "category": "terrain",
+    "label": "Small Porous Coral Rock"
+  },
+  {
+    "id": 16,
+    "file": "016_yonaguni_monolith.glb",
+    "category": "terrain",
+    "label": "Yonaguni Stepped Monolith"
+  },
+  {
+    "id": 17,
+    "file": "017_wreck_hull_rib.glb",
+    "category": "terrain",
+    "label": "Corroded Shipwreck Hull Rib"
+  },
+  {
+    "id": 18,
+    "file": "018_sand_dune_rippled.glb",
+    "category": "terrain",
+    "label": "Rippled Coral Sand Mound"
+  },
+  {
+    "id": 19,
+    "file": "019_thila_pinnacle.glb",
+    "category": "terrain",
+    "label": "Maldives Thila Reef Tower"
+  },
+  {
+    "id": 20,
+    "file": "020_abyss_statue_pedestal.glb",
+    "category": "terrain",
+    "label": "Submerged Sanctuary Pedestal"
+  },
+  {
+    "id": 21,
+    "file": "021_staghorn_orange.glb",
+    "category": "coral_flora",
+    "label": "Acropora Staghorn (Orange)"
+  },
+  {
+    "id": 22,
+    "file": "022_staghorn_blue.glb",
+    "category": "coral_flora",
+    "label": "Acropora Staghorn (Blue Tip)"
+  },
+  {
+    "id": 23,
+    "file": "023_staghorn_lime.glb",
+    "category": "coral_flora",
+    "label": "Acropora Staghorn (Lime)"
+  },
+  {
+    "id": 24,
+    "file": "024_staghorn_pink.glb",
+    "category": "coral_flora",
+    "label": "Pocillopora Bush (Pink)"
+  },
+  {
+    "id": 25,
+    "file": "025_staghorn_gold.glb",
+    "category": "coral_flora",
+    "label": "Seriatopora Birdsnest (Gold)"
+  },
+  {
+    "id": 26,
+    "file": "026_staghorn_purple.glb",
+    "category": "coral_flora",
+    "label": "Stylophora (Violet)"
+  },
+  {
+    "id": 27,
+    "file": "027_elkhorn_amber.glb",
+    "category": "coral_flora",
+    "label": "Acropora Elkhorn (Amber)"
+  },
+  {
+    "id": 28,
+    "file": "028_fire_coral.glb",
+    "category": "coral_flora",
+    "label": "Millepora Fire Coral"
+  },
+  {
+    "id": 29,
+    "file": "029_plate_rose.glb",
+    "category": "coral_flora",
+    "label": "Montipora Rose Plate Coral"
+  },
+  {
+    "id": 30,
+    "file": "030_plate_teal.glb",
+    "category": "coral_flora",
+    "label": "Acropora Table Coral (Teal)"
+  },
+  {
+    "id": 31,
+    "file": "031_plate_emerald.glb",
+    "category": "coral_flora",
+    "label": "Turbinaria Cup Coral"
+  },
+  {
+    "id": 32,
+    "file": "032_plate_rust.glb",
+    "category": "coral_flora",
+    "label": "Pachyseris Plate Coral"
+  },
+  {
+    "id": 33,
+    "file": "033_plate_violet.glb",
+    "category": "coral_flora",
+    "label": "Echinopora Chalice Coral"
+  },
+  {
+    "id": 34,
+    "file": "034_plate_cream.glb",
+    "category": "coral_flora",
+    "label": "Pavona Lettuce Coral"
+  },
+  {
+    "id": 35,
+    "file": "035_brain_yellow.glb",
+    "category": "coral_flora",
+    "label": "Diploria Brain Coral"
+  },
+  {
+    "id": 36,
+    "file": "036_brain_green.glb",
+    "category": "coral_flora",
+    "label": "Favites Honeycomb Coral"
+  },
+  {
+    "id": 37,
+    "file": "037_porites_giant.glb",
+    "category": "coral_flora",
+    "label": "Porites Giant Mushroom Coral"
+  },
+  {
+    "id": 38,
+    "file": "038_porites_blue.glb",
+    "category": "coral_flora",
+    "label": "Heliopora Blue Ridge Coral"
+  },
+  {
+    "id": 39,
+    "file": "039_mushroom_coral.glb",
+    "category": "coral_flora",
+    "label": "Fungia Plate Mushroom"
+  },
+  {
+    "id": 40,
+    "file": "040_seafan_crimson.glb",
+    "category": "coral_flora",
+    "label": "Gorgonian Sea Fan (Crimson)"
+  },
+  {
+    "id": 41,
+    "file": "041_seafan_orange.glb",
+    "category": "coral_flora",
+    "label": "Melithaea Sea Fan (Orange)"
+  },
+  {
+    "id": 42,
+    "file": "042_seafan_purple.glb",
+    "category": "coral_flora",
+    "label": "Subergorgia Sea Fan (Purple)"
+  },
+  {
+    "id": 43,
+    "file": "043_whip_coral.glb",
+    "category": "coral_flora",
+    "label": "Cirrhipathes Whip Coral"
+  },
+  {
+    "id": 44,
+    "file": "044_sponge_tube.glb",
+    "category": "coral_flora",
+    "label": "Aplysina Tube Sponge"
+  },
+  {
+    "id": 45,
+    "file": "045_sponge_barrel.glb",
+    "category": "coral_flora",
+    "label": "Xestospongia Barrel Sponge"
+  },
+  {
+    "id": 46,
+    "file": "046_sponge_azure.glb",
+    "category": "coral_flora",
+    "label": "Callyspongia Azure Vase Sponge"
+  },
+  {
+    "id": 47,
+    "file": "047_anemone_bubble.glb",
+    "category": "coral_flora",
+    "label": "Entacmaea Bubble Anemone"
+  },
+  {
+    "id": 48,
+    "file": "048_anemone_mag.glb",
+    "category": "coral_flora",
+    "label": "Heteractis Magnificent Anemone"
+  },
+  {
+    "id": 49,
+    "file": "049_kelp_giant.glb",
+    "category": "coral_flora",
+    "label": "Macrocystis Giant Kelp"
+  },
+  {
+    "id": 50,
+    "file": "050_seagrass_meadow.glb",
+    "category": "coral_flora",
+    "label": "Thalassia Tropical Seagrass"
+  },
+  {
+    "id": 51,
+    "file": "051_fish_clownfish.glb",
+    "category": "fauna",
+    "label": "Ocellaris Clownfish"
+  },
+  {
+    "id": 52,
+    "file": "052_fish_blue_chromis.glb",
+    "category": "fauna",
+    "label": "Blue-Green Chromis"
+  },
+  {
+    "id": 53,
+    "file": "053_fish_butterfly.glb",
+    "category": "fauna",
+    "label": "Threadfin Butterflyfish"
+  },
+  {
+    "id": 54,
+    "file": "054_fish_emperor_angel.glb",
+    "category": "fauna",
+    "label": "Emperor Angelfish"
+  },
+  {
+    "id": 55,
+    "file": "055_fish_regal_tang.glb",
+    "category": "fauna",
+    "label": "Regal Blue Tang"
+  },
+  {
+    "id": 56,
+    "file": "056_fish_moorish_idol.glb",
+    "category": "fauna",
+    "label": "Moorish Idol"
+  },
+  {
+    "id": 57,
+    "file": "057_fish_lionfish.glb",
+    "category": "fauna",
+    "label": "Red Lionfish"
+  },
+  {
+    "id": 58,
+    "file": "058_fish_anthias.glb",
+    "category": "fauna",
+    "label": "Lyretail Anthias"
+  },
+  {
+    "id": 59,
+    "file": "059_fish_fusilier.glb",
+    "category": "fauna",
+    "label": "Yellowback Fusilier"
+  },
+  {
+    "id": 60,
+    "file": "060_fish_bannerfish.glb",
+    "category": "fauna",
+    "label": "Schooling Bannerfish"
+  },
+  {
+    "id": 61,
+    "file": "061_fish_parrotfish.glb",
+    "category": "fauna",
+    "label": "Bicolor Parrotfish"
+  },
+  {
+    "id": 62,
+    "file": "062_fish_napoleon.glb",
+    "category": "fauna",
+    "label": "Napoleon Wrasse"
+  },
+  {
+    "id": 63,
+    "file": "063_fish_giant_trevally.glb",
+    "category": "fauna",
+    "label": "Giant Trevally (GT)"
+  },
+  {
+    "id": 64,
+    "file": "064_fish_barracuda.glb",
+    "category": "fauna",
+    "label": "Chevron Barracuda"
+  },
+  {
+    "id": 65,
+    "file": "065_fish_jackfish.glb",
+    "category": "fauna",
+    "label": "Bigeye Jackfish"
+  },
+  {
+    "id": 66,
+    "file": "066_fish_snapper_yellow.glb",
+    "category": "fauna",
+    "label": "Bluestripe Snapper"
+  },
+  {
+    "id": 67,
+    "file": "067_fish_grouper.glb",
+    "category": "fauna",
+    "label": "Coral Grouper"
+  },
+  {
+    "id": 68,
+    "file": "068_fish_trigger_clown.glb",
+    "category": "fauna",
+    "label": "Clown Triggerfish"
+  },
+  {
+    "id": 69,
+    "file": "069_fish_boxfish.glb",
+    "category": "fauna",
+    "label": "Yellow Boxfish"
+  },
+  {
+    "id": 70,
+    "file": "070_fish_puffer.glb",
+    "category": "fauna",
+    "label": "Porcupine Pufferfish"
+  },
+  {
+    "id": 71,
+    "file": "071_fish_batfish.glb",
+    "category": "fauna",
+    "label": "Longfin Batfish"
+  },
+  {
+    "id": 72,
+    "file": "072_fish_cardinal.glb",
+    "category": "fauna",
+    "label": "Pajama Cardinalfish"
+  },
+  {
+    "id": 73,
+    "file": "073_fish_sweetlips.glb",
+    "category": "fauna",
+    "label": "Oriental Sweetlips"
+  },
+  {
+    "id": 74,
+    "file": "074_fish_mandarin.glb",
+    "category": "fauna",
+    "label": "Mandarinfish"
+  },
+  {
+    "id": 75,
+    "file": "075_fish_garibaldi.glb",
+    "category": "fauna",
+    "label": "Garibaldi Damselfish"
+  },
+  {
+    "id": 76,
+    "file": "076_fish_kelp_bass.glb",
+    "category": "fauna",
+    "label": "Monterey Kelp Bass"
+  },
+  {
+    "id": 77,
+    "file": "077_fish_black_rockfish.glb",
+    "category": "fauna",
+    "label": "Black Rockfish"
+  },
+  {
+    "id": 78,
+    "file": "078_fish_arctic_char.glb",
+    "category": "fauna",
+    "label": "Arctic Fjord Char"
+  },
+  {
+    "id": 79,
+    "file": "079_fish_atlantic_cod.glb",
+    "category": "fauna",
+    "label": "Cold-Water Cod"
+  },
+  {
+    "id": 80,
+    "file": "080_fish_herring_silver.glb",
+    "category": "fauna",
+    "label": "Nordic Silver Herring"
+  },
+  {
+    "id": 81,
+    "file": "081_shark_hammerhead.glb",
+    "category": "fauna",
+    "label": "Scalloped Hammerhead Shark"
+  },
+  {
+    "id": 82,
+    "file": "082_shark_gray_reef.glb",
+    "category": "fauna",
+    "label": "Gray Reef Shark"
+  },
+  {
+    "id": 83,
+    "file": "083_shark_whale.glb",
+    "category": "fauna",
+    "label": "Whale Shark"
+  },
+  {
+    "id": 84,
+    "file": "084_shark_nurse.glb",
+    "category": "fauna",
+    "label": "Tawny Nurse Shark"
+  },
+  {
+    "id": 85,
+    "file": "085_shark_houndshark.glb",
+    "category": "fauna",
+    "label": "Tateyama Banded Houndshark"
+  },
+  {
+    "id": 86,
+    "file": "086_ray_manta.glb",
+    "category": "fauna",
+    "label": "Oceanic Manta Ray"
+  },
+  {
+    "id": 87,
+    "file": "087_ray_eagle.glb",
+    "category": "fauna",
+    "label": "Spotted Eagle Ray"
+  },
+  {
+    "id": 88,
+    "file": "088_ray_bluespotted.glb",
+    "category": "fauna",
+    "label": "Bluespotted Ribbontail Ray"
+  },
+  {
+    "id": 89,
+    "file": "089_ray_stingray.glb",
+    "category": "fauna",
+    "label": "Short-tail Stingray"
+  },
+  {
+    "id": 90,
+    "file": "090_turtle_green.glb",
+    "category": "fauna",
+    "label": "Green Sea Turtle"
+  },
+  {
+    "id": 91,
+    "file": "091_turtle_hawksbill.glb",
+    "category": "fauna",
+    "label": "Hawksbill Sea Turtle"
+  },
+  {
+    "id": 92,
+    "file": "092_turtle_loggerhead.glb",
+    "category": "fauna",
+    "label": "Loggerhead Sea Turtle"
+  },
+  {
+    "id": 93,
+    "file": "093_eel_giant_moray.glb",
+    "category": "fauna",
+    "label": "Giant Moray Eel"
+  },
+  {
+    "id": 94,
+    "file": "094_eel_garden.glb",
+    "category": "fauna",
+    "label": "Spotted Garden Eel"
+  },
+  {
+    "id": 95,
+    "file": "095_ceph_octopus.glb",
+    "category": "fauna",
+    "label": "Reef Octopus"
+  },
+  {
+    "id": 96,
+    "file": "096_seahorse_pygmy.glb",
+    "category": "fauna",
+    "label": "Bargibanti Pygmy Seahorse"
+  },
+  {
+    "id": 97,
+    "file": "097_jelly_moon.glb",
+    "category": "fauna",
+    "label": "Moon Jellyfish"
+  },
+  {
+    "id": 98,
+    "file": "098_nudi_pikachu.glb",
+    "category": "fauna",
+    "label": "Pikachu Nudibranch"
+  },
+  {
+    "id": 99,
+    "file": "099_clam_giant.glb",
+    "category": "fauna",
+    "label": "Tridacna Giant Clam"
+  },
+  {
+    "id": 100,
+    "file": "100_lobster_spiny.glb",
+    "category": "fauna",
+    "label": "Spiny Reef Lobster"
+  }
+]

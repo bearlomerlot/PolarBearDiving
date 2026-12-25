@@ -126,10 +126,24 @@ function buildOceanEnvironmentGroup(
     roughness: 0.9,
     metalness: 0.02,
   });
-  const seabed = new THREE.Mesh(geo, seabedMat);
-  seabed.position.y = floorDepth;
-  seabed.receiveShadow = true;
-  env.add(seabed);
+    const seabed = new THREE.Mesh(geo, seabedMat);
+    seabed.position.y = floorDepth;
+    seabed.receiveShadow = true;
+    env.add(seabed);
+
+    // Load site-specific Blender 5.3 terrain GLB (with caves, faults & site landmarks)
+    const siteGlbUrl =
+      site.id === 'kenting-outlet'
+        ? './models/kenting_outlet_map.glb'
+        : `./models/sites/site_${site.id}.glb`;
+    instantiateNormalizedGlb(siteGlbUrl, site.id === 'kenting-outlet' ? 140 : 120, {
+      groundAtZero: false,
+    })
+      .then(({ model }) => {
+        model.position.set(0, floorDepth - 0.8, 0);
+        env.add(model);
+      })
+      .catch(() => {});
 
   // 2. Pure `.glb` Dense Multi-Color Coral Reefs (zero procedural sprite cards or spheres)
   const coralColors = ['#fb7185', '#f97316', '#facc15', '#a855f7', '#14b8a6', '#ec4899'];
@@ -404,35 +418,35 @@ function buildOceanEnvironmentGroup(
     env.add(inst);
   });
 
-  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault cliffs, sandy-area boulders & 36 Perimeter Reef Wall rocks
+  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault cliffs, sandy-area boulders & 48 Grand Canyon Perimeter Cliff Walls
   tryExtractMarineGlbGeometry('seaRock2', true, true).then((rock2Geo) => {
     if (!rock2Geo) return;
-    const count2 = 96;
+    const count2 = 108;
     const inst2 = new THREE.InstancedMesh(rock2Geo, rockBaseMat, count2);
     inst2.receiveShadow = true;
     for (let i = 0; i < count2; i++) {
       const seed = 55000 + i;
-      const isPerimeterWall = i < 36;
-      const isFaultCliff = i >= 36 && i < 56;
-      const ang = isPerimeterWall ? (i / 36) * Math.PI * 2 : hash01(seed) * Math.PI * 2;
-      const r = isPerimeterWall ? 91.5 : 8 + Math.sqrt(hash01(seed + 1)) * 76;
+      const isPerimeterWall = i < 48;
+      const isFaultCliff = i >= 48 && i < 68;
+      const ang = isPerimeterWall ? (i / 48) * Math.PI * 2 : hash01(seed) * Math.PI * 2;
+      const r = isPerimeterWall ? 88.5 : 8 + Math.sqrt(hash01(seed + 1)) * 74;
       const x = isFaultCliff
-        ? i < 48
+        ? i < 60
           ? 14 + hash01(seed + 1) * 5
-          : -45 + ((i - 48) / 8) * 90
+          : -45 + ((i - 60) / 8) * 90
         : Math.cos(ang) * r;
       const z = isFaultCliff
-        ? i < 48
-          ? -55 + ((i - 36) / 11) * 110
+        ? i < 60
+          ? -55 + ((i - 48) / 11) * 110
           : -28 + hash01(seed + 1) * 4
         : Math.sin(ang) * r;
-      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.45;
+      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.6;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
       coralDummy.scale.set(
-        isPerimeterWall ? 7.5 + hash01(seed + 3) * 3.0 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
-        isPerimeterWall ? 9.5 + hash01(seed + 4) * 5.0 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
-        isPerimeterWall ? 7.5 + hash01(seed + 5) * 3.0 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
+        isPerimeterWall ? 10.5 + hash01(seed + 3) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
+        isPerimeterWall ? 14.5 + hash01(seed + 4) * 6.5 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
+        isPerimeterWall ? 10.5 + hash01(seed + 5) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
       );
       coralDummy.updateMatrix();
       inst2.setMatrixAt(i, coralDummy.matrix);
@@ -1172,27 +1186,27 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     rayTex.colorSpace = THREE.SRGBColorSpace;
 
     const angelShafts: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; baseX: number; baseZ: number; phase: number }[] = [];
-    const shaftGeo = new THREE.PlaneGeometry(5.5, 26);
-    for (let r = 0; r < 7; r++) {
+    const shaftGeo = new THREE.PlaneGeometry(7.2, 34);
+    for (let r = 0; r < 14; r++) {
       const mat = new THREE.MeshBasicMaterial({
         map: rayTex,
         color: site.panorama.palette.sunbeam,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.34,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(shaftGeo, mat);
-      const ang = (r / 7) * Math.PI * 2;
-      const dist = 8 + (r % 3) * 8;
+      const ang = (r / 14) * Math.PI * 2;
+      const dist = 6 + (r % 4) * 7.5;
       const bx = Math.cos(ang) * dist;
-      const bz = Math.sin(ang) * dist - 6;
-      mesh.position.set(bx, -10, bz);
-      mesh.rotation.z = -0.18 + (r % 2) * 0.08;
+      const bz = Math.sin(ang) * dist - 4;
+      mesh.position.set(bx, -11, bz);
+      mesh.rotation.z = -0.18 + (r % 3) * 0.06;
       mesh.rotation.y = ang;
       scene.add(mesh);
-      angelShafts.push({ mesh, mat, baseX: bx, baseZ: bz, phase: r * 1.1 });
+      angelShafts.push({ mesh, mat, baseX: bx, baseZ: bz, phase: r * 0.85 });
     }
 
     // 2C. Optional 3D DSMB (Delayed Surface Marker Buoy) deployed during safety stop
@@ -2021,11 +2035,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       angelShafts.forEach((s) => {
         s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive;
         if (!s.mesh.visible) return;
-        s.mesh.position.x = phys.posX * 0.55 + s.baseX + Math.sin(t * 0.42 + s.phase) * 1.6;
-        s.mesh.position.z = phys.posZ * 0.55 + s.baseZ + Math.cos(t * 0.38 + s.phase) * 1.6;
-        s.mesh.rotation.z = -0.16 + Math.sin(t * 0.5 + s.phase) * 0.06;
-        const depthFade = Math.max(0.06, 1 - phys.depthM / (site.maxDepthM * 1.15));
-        s.mat.opacity = lightLvl * depthFade * (0.22 + 0.14 * Math.sin(t * 1.2 + s.phase));
+        s.mesh.position.x = phys.posX * 0.65 + s.baseX + Math.sin(t * 0.55 + s.phase) * 2.4;
+        s.mesh.position.z = phys.posZ * 0.65 + s.baseZ + Math.cos(t * 0.48 + s.phase) * 2.4;
+        s.mesh.rotation.z = -0.16 + Math.sin(t * 0.62 + s.phase) * 0.08;
+        const depthFade = Math.max(0.08, 1 - phys.depthM / (site.maxDepthM * 1.2));
+        s.mat.opacity = lightLvl * depthFade * (0.26 + 0.16 * Math.sin(t * 1.45 + s.phase));
       });
 
       // Keep DSMB buoy floating in front of diver when deployed
