@@ -1,6 +1,14 @@
 {
-  "buildId": "2026.12.25.2227",
-  "updatedAt": "2026-12-25T13:27:34.173Z",
+  "version": "2.1.0",
+  "buildId": "2026.12.25.2232",
+  "updatedAt": "2026-12-25T13:32:06.996Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.0.0/PolarBearDiving.apk"
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.1.0/PolarBearDiving.apk",
+  "changelog": [
+    "新增毛茸茸泰迪熊 PBR 材質與外層絨毛光環",
+    "修復手機老花眼模式視窗黏性關閉／離開按鈕",
+    "補齊繁中／簡中／日／英／法全 5 語系界面翻譯",
+    "強化八代灣 78m 大沈船、珊瑚壁海扇與縱橫斷層地形",
+    "新增第三人稱俯視視角、斜溫層折射、體積光錐與魚群虹彩高光"
+  ]
 }

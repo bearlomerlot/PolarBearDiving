@@ -1235,6 +1235,16 @@ export interface ExtraUiText {
   chartEntryBoat: string;
   chartWreck: string;
   chartChrist: string;
+  checkUpdateBtn: string;
+  checkingUpdate: string;
+  updateAvailableTitle: string;
+  alreadyLatestTitle: string;
+  currentVerLabel: string;
+  latestVerLabel: string;
+  changelogTitle: string;
+  oneClickUpdateApk: string;
+  oneClickUpdateWeb: string;
+  laterBtn: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1287,6 +1297,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartEntryBoat: '潛船',
     chartWreck: '沈船主體',
     chartChrist: '深淵耶穌',
+    checkUpdateBtn: '🔄 檢查更新',
+    checkingUpdate: '檢查中…',
+    updateAvailableTitle: '🎉 發現新版本！',
+    alreadyLatestTitle: '✅ 目前已是最新版本',
+    currentVerLabel: '目前版本',
+    latestVerLabel: '最新版本',
+    changelogTitle: '📋 版本更新紀錄',
+    oneClickUpdateApk: '✅ 確定一鍵下載新版 APK',
+    oneClickUpdateWeb: '✅ 確定一鍵更新',
+    laterBtn: '稍後',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1337,6 +1357,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartEntryBoat: '潜船',
     chartWreck: '沉船主体',
     chartChrist: '深渊耶稣',
+    checkUpdateBtn: '🔄 检查更新',
+    checkingUpdate: '检查中…',
+    updateAvailableTitle: '🎉 发现新版本！',
+    alreadyLatestTitle: '✅ 当前已是最新版本',
+    currentVerLabel: '当前版本',
+    latestVerLabel: '最新版本',
+    changelogTitle: '📋 版本更新记录',
+    oneClickUpdateApk: '✅ 确定一键下载新版 APK',
+    oneClickUpdateWeb: '✅ 确定一键更新',
+    laterBtn: '稍后',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1387,6 +1417,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartEntryBoat: 'ダイブボート',
     chartWreck: '沈船',
     chartChrist: '深淵のキリスト',
+    checkUpdateBtn: '🔄 更新確認',
+    checkingUpdate: '確認中…',
+    updateAvailableTitle: '🎉 新バージョンが公開されました！',
+    alreadyLatestTitle: '✅ 最新バージョンです',
+    currentVerLabel: '現在のバージョン',
+    latestVerLabel: '最新バージョン',
+    changelogTitle: '📋 更新履歴',
+    oneClickUpdateApk: '✅ APKをワンタップ更新',
+    oneClickUpdateWeb: '✅ 今すぐワンタップ更新',
+    laterBtn: 'あとで',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1437,6 +1477,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartEntryBoat: 'Dive Boat',
     chartWreck: 'Shipwreck',
     chartChrist: 'Christ Statue',
+    checkUpdateBtn: '🔄 Check Updates',
+    checkingUpdate: 'Checking…',
+    updateAvailableTitle: '🎉 New Update Available!',
+    alreadyLatestTitle: '✅ You are up to date',
+    currentVerLabel: 'Current',
+    latestVerLabel: 'Latest',
+    changelogTitle: '📋 Release Notes',
+    oneClickUpdateApk: '✅ One-Tap Update APK',
+    oneClickUpdateWeb: '✅ Confirm & Update Now',
+    laterBtn: 'Later',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1487,6 +1537,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartEntryBoat: 'Bateau',
     chartWreck: 'Épave',
     chartChrist: 'Statue Christ',
+    checkUpdateBtn: '🔄 Vérifier MàJ',
+    checkingUpdate: 'Vérification…',
+    updateAvailableTitle: '🎉 Nouvelle Mise à Jour !',
+    alreadyLatestTitle: '✅ Version à jour',
+    currentVerLabel: 'Actuelle',
+    latestVerLabel: 'Dernière',
+    changelogTitle: '📋 Notes de version',
+    oneClickUpdateApk: '✅ Mettre à jour APK',
+    oneClickUpdateWeb: '✅ Mettre à jour maintenant',
+    laterBtn: 'Plus tard',
   },
 };
 

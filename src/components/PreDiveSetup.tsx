@@ -108,6 +108,8 @@ interface PreDiveSetupProps {
   onToggleColorblindMode?: () => void;
   useJoystick?: boolean;
   onToggleJoystick?: () => void;
+  onCheckUpdate?: () => void;
+  checkingUpdate?: boolean;
 }
 
 export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
@@ -151,6 +153,8 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   onToggleColorblindMode,
   useJoystick = false,
   onToggleJoystick,
+  onCheckUpdate,
+  checkingUpdate = false,
 }) => {
   const ex = getExtraUi(lang);
   const [logbookOpen, setLogbookOpen] = useState(false);
@@ -254,6 +258,17 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           >
             {t.ui.tutBtn}
           </button>
+          {onCheckUpdate && (
+            <button
+              type="button"
+              className="chip-btn"
+              disabled={checkingUpdate}
+              onClick={onCheckUpdate}
+              style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+            >
+              {checkingUpdate ? ex.checkingUpdate : ex.checkUpdateBtn}
+            </button>
+          )}
           <button
             type="button"
             className="chip-btn"

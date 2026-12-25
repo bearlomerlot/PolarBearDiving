@@ -79,7 +79,7 @@ import {
   loadSavedFirebaseConfig,
 } from './engine/multiplayerRoom';
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
-import { LanguageCode, TRANSLATIONS, generateRandomFunnyName } from './i18n/translations';
+import { LanguageCode, TRANSLATIONS, generateRandomFunnyName, getExtraUi } from './i18n/translations';
 import { APP_BUILD_ID } from './version';
 import {
   PlayerProgression,
@@ -229,7 +229,56 @@ export const App: React.FC = () => {
   const [colorblindMode, setColorblindMode] = useState(false);
   const [useJoystick, setUseJoystick] = useState(false);
   const [thirdPerson, setThirdPerson] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<{ buildId: string; apkUrl: string; webUrl: string } | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<{
+    version?: string;
+    buildId: string;
+    apkUrl: string;
+    webUrl: string;
+    changelog?: string[];
+  } | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const runVersionCheck = useCallback(async (manual: boolean) => {
+    if (manual) setCheckingUpdate(true);
+    try {
+      const res = await fetch(
+        `https://bearlomerlot.github.io/PolarBearDiving/version.json?t=${Date.now()}`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          version?: string;
+          buildId: string;
+          apkUrl: string;
+          webUrl: string;
+          changelog?: string[];
+        };
+        if (data && data.buildId) {
+          const hasNew = data.buildId !== APP_BUILD_ID;
+          if (hasNew || manual) {
+            setUpdateInfo(data);
+            setUpdateModalOpen(true);
+          }
+        }
+      } else if (manual) {
+        setUpdateModalOpen(true);
+      }
+    } catch {
+      if (manual) {
+        setUpdateInfo({
+          version: '2.1.0',
+          buildId: APP_BUILD_ID,
+          apkUrl: 'https://github.com/bearlomerlot/PolarBearDiving/releases/latest/download/PolarBearDiving.apk',
+          webUrl: 'https://bearlomerlot.github.io/PolarBearDiving/',
+          changelog: [],
+        });
+        setUpdateModalOpen(true);
+      }
+    } finally {
+      if (manual) setCheckingUpdate(false);
+    }
+  }, []);
 
   // Auto-update listener (Service Worker for Web/PWA + version.json check for mobile APK & browsers)
   useEffect(() => {
@@ -238,20 +287,11 @@ export const App: React.FC = () => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
-    const checkVersion = () => {
-      fetch(`https://bearlomerlot.github.io/PolarBearDiving/version.json?t=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && data.buildId && data.buildId !== APP_BUILD_ID) {
-            setUpdateInfo(data);
-          }
-        })
-        .catch(() => {});
-    };
-    checkVersion();
-    window.addEventListener('focus', checkVersion);
-    return () => window.removeEventListener('focus', checkVersion);
-  }, []);
+    runVersionCheck(false);
+    const onFocusCheck = () => runVersionCheck(false);
+    window.addEventListener('focus', onFocusCheck);
+    return () => window.removeEventListener('focus', onFocusCheck);
+  }, [runVersionCheck]);
   const [customMap, setCustomMap] = useState<CustomMapConfig>({
     useCustomMap: false,
     currentStrength: 'moderate',
@@ -1170,9 +1210,30 @@ export const App: React.FC = () => {
     const isCapacitorNative =
       typeof window !== 'undefined' &&
       (window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost');
+    const exUi = getExtraUi(lang);
+    const hasNewUpdate = Boolean(updateInfo && updateInfo.buildId !== APP_BUILD_ID);
+    const handleOneClickUpdate = async () => {
+      if (isCapacitorNative && /Android/i.test(navigator.userAgent) && updateInfo?.apkUrl) {
+        window.open(updateInfo.apkUrl, '_system') || window.open(updateInfo.apkUrl, '_blank');
+        return;
+      }
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          await reg?.update();
+        }
+      } catch {
+        // ignore cache clear errors
+      }
+      window.location.reload();
+    };
     return (
       <>
-        {updateInfo && (
+        {updateInfo && hasNewUpdate && (
           <div
             style={{
               position: 'sticky',
@@ -1189,21 +1250,25 @@ export const App: React.FC = () => {
               borderBottom: '1px solid rgba(186,230,253,0.45)',
             }}
           >
-            <span>🔄 偵測到新版更新 (v{updateInfo.buildId})！目前版本：v{APP_BUILD_ID}</span>
+            <span>
+              🔄 {exUi.updateAvailableTitle} ({updateInfo.version ? `v${updateInfo.version}` : updateInfo.buildId})
+            </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
                 className="chip-btn active"
                 style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                onClick={() => {
-                  if (isCapacitorNative && /Android/i.test(navigator.userAgent)) {
-                    window.open(updateInfo.apkUrl, '_blank');
-                  } else {
-                    window.location.reload();
-                  }
-                }}
+                onClick={() => setUpdateModalOpen(true)}
               >
-                {isCapacitorNative && /Android/i.test(navigator.userAgent) ? '📥 下載新版 APK' : '🔄 立即更新'}
+                {exUi.changelogTitle}
+              </button>
+              <button
+                type="button"
+                className="chip-btn active"
+                style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                onClick={handleOneClickUpdate}
+              >
+                {isCapacitorNative && /Android/i.test(navigator.userAgent) ? exUi.oneClickUpdateApk : exUi.oneClickUpdateWeb}
               </button>
               <button
                 type="button"
@@ -1213,6 +1278,67 @@ export const App: React.FC = () => {
               >
                 ✕
               </button>
+            </div>
+          </div>
+        )}
+        {updateModalOpen && (
+          <div className="entry-modal-backdrop" onClick={() => setUpdateModalOpen(false)}>
+            <div
+              className="dive-computer-card"
+              style={{ maxWidth: 440, width: '92vw' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="dc-header">
+                <span>{hasNewUpdate ? exUi.updateAvailableTitle : exUi.alreadyLatestTitle}</span>
+                <button type="button" className="ghost-btn" onClick={() => setUpdateModalOpen(false)}>
+                  {t.ui.closeBtn}
+                </button>
+              </div>
+              <div style={{ fontSize: '0.84rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div>
+                  • {exUi.currentVerLabel}: <strong>v2.1.0 ({APP_BUILD_ID})</strong>
+                </div>
+                {updateInfo && (
+                  <div>
+                    • {exUi.latestVerLabel}:{' '}
+                    <strong style={{ color: '#7dd3fc' }}>
+                      {updateInfo.version ? `v${updateInfo.version}` : ''} ({updateInfo.buildId})
+                    </strong>
+                  </div>
+                )}
+              </div>
+              {updateInfo?.changelog && updateInfo.changelog.length > 0 && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'rgba(15, 23, 42, 0.72)',
+                    border: '1px solid rgba(56, 189, 248, 0.25)',
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#7dd3fc', marginBottom: 6 }}>
+                    {exUi.changelogTitle}
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.55 }}>
+                    {updateInfo.changelog.map((line, idx) => (
+                      <li key={idx}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <button type="button" className="ghost-btn" onClick={() => setUpdateModalOpen(false)}>
+                  {exUi.laterBtn}
+                </button>
+                {hasNewUpdate && (
+                  <button type="button" className="chip-btn active" onClick={handleOneClickUpdate}>
+                    {isCapacitorNative && /Android/i.test(navigator.userAgent)
+                      ? exUi.oneClickUpdateApk
+                      : exUi.oneClickUpdateWeb}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1266,6 +1392,8 @@ export const App: React.FC = () => {
           onToggleColorblindMode={() => setColorblindMode((c) => !c)}
           useJoystick={useJoystick}
           onToggleJoystick={() => setUseJoystick((j) => !j)}
+          onCheckUpdate={() => runVersionCheck(true)}
+          checkingUpdate={checkingUpdate}
         />
         <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
 
