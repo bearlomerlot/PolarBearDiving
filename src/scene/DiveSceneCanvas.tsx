@@ -239,11 +239,25 @@ function buildOceanEnvironmentGroup(
   });
   if (uwUniforms) applyBeerLambertUnderwaterShader(rockBaseMat, uwUniforms, 0.24);
 
-  const oasisCount = Math.max(14, Math.round(qCfg.coralCount / 5));
+  const oasisCount =
+    site.id === 'kenting-outlet'
+      ? Math.max(26, Math.round(qCfg.coralCount / 3))
+      : Math.max(14, Math.round(qCfg.coralCount / 5));
   for (let o = 0; o < oasisCount; o++) {
     const angle = (o / oasisCount) * Math.PI * 2 + (o % 3) * 0.28;
     const ring = o % 3;
-    const dist = ring === 0 ? 7 + (o % 4) * 2.5 : ring === 1 ? 16 + (o % 5) * 3.5 : 30 + (o % 4) * 6.5;
+    const dist =
+      site.id === 'kenting-outlet'
+        ? ring === 0
+          ? 4.5 + (o % 4) * 2.2
+          : ring === 1
+            ? 11 + (o % 5) * 2.8
+            : 21 + (o % 4) * 4.2
+        : ring === 0
+          ? 7 + (o % 4) * 2.5
+          : ring === 1
+            ? 16 + (o % 5) * 3.5
+            : 30 + (o % 4) * 6.5;
     const ox = Math.cos(angle) * dist;
     const oz = Math.sin(angle) * dist - 8;
     const groundY = floorDepth + getSeabedHeight(ox, oz, site, entryMethod);
@@ -292,13 +306,23 @@ function buildOceanEnvironmentGroup(
     '#f43f5e',
     '#38bdf8',
   ];
-  // 2A. Hybrid Extended Coral Carpet (5 distinct coral species: staghorn, seafan, anemone, rose, whip)
+  // 2A. Hybrid Extended Coral & Benthic Carpet (7 species: staghorn, seafan, anemone, rose, whip, crinoid, seagrass)
   const staghornTex = createCoralSpriteTexture('staghorn');
   const seafanTex = createCoralSpriteTexture('seafan');
   const anemoneTex = createCoralSpriteTexture('anemone');
   const roseTex = createCoralSpriteTexture('rose');
   const whipTex = createCoralSpriteTexture('whip');
-  const spriteCoralMats = [staghornTex, seafanTex, anemoneTex, roseTex, whipTex].map((tex) => {
+  const crinoidTex = createCoralSpriteTexture('crinoid');
+  const seagrassTex = createCoralSpriteTexture('seagrass');
+  const spriteCoralMats = [
+    staghornTex,
+    seafanTex,
+    anemoneTex,
+    roseTex,
+    whipTex,
+    crinoidTex,
+    seagrassTex,
+  ].map((tex) => {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       alphaTest: 0.22,
@@ -334,10 +358,12 @@ function buildOceanEnvironmentGroup(
   const moundCount = Math.floor(totalInstancedCorals * 0.14);
   const heroGlbCoralCount = Math.max(24, Math.floor(totalInstancedCorals * 0.04));
 
-  // Precompute 18 multi-species coral cluster hubs so corals form rich natural reef communities
-  const clusterHubs = Array.from({ length: 18 }, (_, cIdx) => {
-    const cAng = (cIdx / 18) * Math.PI * 2 + hash01(500 + cIdx) * 0.45;
-    const cDist = (site.id === 'kenting-outlet' ? 5 : 7) + hash01(600 + cIdx) * (site.id === 'kenting-outlet' ? 36 : 58);
+  // Precompute 22 multi-species coral & seagrass cluster hubs
+  const clusterHubs = Array.from({ length: 22 }, (_, cIdx) => {
+    const cAng = (cIdx / 22) * Math.PI * 2 + hash01(500 + cIdx) * 0.45;
+    const cDist =
+      (site.id === 'kenting-outlet' ? 3.2 : 7) +
+      hash01(600 + cIdx) * (site.id === 'kenting-outlet' ? 30 : 58);
     return { x: Math.cos(cAng) * cDist, z: Math.sin(cAng) * cDist };
   });
 
@@ -356,24 +382,24 @@ function buildOceanEnvironmentGroup(
         const seed = mIdx * 2000 + i + 1;
         let x: number;
         let z: number;
-        if (i % 3 !== 0) {
-          // 66% form multi-species reef clusters (玫瑰珊瑚 + 海扇 + 軟絲 + 鹿角珊瑚群聚)
+        if (i % 4 !== 0) {
+          // 75% form dense multi-species reef clusters (玫瑰珊瑚 + 海扇 + 軟絲 + 海百合 + 海草)
           const hub = clusterHubs[(i + mIdx * 3) % clusterHubs.length];
           const localAng = hash01(seed) * Math.PI * 2;
-          const localR = Math.sqrt(hash01(seed + 1)) * 7.5;
+          const localR = Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 6.8 : 7.5);
           x = hub.x + Math.cos(localAng) * localR;
           z = hub.z + Math.sin(localAng) * localR;
         } else {
           const angle = hash01(seed) * Math.PI * 2;
-          const maxDist = site.id === 'kenting-outlet' ? 46 : 82;
-          const dist = 2.0 + Math.sqrt(hash01(seed + 1)) * maxDist;
+          const maxDist = site.id === 'kenting-outlet' ? 36 : 82;
+          const dist = 1.8 + Math.sqrt(hash01(seed + 1)) * maxDist;
           x = Math.cos(angle) * dist;
           z = Math.sin(angle) * dist;
         }
-        const yOffset = site.id === 'kenting-outlet' ? 0.18 : -0.25;
+        const yOffset = site.id === 'kenting-outlet' ? 0.2 : -0.25;
         yOffsets[i] = yOffset;
         const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) + yOffset;
-        const sc = (site.id === 'kenting-outlet' ? 1.25 : 1.05) + hash01(seed + 2) * 1.45;
+        const sc = (site.id === 'kenting-outlet' ? 1.42 : 1.05) + hash01(seed + 2) * 1.5;
 
         coralDummy.position.set(x, y, z);
         coralDummy.rotation.set(
@@ -411,7 +437,7 @@ function buildOceanEnvironmentGroup(
     for (let i = 0; i < moundCount; i++) {
       const seed = 9000 + i;
       const angle = hash01(seed) * Math.PI * 2;
-      const dist = 3.0 + Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 50 : 80);
+      const dist = 2.4 + Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 38 : 80);
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       const yOffset = site.id === 'kenting-outlet' ? -0.1 : -0.22;
@@ -685,12 +711,23 @@ function buildOceanEnvironmentGroup(
   }
 
   if (topoMode === 'shipwreck') {
-    // Load downloaded shipwreck.glb resting tilted in the central basin
-    tryInstantiateMarineGlb('shipwreck', 20.0, { groundAtZero: true }).then((loaded) => {
+    // Full-scale sunken vessel (52m for Orchid Island Eight-Generation Bay Wreck)
+    const wreckScale = site.id === 'orchid-island-wreck' ? 52.0 : 40.0;
+    tryInstantiateMarineGlb('shipwreck', wreckScale, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
-      const wy = floorDepth + getSeabedHeight(0, -16, site, entryMethod) - 0.35;
+      const wy = floorDepth + getSeabedHeight(0, -16, site, entryMethod) - 0.55;
       loaded.model.position.set(0, wy, -16);
-      loaded.model.rotation.set(0.1, 0.48, -0.14);
+      loaded.model.rotation.set(0.08, 0.48, -0.12);
+      if (uwUniforms) {
+        loaded.model.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = (child as THREE.Mesh).material;
+            if (m instanceof THREE.MeshStandardMaterial) {
+              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.25);
+            }
+          }
+        });
+      }
       env.add(loaded.model);
     });
   }
@@ -1675,7 +1712,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
     });
 
-    // 8. Touch-Drag + Mouse-Drag 360° Look + Inertia + Pinch-to-Zoom + Tap Raycasting
+    // 8. Touch-Drag + Mouse-Drag 360° Look + Two-Hand Left-Thumb Dampening + Pinch-to-Zoom + Tap Raycasting
     let yaw = 0;
     let pitch = -0.05;
     let yawVel = 0;
@@ -1684,17 +1721,30 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     let dragMoved = false;
     let lastX = 0;
     let lastY = 0;
+    let activeLookPointerId: number | null = null;
+    let lookStartedLeft = false;
+    const activePointers = new Set<number>();
     let lastPinchDist: number | null = null;
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
 
+    // Start continuous ocean current + background bubble ambience
+    audioHaptics.startUnderwaterAmbience();
+    audioHaptics.updateUnderwaterAmbience(site.baseCurrentSpeedMs);
+
     const onPointerDown = (e: PointerEvent) => {
-      isDragging = true;
-      dragMoved = false;
-      yawVel = 0;
-      pitchVel = 0;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      activePointers.add(e.pointerId);
+      if (activeLookPointerId === null) {
+        activeLookPointerId = e.pointerId;
+        isDragging = true;
+        dragMoved = false;
+        yawVel = 0;
+        pitchVel = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        const rect = domEl.getBoundingClientRect();
+        lookStartedLeft = e.clientX - rect.left < rect.width * 0.45;
+      }
     };
     const onPointerMove = (e: PointerEvent) => {
       if (document.pointerLockElement === domEl) {
@@ -1702,14 +1752,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch - e.movementY * 0.004));
         return;
       }
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      if (!isDragging || e.pointerId !== activeLookPointerId) return;
+      const rawDx = e.clientX - lastX;
+      const rawDy = e.clientY - lastY;
+      if (Math.hypot(rawDx, rawDy) > 4) dragMoved = true;
       lastX = e.clientX;
       lastY = e.clientY;
-      const dYaw = -dx * 0.0065;
-      const dPitch = -dy * 0.0065;
+      const dx = Math.max(-28, Math.min(28, rawDx));
+      const dy = Math.max(-28, Math.min(28, rawDy));
+      // Reduce sensitivity on left-hand touch or two-hand simultaneous operation
+      const sens = lookStartedLeft || activePointers.size >= 2 ? 0.0024 : 0.0058;
+      const dYaw = -dx * sens;
+      const dPitch = -dy * sens;
       yaw += dYaw;
       pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch + dPitch));
       yawVel = dYaw;
@@ -1747,7 +1801,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       physicsRef.current.bcdAirLiters = Math.max(0, Math.min(20, physicsRef.current.bcdAirLiters + delta));
     };
     const onPointerUp = (e: PointerEvent) => {
-      if (isDragging && !dragMoved) {
+      activePointers.delete(e.pointerId);
+      if (isDragging && e.pointerId === activeLookPointerId && !dragMoved) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1764,7 +1819,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           }
         }
       }
-      isDragging = false;
+      if (e.pointerId === activeLookPointerId) {
+        activeLookPointerId = null;
+        isDragging = false;
+      }
+    };
+    const onPointerCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (e.pointerId === activeLookPointerId) {
+        activeLookPointerId = null;
+        isDragging = false;
+      }
     };
 
     const domEl = renderer.domElement;
@@ -1773,6 +1838,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     domEl.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
 
     // High-sensitivity 360° phone gyro rotation (1.65x pitch & yaw, camera-only rotation on land)
     let lastGyroAlpha: number | null = null;
@@ -2058,9 +2124,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       if (ctrl.turnLeft) yaw += 0.024;
       if (ctrl.turnRight) yaw -= 0.024;
 
+      // Subtle breathing vertical oscillation while hovering (inhale rises, exhale settles)
+      const hoverFactor = Math.abs(phys.verticalVelocityMs) < 0.4 ? 0.14 : 0.05;
+      const breathBobY = Math.sin(phys.breathPhaseRad) * hoverFactor;
+
       if (thirdPersonRef.current && playerDiverHandle) {
         playerDiverHandle.group.visible = true;
-        playerDiverHandle.group.position.set(phys.posX, -phys.depthM, phys.posZ);
+        playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY, phys.posZ);
         playerDiverHandle.group.rotation.y = yaw + Math.PI / 2;
         playerDiverHandle.mixer?.update(ctrl.moveForward || ctrl.moveBackward ? 0.022 : 0.008);
         const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
@@ -2068,10 +2138,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
         const camBackX = Math.sin(yaw) * 3.4;
         const camBackZ = Math.cos(yaw) * 3.4;
-        camera.position.set(phys.posX + camBackX, -phys.depthM + 0.85, phys.posZ + camBackZ);
+        camera.position.set(phys.posX + camBackX, -phys.depthM + 0.85 + breathBobY * 0.75, phys.posZ + camBackZ);
       } else {
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
-        camera.position.set(phys.posX, -phys.depthM, phys.posZ);
+        camera.position.set(phys.posX, -phys.depthM + breathBobY, phys.posZ);
       }
       dpvGroup.visible = !thirdPersonRef.current && ctrl.dpvEnabled && phys.dpvBattery > 0;
       snellDisc.position.set(phys.posX, -0.18, phys.posZ);
@@ -2654,6 +2724,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       domEl.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      audioHaptics.stopUnderwaterAmbience();
       window.removeEventListener('deviceorientation', onDeviceOrientation);
       window.removeEventListener('resize', onResize);
       softParticleTex.dispose();

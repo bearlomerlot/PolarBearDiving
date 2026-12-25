@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * delicate gorgonian sea fans, or swaying sea anemones—eliminating blocky cylinders/capsules.
  */
 export function createCoralSpriteTexture(
-  kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip'
+  kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip' | 'crinoid' | 'seagrass'
 ): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -130,6 +130,61 @@ export function createCoralSpriteTexture(
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.bezierCurveTo(sx - sway * 0.6, sy - 75, ex + sway * 0.5, ey + 65, ex, ey);
+      ctx.stroke();
+    }
+  } else if (kind === 'crinoid') {
+    // Sea Lily / Crinoid Feather Star (海百合) with delicate radiating pinnate arms
+    const cx = size / 2;
+    const cy = size - 22;
+    for (let i = 0; i < 14; i++) {
+      const t = i / 13;
+      const ang = -Math.PI * 0.92 + t * Math.PI * 0.84;
+      const len = 105 + Math.sin(i * 2.1) * 35;
+      const ex = cx + Math.cos(ang) * len;
+      const ey = cy + Math.sin(ang) * len;
+      const cpx = cx + Math.cos(ang - 0.18) * len * 0.55;
+      const cpy = cy + Math.sin(ang - 0.18) * len * 0.55;
+
+      ctx.strokeStyle = i % 2 === 0 ? '#facc15' : '#fb7185';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo(cpx, cpy, ex, ey);
+      ctx.stroke();
+
+      // Fine pinnules along each feather arm
+      for (let p = 0.25; p <= 0.95; p += 0.12) {
+        const px = (1 - p) * (1 - p) * cx + 2 * (1 - p) * p * cpx + p * p * ex;
+        const py = (1 - p) * (1 - p) * cy + 2 * (1 - p) * p * cpy + p * p * ey;
+        ctx.strokeStyle = i % 2 === 0 ? '#fef08a' : '#fda4af';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(px - 7, py - 4);
+        ctx.lineTo(px + 7, py - 4);
+        ctx.stroke();
+      }
+    }
+  } else if (kind === 'seagrass') {
+    // Lush swaying marine Seagrass / Kelp blades (海草)
+    for (let i = 0; i < 16; i++) {
+      const t = i / 15;
+      const sx = size * (0.2 + t * 0.6);
+      const sy = size - 4;
+      const h = 115 + Math.sin(i * 1.9) * 55;
+      const sway = (t - 0.5) * 44 + Math.sin(i * 2.7) * 18;
+      const ex = sx + sway;
+      const ey = sy - h;
+      const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+      grad.addColorStop(0, '#14532d');
+      grad.addColorStop(0.55, '#22c55e');
+      grad.addColorStop(1, '#bef264');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx - sway * 0.35, sy - h * 0.55, ex, ey);
       ctx.stroke();
     }
   } else {

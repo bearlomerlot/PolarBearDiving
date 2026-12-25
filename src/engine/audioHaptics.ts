@@ -11,6 +11,11 @@ class UnderwaterAudioHaptics {
   private musicFilter: BiquadFilterNode | null = null;
   private musicOscs: OscillatorNode[] = [];
   private musicTimer: number | null = null;
+  private uwMaster: GainNode | null = null;
+  private uwFlowFilter: BiquadFilterNode | null = null;
+  private uwFlowSource: AudioBufferSourceNode | null = null;
+  private uwFlowLfo: OscillatorNode | null = null;
+  private uwBubbleTimer: number | null = null;
 
   public isMuted(): boolean {
     return this.muted;
@@ -20,6 +25,115 @@ class UnderwaterAudioHaptics {
     this.muted = muted;
     if (this.musicMaster && this.ctx) {
       this.musicMaster.gain.setTargetAtTime(muted ? 0 : 0.24, this.ctx.currentTime, 0.15);
+    }
+    if (this.uwMaster && this.ctx) {
+      this.uwMaster.gain.setTargetAtTime(muted ? 0 : 0.22, this.ctx.currentTime, 0.15);
+    }
+  }
+
+  /**
+   * Starts continuous procedural underwater ocean current flow + gentle background bubble ambience.
+   */
+  public startUnderwaterAmbience(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || this.uwMaster) return;
+
+    const master = ctx.createGain();
+    master.gain.value = this.muted ? 0 : 0.22;
+    master.connect(ctx.destination);
+    this.uwMaster = master;
+
+    // 3-second seamless brown/pink underwater current noise loop
+    const len = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.03 * white) / 1.03;
+      ch[i] = lastOut * 3.2;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 260;
+    lpf.Q.value = 0.85;
+
+    const flowGain = ctx.createGain();
+    flowGain.gain.value = 0.42;
+
+    src.connect(lpf);
+    lpf.connect(flowGain);
+    flowGain.connect(master);
+    src.start();
+    this.uwFlowSource = src;
+    this.uwFlowFilter = lpf;
+
+    // Slow ocean surge LFO modulating current filter cutoff
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.18;
+    lfoGain.gain.value = 75;
+    lfo.connect(lfoGain);
+    lfoGain.connect(lpf.frequency);
+    lfo.start();
+    this.uwFlowLfo = lfo;
+
+    // Soft ambient background bubbles every 0.75-1.5s
+    this.uwBubbleTimer = window.setInterval(() => {
+      if (!this.ctx || !this.uwMaster || this.muted || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const count = Math.random() < 0.45 ? 2 : 1;
+      for (let b = 0; b < count; b++) {
+        const delay = b * (0.08 + Math.random() * 0.12);
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        const startF = 380 + Math.random() * 480;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startF, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(startF * 1.95, now + delay + 0.09);
+        g.gain.setValueAtTime(0.001, now + delay);
+        g.gain.linearRampToValueAtTime(0.055 + Math.random() * 0.04, now + delay + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.11);
+        osc.connect(g);
+        g.connect(this.uwMaster);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.12);
+      }
+    }, 950);
+  }
+
+  public updateUnderwaterAmbience(currentSpeedMs: number): void {
+    if (!this.uwFlowFilter || !this.ctx) return;
+    const targetFreq = Math.min(520, 180 + Math.abs(currentSpeedMs) * 260);
+    this.uwFlowFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.4);
+  }
+
+  public stopUnderwaterAmbience(): void {
+    if (this.uwBubbleTimer !== null) {
+      clearInterval(this.uwBubbleTimer);
+      this.uwBubbleTimer = null;
+    }
+    try {
+      this.uwFlowSource?.stop();
+    } catch {
+      // ignore
+    }
+    try {
+      this.uwFlowLfo?.stop();
+    } catch {
+      // ignore
+    }
+    this.uwFlowSource = null;
+    this.uwFlowLfo = null;
+    this.uwFlowFilter = null;
+    if (this.uwMaster) {
+      this.uwMaster.disconnect();
+      this.uwMaster = null;
     }
   }
 

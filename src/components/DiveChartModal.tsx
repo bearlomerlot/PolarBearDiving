@@ -38,20 +38,47 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
 
     const W = canvas.width;
     const H = canvas.height;
-    const RANGE_M = 120; // ±120m top-down chart
+    const RANGE_M = 95; // ±95m detailed underwater map
     const toPx = (wx: number, wz: number): [number, number] => [
       ((wx + RANGE_M) / (RANGE_M * 2)) * W,
       ((wz + RANGE_M) / (RANGE_M * 2)) * H,
     ];
 
-    // Background blueprint
-    ctx.fillStyle = '#041424';
-    ctx.fillRect(0, 0, W, H);
+    // 1. Shaded Bathymetric Depth Heatmap (淺礁青綠 -> 中層海藍 -> 斷層深藍)
+    const cellM = 4;
+    const cellPx = (cellM / (RANGE_M * 2)) * W + 0.6;
+    const floorDepth = -site.maxDepthM + 2;
+    for (let wz = -RANGE_M; wz < RANGE_M; wz += cellM) {
+      for (let wx = -RANGE_M; wx < RANGE_M; wx += cellM) {
+        const h = getSeabedHeight(wx, wz, site, entryMethod);
+        const absDepth = Math.max(1, -(floorDepth + h));
+        const ratio = Math.min(1, absDepth / Math.max(12, site.maxDepthM));
+        const [px, pz] = toPx(wx, wz);
 
-    // Grid lines every 30m
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        // Shallow reef ridge vs mid slope vs deep fault drop-off
+        if (ratio < 0.42) {
+          ctx.fillStyle = '#0e7490'; // Shallow reef plateau
+        } else if (ratio < 0.68) {
+          ctx.fillStyle = '#075985'; // Mid coral slope
+        } else if (ratio < 0.86) {
+          ctx.fillStyle = '#0c4a6e'; // Deep wall / basin
+        } else {
+          ctx.fillStyle = '#041b33'; // Abyssal drop-off
+        }
+        ctx.fillRect(px, pz, cellPx, cellPx);
+
+        // Coral reef zone stippling on elevated reefs (non-subpolar)
+        if (site.climate !== 'subpolar' && h > 0.8 && (Math.abs(wx + wz) % 12) < 4) {
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.28)';
+          ctx.fillRect(px + 1, pz + 1, Math.max(2, cellPx * 0.55), Math.max(2, cellPx * 0.55));
+        }
+      }
+    }
+
+    // 2. Grid lines every 30m
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
     ctx.lineWidth = 1;
-    for (let m = -90; m <= 90; m += 30) {
+    for (let m = -60; m <= 60; m += 30) {
       const [gx] = toPx(m, 0);
       const [, gz] = toPx(0, m);
       ctx.beginPath();
@@ -64,57 +91,107 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
       ctx.stroke();
     }
 
-    // Simple line-art topographic depth contour lines
-    const step = 10;
+    // 3. Bathymetric contour lines every 2.5m
+    const step = 5;
     for (let wz = -RANGE_M; wz < RANGE_M; wz += step) {
       for (let wx = -RANGE_M; wx < RANGE_M; wx += step) {
         const h0 = getSeabedHeight(wx, wz, site, entryMethod);
         const hX = getSeabedHeight(wx + step, wz, site, entryMethod);
         const hZ = getSeabedHeight(wx, wz + step, site, entryMethod);
-        const b0 = Math.floor(h0 / 3.0);
-        if (b0 !== Math.floor(hX / 3.0) || b0 !== Math.floor(hZ / 3.0)) {
+        const b0 = Math.floor(h0 / 2.5);
+        if (b0 !== Math.floor(hX / 2.5) || b0 !== Math.floor(hZ / 2.5)) {
           const [px, pz] = toPx(wx, wz);
-          ctx.strokeStyle = h0 > 0 ? 'rgba(125, 211, 252, 0.42)' : 'rgba(14, 165, 233, 0.28)';
-          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = h0 > 1.5 ? 'rgba(103, 232, 249, 0.52)' : 'rgba(56, 189, 248, 0.34)';
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(px, pz);
-          ctx.lineTo(px + 6, pz + 4);
+          ctx.lineTo(px + 4.5, pz + 3.5);
           ctx.stroke();
         }
       }
     }
 
-    // Impassable rocks & caves (wireframe circles)
+    // 4. Impassable reef bommies & mega-rock plateaus
     const obs = getReefObstacles(site, entryMethod);
     obs.forEach((o) => {
       if (Math.abs(o.x) > RANGE_M || Math.abs(o.z) > RANGE_M) return;
       const [ox, oz] = toPx(o.x, o.z);
       const pr = Math.max(2.5, (o.radius / (RANGE_M * 2)) * W);
-      ctx.strokeStyle = o.id === 'mega-rock-plateau' ? '#f59e0b' : 'rgba(148, 163, 184, 0.45)';
+      ctx.fillStyle =
+        o.id === 'mega-rock-plateau' ? 'rgba(245, 158, 11, 0.24)' : 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = o.id === 'mega-rock-plateau' ? '#f59e0b' : 'rgba(203, 213, 225, 0.5)';
       ctx.lineWidth = o.id === 'mega-rock-plateau' ? 2 : 1;
       ctx.beginPath();
       ctx.arc(ox, oz, pr, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     });
 
-    // Landmarks (Teddy Bear, Caves, Wreck, Christ)
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const [tx, tz] = toPx(6.5, -11.5);
-    ctx.fillText('🧸', tx, tz);
-    const [c1x, c1z] = toPx(-22, -26);
-    ctx.fillText('🕳️', c1x, c1z);
-    const [c2x, c2z] = toPx(26, -34);
-    ctx.fillText('🕳️', c2x, c2z);
+    // 5. Landmarks & Entry Point Markers with Labels
+    const drawPin = (wx: number, wz: number, icon: string, label: string, color = '#f8fafc') => {
+      const [px, pz] = toPx(wx, wz);
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icon, px, pz);
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillStyle = color;
+      ctx.fillText(label, px, pz + 12);
+    };
+
+    drawPin(0, entryMethod === 'shore' ? 22 : 0, entryMethod === 'shore' ? '🏖️' : '⛵', entryMethod === 'shore' ? '入水口' : '潛船', '#bae6fd');
+    drawPin(6.5, -11.5, '🧸', '泰迪熊', '#fde68a');
+    drawPin(-22, -26, '🕳️', '洞窟A', '#e2e8f0');
+    drawPin(26, -34, '🕳️', '洞窟B', '#e2e8f0');
     if (site.topography === 'shipwreck') {
-      const [wx, wz] = toPx(0, -16);
-      ctx.fillText('🚢', wx, wz);
+      drawPin(0, -16, '🚢', '沈船主體', '#fdba74');
     }
     if (site.id === 'christ-of-the-abyss') {
-      const [cx, cz] = toPx(0, -14);
-      ctx.fillText('✝️', cx, cz);
+      drawPin(0, -14, '✝️', '深淵耶穌', '#fef08a');
     }
+
+    // 6. Current Direction Indicator (top-right) & Compass N (top-left) & Scale Bar (bottom-left)
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    ctx.fillRect(8, 8, 30, 24);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('N ▲', 23, 20);
+
+    // Current vector arrow
+    const curRad = (site.currentDirectionDeg * Math.PI) / 180;
+    ctx.save();
+    ctx.translate(W - 34, 28);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    ctx.fillRect(-26, -20, 52, 42);
+    ctx.rotate(curRad);
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.lineTo(0, -10);
+    ctx.lineTo(-4, -5);
+    ctx.moveTo(0, -10);
+    ctx.lineTo(4, -5);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${site.baseCurrentSpeedMs.toFixed(1)}m/s`, W - 34, 44);
+
+    // Scale bar (30m)
+    const barPx = (30 / (RANGE_M * 2)) * W;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, H - 14);
+    ctx.lineTo(12 + barPx, H - 14);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('30m', 12, H - 22);
 
     // Remote Multiplayer Friends
     remotePeers.forEach((p) => {
@@ -125,12 +202,20 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
       ctx.fill();
     });
 
-    // Player Position + Heading Arrow
+    // 7. Player Position + Sight FOV Cone + Heading Arrow
     const [dx, dz] = toPx(physics.posX, physics.posZ);
     const rad = (headingDeg * Math.PI) / 180;
     ctx.save();
     ctx.translate(dx, dz);
     ctx.rotate(rad);
+    // Sight FOV cone
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 28, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45);
+    ctx.closePath();
+    ctx.fill();
+    // Diver arrow
     ctx.strokeStyle = '#fde047';
     ctx.fillStyle = '#fde047';
     ctx.lineWidth = 2;
