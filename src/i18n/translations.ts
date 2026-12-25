@@ -172,7 +172,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   'zh-TW': {
     appTitle: '360° 水肺潛水探索與浮力模擬器',
-    appSubtitle: '自訂潛水員資料、裝備配重與入水方式，在真實墾丁 3D 海洋中體驗浮力控制。',
+    appSubtitle: '自訂潛水員資料、裝備配重與入水方式，在真實 3D 海洋中體驗浮力控制。',
     secProfile: '1. 潛水員資料',
     secGear: '2. 防寒衣與氣瓶',
     secBallast: '3. 配重與入水方式',
@@ -353,7 +353,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   },
   'zh-CN': {
     appTitle: '360° 水肺潜水探索与浮力模拟器',
-    appSubtitle: '自定义潜水员资料、装备配重与入水方式，在真实垦丁 3D 海洋中体验浮力控制。',
+    appSubtitle: '自定义潜水员资料、装备配重与入水方式，在真实 3D 海洋中体验浮力控制。',
     secProfile: '1. 潜水员资料',
     secGear: '2. 湿衣/干衣与气瓶',
     secBallast: '3. 配重与入水方式',
@@ -534,7 +534,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   },
   ja: {
     appTitle: '360° スキューバダイビング＆浮力シミュレーター',
-    appSubtitle: 'ダイバー設定・器材・エントリー方法を選び、リアルな墾丁の3D海で中性浮力を体験。',
+    appSubtitle: 'ダイバー設定・器材・エントリー方法を選び、リアルな3Dの海で中性浮力を体験。',
     secProfile: '1. ダイバー設定',
     secGear: '2. スーツ・タンク',
     secBallast: '3. ウェイト・エントリー',
@@ -715,7 +715,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   },
   en: {
     appTitle: '360° Scuba Exploration & Buoyancy Simulator',
-    appSubtitle: 'Configure your diver profile, gear, ballast, and entry style to explore realistic Kenting & global 3D reefs.',
+    appSubtitle: 'Configure your diver profile, gear, ballast, and entry style to explore realistic global 3D reefs.',
     secProfile: '1. Diver Profile',
     secGear: '2. Exposure Suit & Cylinder',
     secBallast: '3. Ballast & Entry Mode',

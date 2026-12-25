@@ -1185,12 +1185,24 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       <span>#{item.diveNumber} · {item.siteName}</span>
                       <span>{item.score} pts</span>
                     </div>
-                    <div style={{ marginTop: 4, color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                      <span>📅 {item.date}</span>
-                      <span>📏 {item.maxDepthM.toFixed(1)}m</span>
-                      <span>⏱️ {Math.round(item.durationSec / 60)}m{Math.round(item.durationSec % 60)}s</span>
-                      <span>💨 SAC {item.avgSacLMin.toFixed(1)} L/min</span>
-                      <span>{t.ui.missionsLabel} {item.missionsCompleted}</span>
+                    <div style={{ marginTop: 5, color: '#cbd5e1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: '4px 10px', fontSize: '0.76rem' }}>
+                      <span>📅 日期：{item.date}</span>
+                      <span>⏰ 時間：{item.timeIn ?? '10:30'} → {item.timeOut ?? '--:--'}</span>
+                      <span>🚤 入水：{item.entryMethod ?? '船潛'}</span>
+                      <span>⏱️ 潛水時間：{Math.round(item.durationSec / 60)}分{Math.round(item.durationSec % 60)}秒</span>
+                      <span>📏 最大深度：{item.maxDepthM.toFixed(1)}m</span>
+                      <span>📊 平均深度：{(item.avgDepthM ?? item.maxDepthM * 0.58).toFixed(1)}m</span>
+                      <span>🫧 殘壓：{Math.round(item.startBar ?? 200)} → {Math.round(item.remainingBar)} bar</span>
+                      <span>💨 SAC：{item.avgSacLMin.toFixed(1)} L/min</span>
+                      <span>🦺 防寒衣：{item.suitName ?? '休閒熱帶裝'}</span>
+                      <span>⚖️ 配重：{(item.ballastKg ?? 5.5).toFixed(1)} kg</span>
+                      <span>🌡️ 水溫：{(item.waterTempC ?? 26).toFixed(1)}°C</span>
+                      <span>👁️ 能見度：{item.visibilityM ?? 22} m</span>
+                      <span>🌊 海流：{(item.currentSpeedMs ?? 0.3).toFixed(2)} m/s</span>
+                      <span>🤿 潛伴：{item.buddyName ?? 'Buddy'}</span>
+                    </div>
+                    <div style={{ marginTop: 5, paddingTop: 4, borderTop: '1px dashed rgba(148, 163, 184, 0.25)', color: '#94a3b8', fontSize: '0.74rem' }}>
+                      📝 {item.notes ?? `${t.ui.missionsLabel} ${item.missionsCompleted} · 📷 ${item.photoCount} 張`}
                     </div>
                   </div>
                 ))}

@@ -172,7 +172,7 @@ export const App: React.FC = () => {
   );
   const [plan, setPlan] = useState<DivePlanConfig>({
     entryMethod: 'boat',
-    diveDate: '2026-07-15',
+    diveDate: new Date().toLocaleDateString('en-CA'),
     diveTime: '10:30',
     weather: 'sunny',
     buddyCount: 2,
@@ -719,14 +719,38 @@ export const App: React.FC = () => {
     const durationMin = Math.max(0.25, physicsRef.current.elapsedSeconds / 60);
     const avgAta = Math.max(1.2, 1 + (safetyStopRef.current.maxDepthReachedM * 0.5) / 10);
     const avgSacLMin = (consumedBar * cylLiters) / (durationMin * avgAta);
+    const startPressureBar = Math.round(physicsRef.current.tankPressureBar + consumedBar);
+    const [hh, mm] = plan.diveTime.split(':').map((n) => Number(n) || 0);
+    const totalOutMin = hh * 60 + mm + Math.max(1, Math.round(durationMin));
+    const timeOutStr = `${String(Math.floor(totalOutMin / 60) % 24).padStart(2, '0')}:${String(totalOutMin % 60).padStart(2, '0')}`;
+    const avgDepthM = Math.max(3, Math.round(safetyStopRef.current.maxDepthReachedM * 0.58 * 10) / 10);
+    const suitLabel =
+      gear.suitId === 'drysuit'
+        ? '寒帶乾衣裝'
+        : gear.suitId === 'wetsuit-5mm'
+          ? '強流深潛裝'
+          : '休閒熱帶裝';
+
     setLogbook(
       appendDiveLogEntry({
         date: plan.diveDate,
+        timeIn: plan.diveTime,
+        timeOut: timeOutStr,
         siteName: site.name,
+        entryMethod: plan.entryMethod === 'shore' ? '岸潛' : '船潛',
         maxDepthM: safetyStopRef.current.maxDepthReachedM,
+        avgDepthM,
         durationSec: physicsRef.current.elapsedSeconds,
         avgSacLMin,
+        startBar: startPressureBar,
         remainingBar: physicsRef.current.tankPressureBar,
+        ballastKg: gear.ballastWeightKg,
+        suitName: suitLabel,
+        waterTempC: Math.round(physicsRef.current.waterTempC * 10) / 10,
+        visibilityM: site.visibilityM,
+        currentSpeedMs: site.baseCurrentSpeedMs,
+        buddyName: plan.buddyCount > 0 ? `Buddy x${plan.buddyCount}` : 'Solo',
+        notes: `發現生物 ${speciesList.filter((s) => s.discovered).length} 種 · 拍攝 ${capturedPhotos.length} 張`,
         score: scoreRef.current,
         missionsCompleted: missions.filter((m) => m.completed).length,
         photoCount: capturedPhotos.length,

@@ -27,9 +27,9 @@ export interface LoadoutPreset {
 }
 
 export const LOADOUT_PRESETS: LoadoutPreset[] = [
-  { id: 'tropical', label: '🏝️ 墾丁休閒熱帶裝', suitId: 'wetsuit-3mm', cylinderId: 'al80', ballastKg: 5.5 },
-  { id: 'drift', label: '🦈 神子元強流深潛裝', suitId: 'wetsuit-5mm', cylinderId: 'steel-hp100', ballastKg: 7.0 },
-  { id: 'cold', label: '🧊 寒帶乾衣重裝', suitId: 'drysuit', cylinderId: 'steel-hp100', ballastKg: 10.5 },
+  { id: 'tropical', label: '🏝️ 休閒熱帶裝', suitId: 'wetsuit-3mm', cylinderId: 'al80', ballastKg: 5.5 },
+  { id: 'drift', label: '🦈 強流深潛裝', suitId: 'wetsuit-5mm', cylinderId: 'steel-hp100', ballastKg: 7.0 },
+  { id: 'cold', label: '🧊 寒帶乾衣裝', suitId: 'drysuit', cylinderId: 'steel-hp100', ballastKg: 10.5 },
 ];
 
 export const LENS_CATALOG: {

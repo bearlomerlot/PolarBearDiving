@@ -753,13 +753,13 @@ function buildOceanEnvironmentGroup(
   }
 
   if (topoMode === 'shipwreck') {
-    // Full-scale sunken vessel (52m for Orchid Island Eight-Generation Bay Wreck)
-    const wreckScale = site.id === 'orchid-island-wreck' ? 52.0 : 40.0;
+    // Full-scale sunken vessel (78m overall bounding scale so Orchid Island's 45m+ cargo wreck is towering & unmistakable)
+    const wreckScale = site.id === 'orchid-island-wreck' ? 78.0 : 48.0;
     tryInstantiateMarineGlb('shipwreck', wreckScale, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
-      const wy = floorDepth + getSeabedHeight(0, -28, site, entryMethod) - 0.55;
-      loaded.model.position.set(0, wy, -28);
-      loaded.model.rotation.set(0.08, 0.48, -0.12);
+      const wy = floorDepth + getSeabedHeight(0, -32, site, entryMethod) - 0.25;
+      loaded.model.position.set(0, wy, -32);
+      loaded.model.rotation.set(0.06, 0.52, -0.1);
       if (uwUniforms) {
         loaded.model.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
