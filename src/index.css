@@ -865,8 +865,9 @@ input[type='range'] {
 .modal-card {
   width: 100%;
   max-width: 460px;
-  max-height: 82vh;
+  max-height: 85dvh;
   overflow-y: auto;
+  position: relative;
   background: #071d30;
   border: 1px solid var(--border-glass);
   border-radius: 18px;
@@ -877,9 +878,17 @@ input[type='range'] {
 }
 
 .modal-header {
+  position: sticky;
+  top: -16px;
+  z-index: 10;
+  background: rgba(7, 29, 48, 0.96);
+  padding: 12px 4px 10px;
+  margin: -16px -4px 4px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .modal-header h3 {
@@ -1183,6 +1192,9 @@ input[type='range'] {
   border: 2px solid rgba(56, 189, 248, 0.55);
   border-radius: 16px;
   padding: 12px 14px;
+  max-height: 86dvh;
+  overflow-y: auto;
+  position: relative;
   backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   display: flex;
@@ -1195,10 +1207,18 @@ input[type='range'] {
 }
 
 .dc-header {
+  position: sticky;
+  top: -12px;
+  z-index: 10;
+  background: rgba(2, 16, 28, 0.96);
+  padding: 10px 4px 8px;
+  margin: -12px -4px 8px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.75rem;
+  gap: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #bae6fd;
 }
@@ -1375,7 +1395,8 @@ input[type='range'] {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 12px;
+  overflow-y: auto;
   background: rgba(2, 10, 20, 0.72);
   backdrop-filter: blur(6px);
 }

@@ -1185,3 +1185,319 @@ export function generateRandomFunnyName(lang: LanguageCode): string {
   const s = ui.nameSuffixes[Math.floor(Math.random() * ui.nameSuffixes.length)];
   return `${p}${lang === 'en' || lang === 'fr' ? ' ' : ''}${s}`;
 }
+
+export interface ExtraUiText {
+  gearSettingsBtn: string;
+  diveCoinsUnit: string;
+  nitrogenTitle: string;
+  recSurfaceRest: string;
+  restedLabel: string;
+  residualBody: string;
+  settingsTitle: string;
+  joystickOn: string;
+  joystickOff: string;
+  colorblindOn: string;
+  colorblindOff: string;
+  batteryOn: string;
+  batteryOff: string;
+  lensShopTitle: string;
+  equipped: string;
+  equip: string;
+  unlock: string;
+  gearColorsTitle: string;
+  finLabel: string;
+  briefingTitle: string;
+  briefingPlan: string;
+  briefingTemp: string;
+  briefingTopo: string;
+  briefingEco: string;
+  briefingEcoCold: string;
+  briefingEcoTropical: string;
+  multiplayerTitle: string;
+  soloDefault: string;
+  fbShow: string;
+  fbHide: string;
+  roomConnected: string;
+  copyRoom: string;
+  leaveRoom: string;
+  roomPlaceholder: string;
+  genRoom: string;
+  joinRoom: string;
+  connecting: string;
+  turnOnLight: string;
+  fastAscent: string;
+  equalizeBtn: string;
+  chartDiver: string;
+  chartMegaRock: string;
+  chartCave: string;
+  chartTeddy: string;
+  chartEntryShore: string;
+  chartEntryBoat: string;
+  chartWreck: string;
+  chartChrist: string;
+}
+
+const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
+  'zh-TW': {
+    gearSettingsBtn: '⚙️ 畫質 / 鏡頭商店 / 設定',
+    diveCoinsUnit: '潛水幣',
+    nitrogenTitle: '🫧 重複潛水餘氮追蹤',
+    recSurfaceRest: '建議水面休息：',
+    restedLabel: '已休息：',
+    residualBody: '身體氮氣累積：',
+    settingsTitle: '⚙️ 進階設定與水下裝備商店',
+    joystickOn: '虛擬搖桿: 開啟',
+    joystickOff: '虛擬搖桿: 關閉 (十字鍵)',
+    colorblindOn: '色弱高對比: 開啟',
+    colorblindOff: '色弱高對比: 關閉',
+    batteryOn: '省電 30FPS: 開啟',
+    batteryOff: '省電模式: 關閉',
+    lensShopTitle: '📷 水下相機鏡頭商店',
+    equipped: '使用中',
+    equip: '裝備',
+    unlock: '解鎖',
+    gearColorsTitle: '🎨 蛙鞋與防寒衣配色',
+    finLabel: '蛙鞋',
+    briefingTitle: '📋 潛點潛水簡報',
+    briefingPlan: '潛水計畫',
+    briefingTemp: '水溫與溫躍層',
+    briefingTopo: '地形與出入水',
+    briefingEco: '預期水下生態',
+    briefingEcoCold: '寒帶玄武岩／海藻冷水生態（無熱帶珊瑚與熱帶魚）',
+    briefingEcoTropical: '軸孔珊瑚、軟珊瑚／海扇、玫瑰珊瑚與礁魚群',
+    multiplayerTitle: '👥 多人同房連線',
+    soloDefault: '預設單人模式',
+    fbShow: '⚙️ Firebase 設定',
+    fbHide: '收合 Firebase 設定',
+    roomConnected: '✅ 已連線 · 房號',
+    copyRoom: '📋 複製房號',
+    leaveRoom: '離開房間（回單人）',
+    roomPlaceholder: '輸入房號 (例: BEAR-1234)',
+    genRoom: '🎲 產生房號',
+    joinRoom: '加入房間',
+    connecting: '連線中…',
+    turnOnLight: '請開手電筒！',
+    fastAscent: '⚠️ 上升過快！',
+    equalizeBtn: '👂 平衡耳壓 +20',
+    chartDiver: '潛水員',
+    chartMegaRock: '大岩石區',
+    chartCave: '洞窟',
+    chartTeddy: '泰迪熊',
+    chartEntryShore: '入水口',
+    chartEntryBoat: '潛船',
+    chartWreck: '沈船主體',
+    chartChrist: '深淵耶穌',
+  },
+  'zh-CN': {
+    gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
+    diveCoinsUnit: '潜水币',
+    nitrogenTitle: '🫧 重复潜水余氮追踪',
+    recSurfaceRest: '建议水面休息：',
+    restedLabel: '已休息：',
+    residualBody: '身体氮气累积：',
+    settingsTitle: '⚙️ 高级设置与水下装备商店',
+    joystickOn: '虚拟摇杆: 开启',
+    joystickOff: '虚拟摇杆: 关闭 (十字键)',
+    colorblindOn: '色弱高对比: 开启',
+    colorblindOff: '色弱高对比: 关闭',
+    batteryOn: '省电 30FPS: 开启',
+    batteryOff: '省电模式: 关闭',
+    lensShopTitle: '📷 水下相机镜头商店',
+    equipped: '使用中',
+    equip: '装备',
+    unlock: '解锁',
+    gearColorsTitle: '🎨 脚蹼与防寒服配色',
+    finLabel: '脚蹼',
+    briefingTitle: '📋 潜点潜水简报',
+    briefingPlan: '潜水计划',
+    briefingTemp: '水温与温跃层',
+    briefingTopo: '地形与出入水',
+    briefingEco: '预期水下生态',
+    briefingEcoCold: '寒带玄武岩／海藻冷水生态（无热带珊瑚与热带鱼）',
+    briefingEcoTropical: '轴孔珊瑚、软珊瑚／海扇、玫瑰珊瑚与礁鱼群',
+    multiplayerTitle: '👥 多人同房联机',
+    soloDefault: '默认单人模式',
+    fbShow: '⚙️ Firebase 设置',
+    fbHide: '收起 Firebase 设置',
+    roomConnected: '✅ 已连接 · 房号',
+    copyRoom: '📋 复制房号',
+    leaveRoom: '离开房间（回单人）',
+    roomPlaceholder: '输入房号 (例: BEAR-1234)',
+    genRoom: '🎲 生成房号',
+    joinRoom: '加入房间',
+    connecting: '连接中…',
+    turnOnLight: '请开手电筒！',
+    fastAscent: '⚠️ 上升过快！',
+    equalizeBtn: '👂 平衡耳压 +20',
+    chartDiver: '潜水员',
+    chartMegaRock: '大岩石区',
+    chartCave: '洞窟',
+    chartTeddy: '泰迪熊',
+    chartEntryShore: '入水口',
+    chartEntryBoat: '潜船',
+    chartWreck: '沉船主体',
+    chartChrist: '深渊耶稣',
+  },
+  ja: {
+    gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
+    diveCoinsUnit: 'コイン',
+    nitrogenTitle: '🫧 反復潜水 残留窒素',
+    recSurfaceRest: '推奨水面休息：',
+    restedLabel: '休息時間：',
+    residualBody: '体内窒素：',
+    settingsTitle: '⚙️ 詳細設定 & カメラショップ',
+    joystickOn: 'ジョイスティック: ON',
+    joystickOff: 'ジョイスティック: OFF (十字キー)',
+    colorblindOn: '色覚ハイコントラスト: ON',
+    colorblindOff: '色覚ハイコントラスト: OFF',
+    batteryOn: '省電力 30FPS: ON',
+    batteryOff: '省電力モード: OFF',
+    lensShopTitle: '📷 水中レンズショップ',
+    equipped: '装備中',
+    equip: '装備',
+    unlock: 'アンロック',
+    gearColorsTitle: '🎨 フィン＆スーツカラー',
+    finLabel: 'フィン',
+    briefingTitle: '📋 ポイントブリーフィング',
+    briefingPlan: '潜水計画',
+    briefingTemp: '水温・サーモクライン',
+    briefingTopo: '地形・エントリー',
+    briefingEco: '主な海洋生物',
+    briefingEcoCold: '寒冷地玄武岩・ケルプ生態系（熱帯サンゴなし）',
+    briefingEcoTropical: 'ミドリイシ・ウミウチワ・バラサンゴ・熱帯魚群',
+    multiplayerTitle: '👥 マルチプレイルーム',
+    soloDefault: 'ソロモード',
+    fbShow: '⚙️ Firebase設定',
+    fbHide: 'Firebase設定を閉じる',
+    roomConnected: '✅ 接続中 · ルーム',
+    copyRoom: '📋 コピー',
+    leaveRoom: '退出（ソロへ）',
+    roomPlaceholder: 'ルームID (例: BEAR-1234)',
+    genRoom: '🎲 生成',
+    joinRoom: '参加',
+    connecting: '接続中…',
+    turnOnLight: 'ライトを点灯！',
+    fastAscent: '⚠️ 浮上速度超過！',
+    equalizeBtn: '👂 耳抜き +20',
+    chartDiver: 'ダイバー',
+    chartMegaRock: '巨岩エリア',
+    chartCave: '洞窟',
+    chartTeddy: 'テディベア',
+    chartEntryShore: 'エントリー口',
+    chartEntryBoat: 'ダイブボート',
+    chartWreck: '沈船',
+    chartChrist: '深淵のキリスト',
+  },
+  en: {
+    gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
+    diveCoinsUnit: 'Dive Coins',
+    nitrogenTitle: '🫧 Repetitive Dive Nitrogen',
+    recSurfaceRest: 'Rec. Surface Interval: ',
+    restedLabel: 'Rested: ',
+    residualBody: 'Residual Nitrogen: ',
+    settingsTitle: '⚙️ Advanced Settings & Gear Shop',
+    joystickOn: 'Virtual Joystick: ON',
+    joystickOff: 'Virtual Joystick: OFF (D-Pad)',
+    colorblindOn: 'High Contrast: ON',
+    colorblindOff: 'High Contrast: OFF',
+    batteryOn: 'Battery Saver 30FPS: ON',
+    batteryOff: 'Battery Saver: OFF',
+    lensShopTitle: '📷 Underwater Lens Shop',
+    equipped: 'Equipped',
+    equip: 'Equip',
+    unlock: 'Unlock',
+    gearColorsTitle: '🎨 Fin & Wetsuit Color',
+    finLabel: 'Fins',
+    briefingTitle: '📋 Dive Site Briefing',
+    briefingPlan: 'Dive Plan',
+    briefingTemp: 'Temp & Thermocline',
+    briefingTopo: 'Topography & Entry',
+    briefingEco: 'Expected Marine Life',
+    briefingEcoCold: 'Cold-water basalt & kelp ecosystem (no tropical corals)',
+    briefingEcoTropical: 'Staghorn, sea fans, rose corals & reef fish schools',
+    multiplayerTitle: '👥 Multiplayer Room',
+    soloDefault: 'Solo Mode',
+    fbShow: '⚙️ Firebase Config',
+    fbHide: 'Hide Firebase Config',
+    roomConnected: '✅ Connected · Room',
+    copyRoom: '📋 Copy Code',
+    leaveRoom: 'Leave Room (Solo)',
+    roomPlaceholder: 'Room code (e.g. BEAR-1234)',
+    genRoom: '🎲 Generate',
+    joinRoom: 'Join Room',
+    connecting: 'Connecting…',
+    turnOnLight: 'Turn on Flashlight!',
+    fastAscent: '⚠️ Fast Ascent!',
+    equalizeBtn: '👂 Equalize +20',
+    chartDiver: 'Diver',
+    chartMegaRock: 'Mega Rock',
+    chartCave: 'Cave',
+    chartTeddy: 'Teddy Bear',
+    chartEntryShore: 'Shore Entry',
+    chartEntryBoat: 'Dive Boat',
+    chartWreck: 'Shipwreck',
+    chartChrist: 'Christ Statue',
+  },
+  fr: {
+    gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
+    diveCoinsUnit: 'Pièces',
+    nitrogenTitle: '🫧 Suivi Azote Résiduel',
+    recSurfaceRest: 'Intervalle conseillé : ',
+    restedLabel: 'Repos : ',
+    residualBody: 'Azote résiduel : ',
+    settingsTitle: '⚙️ Réglages Avancés & Boutique',
+    joystickOn: 'Joystick Virtuel : ON',
+    joystickOff: 'Joystick Virtuel : OFF (Croix)',
+    colorblindOn: 'Contraste Élevé : ON',
+    colorblindOff: 'Contraste Élevé : OFF',
+    batteryOn: 'Éco 30FPS : ON',
+    batteryOff: 'Mode Éco : OFF',
+    lensShopTitle: '📷 Boutique Objectifs Photo',
+    equipped: 'Équipé',
+    equip: 'Équiper',
+    unlock: 'Débloquer',
+    gearColorsTitle: '🎨 Couleur des Palmes',
+    finLabel: 'Palmes',
+    briefingTitle: '📋 Briefing du Site',
+    briefingPlan: 'Plan de plongée',
+    briefingTemp: 'Temp. & Thermocline',
+    briefingTopo: 'Topographie & Mise à l’eau',
+    briefingEco: 'Faune & Flore attendues',
+    briefingEcoCold: 'Écosystème basaltique & kelp froid (sans coraux tropicaux)',
+    briefingEcoTropical: 'Coraux corne de cerf, gorgones, roses & bancs de poissons',
+    multiplayerTitle: '👥 Salon Multijoueur',
+    soloDefault: 'Mode Solo',
+    fbShow: '⚙️ Config Firebase',
+    fbHide: 'Masquer Firebase',
+    roomConnected: '✅ Connecté · Salon',
+    copyRoom: '📋 Copier',
+    leaveRoom: 'Quitter (Solo)',
+    roomPlaceholder: 'Code salon (ex: BEAR-1234)',
+    genRoom: '🎲 Générer',
+    joinRoom: 'Rejoindre',
+    connecting: 'Connexion…',
+    turnOnLight: 'Allumez la lampe !',
+    fastAscent: '⚠️ Remontée rapide !',
+    equalizeBtn: '👂 Équilibrer +20',
+    chartDiver: 'Plongeur',
+    chartMegaRock: 'Méga Roche',
+    chartCave: 'Grotte',
+    chartTeddy: 'Ours',
+    chartEntryShore: 'Mise à l’eau',
+    chartEntryBoat: 'Bateau',
+    chartWreck: 'Épave',
+    chartChrist: 'Statue Christ',
+  },
+};
+
+export function getExtraUi(lang: LanguageCode): ExtraUiText {
+  return EXTRA_UI[lang] ?? EXTRA_UI.en;
+}
+
+export function getExtraUiForT(t: Translations): ExtraUiText {
+  if (t === TRANSLATIONS['zh-TW']) return EXTRA_UI['zh-TW'];
+  if (t === TRANSLATIONS['zh-CN']) return EXTRA_UI['zh-CN'];
+  if (t === TRANSLATIONS.ja) return EXTRA_UI.ja;
+  if (t === TRANSLATIONS.fr) return EXTRA_UI.fr;
+  return EXTRA_UI.en;
+}

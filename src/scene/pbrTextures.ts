@@ -266,3 +266,93 @@ function pseudoNoise(x: number, y: number, seed: number): number {
   const n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
   return n - Math.floor(n);
 }
+
+/**
+ * Generates a fluffy plush fur PBR texture set (color strands, fuzzy normal tufts, matte roughness)
+ * so the underwater teddy bear looks genuinely soft and furry instead of smooth/blocky.
+ */
+export function createPlushFurPbrSet(): PbrTextureSet {
+  const size = 256;
+  const cCanvas = document.createElement('canvas');
+  const bCanvas = document.createElement('canvas');
+  const nCanvas = document.createElement('canvas');
+  const rCanvas = document.createElement('canvas');
+  cCanvas.width = bCanvas.width = nCanvas.width = rCanvas.width = size;
+  cCanvas.height = bCanvas.height = nCanvas.height = rCanvas.height = size;
+
+  const cCtx = cCanvas.getContext('2d')!;
+  const bCtx = bCanvas.getContext('2d')!;
+  const nCtx = nCanvas.getContext('2d')!;
+  const rCtx = rCanvas.getContext('2d')!;
+
+  cCtx.fillStyle = '#8b5a2b';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#707070';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#e8e8e8';
+  rCtx.fillRect(0, 0, size, size);
+
+  const furColors = ['#6b3e1b', '#8b5a2b', '#a6703d', '#c18c58', '#522f13'];
+  for (let i = 0; i < 3600; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 0.85;
+    const len = 5 + Math.random() * 8;
+    const ex = x + Math.cos(ang) * len;
+    const ey = y + Math.sin(ang) * len;
+
+    cCtx.strokeStyle = furColors[i % furColors.length];
+    cCtx.lineWidth = 1.4 + Math.random() * 1.4;
+    cCtx.lineCap = 'round';
+    cCtx.beginPath();
+    cCtx.moveTo(x, y);
+    cCtx.lineTo(ex, ey);
+    cCtx.stroke();
+
+    const hVal = 110 + Math.floor(Math.random() * 135);
+    bCtx.strokeStyle = `rgb(${hVal},${hVal},${hVal})`;
+    bCtx.lineWidth = 1.6;
+    bCtx.beginPath();
+    bCtx.moveTo(x, y);
+    bCtx.lineTo(ex, ey);
+    bCtx.stroke();
+  }
+
+  const bData = bCtx.getImageData(0, 0, size, size).data;
+  const nImg = nCtx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dX = ((bData[(y * size + xp) * 4] - bData[(y * size + xm) * 4]) / 255) * 3.4;
+      const dY = ((bData[(yp * size + x) * 4] - bData[(ym * size + x) * 4]) / 255) * 3.4;
+      const inv = 1 / Math.hypot(-dX, -dY, 1);
+      const idx = (y * size + x) * 4;
+      nImg.data[idx] = Math.round((-dX * inv * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((-dY * inv * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+    }
+  }
+  nCtx.putImageData(nImg, 0, 0);
+
+  const map = configureRepeat(new THREE.CanvasTexture(cCanvas), true);
+  const bumpMap = configureRepeat(new THREE.CanvasTexture(bCanvas), false);
+  const normalMap = configureRepeat(new THREE.CanvasTexture(nCanvas), false);
+  const roughnessMap = configureRepeat(new THREE.CanvasTexture(rCanvas), false);
+
+  return {
+    map,
+    bumpMap,
+    normalMap,
+    roughnessMap,
+    dispose: () => {
+      map.dispose();
+      bumpMap.dispose();
+      normalMap.dispose();
+      roughnessMap.dispose();
+    },
+  };
+}

@@ -19,7 +19,7 @@ import { DiveMission } from '../engine/diveMissions';
 import { MultiplayerSnapshot } from '../engine/multiplayerRoom';
 import { formatDirectionLabel } from '../engine/environmentEngine';
 import { computePressureGroup } from '../engine/buoyancyPhysics';
-import { Translations } from '../i18n/translations';
+import { Translations, getExtraUiForT } from '../i18n/translations';
 
 interface DiveHUDProps {
   t: Translations;
@@ -326,12 +326,12 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
         {physics.lowVisibilityActive && (
           <div className="low-vis-strip">
             <Flashlight size={12} />
-            <span>請開手電筒！</span>
+            <span>{getExtraUiForT(t).turnOnLight}</span>
           </div>
         )}
         {physics.ascentRateAlert && (
           <div className="low-vis-strip" style={{ background: 'rgba(220, 38, 38, 0.85)', borderColor: '#fca5a5' }}>
-            <span>⚠️ 上升過快！</span>
+            <span>{getExtraUiForT(t).fastAscent}</span>
           </div>
         )}
         {physics.po2Warning && (
@@ -355,7 +355,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               pointerEvents: 'auto',
             }}
           >
-            👂 平衡耳壓 +20
+            {getExtraUiForT(t).equalizeBtn}
           </button>
         )}
         {!proViewMode && buddyDistanceM < 8.5 && (

@@ -19,7 +19,7 @@ import {
   tryExtractMarineGlbGeometry,
   tryInstantiateMarineGlb,
 } from './marineAssetRegistry';
-import { createCausticTexture, createProceduralPbrSet } from './pbrTextures';
+import { createCausticTexture, createPlushFurPbrSet, createProceduralPbrSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
   createBackscatterParticleShaderMaterial,
@@ -698,12 +698,48 @@ function buildOceanEnvironmentGroup(
     env.add(loaded.model);
   });
 
-  // 2G. Easter Egg: Giant Teddy Bear (2x diver height = 3.6m) on EVERY dive site seabed!
+  // 2G. Easter Egg: Fluffy Furry Giant Teddy Bear (2x diver height = 3.6m) on EVERY dive site seabed!
   tryInstantiateMarineGlb('teddyBear', 3.6, { groundAtZero: true }).then((loaded) => {
     if (!loaded) return;
+    const furPbr = createPlushFurPbrSet();
     const tx = 6.5;
     const tz = -11.5;
     const ty = floorDepth + getSeabedHeight(tx, tz, site, entryMethod) - 0.1;
+
+    loaded.model.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const m = child as THREE.Mesh;
+        const nameLower = (m.name || '').toLowerCase();
+        const isDarkAccent = nameLower.includes('eye') || nameLower.includes('nose') || nameLower.includes('brow');
+        if (!isDarkAccent) {
+          const plushMat = new THREE.MeshStandardMaterial({
+            map: furPbr.map,
+            normalMap: furPbr.normalMap,
+            normalScale: new THREE.Vector2(1.4, 1.4),
+            roughnessMap: furPbr.roughnessMap,
+            roughness: 0.94,
+            metalness: 0.0,
+          });
+          if (uwUniforms) applyBeerLambertUnderwaterShader(plushMat, uwUniforms, 0.22, 0.0, 0.18);
+          m.material = plushMat;
+
+          // Outer fuzzy fur-halo shell for soft plush silhouette
+          const haloMat = new THREE.MeshStandardMaterial({
+            map: furPbr.map,
+            color: '#c18c58',
+            roughness: 0.98,
+            transparent: true,
+            opacity: 0.26,
+            depthWrite: false,
+            side: THREE.FrontSide,
+          });
+          const furHalo = new THREE.Mesh(m.geometry, haloMat);
+          furHalo.scale.setScalar(1.045);
+          m.add(furHalo);
+        }
+      }
+    });
+
     loaded.model.position.set(tx, ty, tz);
     loaded.model.rotation.y = -0.45;
     env.add(loaded.model);

@@ -261,7 +261,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-font-mode', uiFontMode);
-  }, [uiFontMode]);
+    document.documentElement.lang = lang;
+  }, [uiFontMode, lang]);
 
   const handleToggleMute = () => {
     const next = !isMuted;

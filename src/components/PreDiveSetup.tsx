@@ -65,7 +65,7 @@ import {
   LOADOUT_PRESETS,
   PlayerProgression,
 } from '../engine/progressionStore';
-import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName } from '../i18n/translations';
+import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName, getExtraUi } from '../i18n/translations';
 
 interface PreDiveSetupProps {
   lang: LanguageCode;
@@ -152,6 +152,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   useJoystick = false,
   onToggleJoystick,
 }) => {
+  const ex = getExtraUi(lang);
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
@@ -267,11 +268,11 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             onClick={() => setSettingsOpen(true)}
             style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
           >
-            ⚙️ 畫質 / 鏡頭商店 / 設定
+            {ex.gearSettingsBtn}
           </button>
           {progression && (
             <span className="chip-btn active" style={{ padding: '8px 12px', fontSize: '0.85rem', cursor: 'default' }}>
-              🪙 {progression.diveCoins} 潛水幣
+              🪙 {progression.diveCoins} {ex.diveCoinsUnit}
             </span>
           )}
           <button
@@ -304,18 +305,18 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         >
           <div>
             <strong style={{ color: '#7dd3fc' }}>
-              🫧 重複潛水餘氮追蹤（已完成 {sessionNitrogen.diveCount} 支潛水）
+              {ex.nitrogenTitle} ({sessionNitrogen.diveCount})
             </strong>
             <span style={{ color: '#cbd5e1', marginLeft: 8 }}>
-              建議水面休息：<strong style={{ color: '#fde047' }}>{sessionNitrogen.recommendedSitMin} 分鐘</strong>
+              {ex.recSurfaceRest}<strong style={{ color: '#fde047' }}>{sessionNitrogen.recommendedSitMin} min</strong>
             </span>
           </div>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', color: '#e2e8f0' }}>
             <span>
-              已休息：<strong>{surfaceTimerStr}</strong>
+              {ex.restedLabel}<strong>{surfaceTimerStr}</strong>
             </span>
             <span>
-              身體氮氣累積：<strong style={{ color: '#38bdf8' }}>{currentResidualMin.toFixed(1)} 分鐘</strong>（組別 {currentPg}，下一支繼續累積）
+              {ex.residualBody}<strong style={{ color: '#38bdf8' }}>{currentResidualMin.toFixed(1)} min</strong> ({currentPg})
             </span>
           </div>
         </div>
@@ -349,24 +350,24 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520, maxHeight: '84vh', overflowY: 'auto' }}>
             <div className="modal-header">
-              <h3 style={{ margin: 0 }}>⚙️ 進階設定與水下裝備商店</h3>
+              <h3 style={{ margin: 0 }}>{ex.settingsTitle}</h3>
               <button type="button" className="icon-close" onClick={() => setSettingsOpen(false)}>✕</button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {onToggleJoystick && (
                   <button type="button" className={`chip-btn ${useJoystick ? 'active' : ''}`} onClick={onToggleJoystick}>
-                    🕹️ {useJoystick ? '虛擬搖桿: 開啟' : '虛擬搖桿: 關閉 (十字鍵)'}
+                    🕹️ {useJoystick ? ex.joystickOn : ex.joystickOff}
                   </button>
                 )}
                 {onToggleColorblindMode && (
                   <button type="button" className={`chip-btn ${colorblindMode ? 'active' : ''}`} onClick={onToggleColorblindMode}>
-                    👁️ {colorblindMode ? '色弱高對比: 開啟' : '色弱高對比: 關閉'}
+                    👁️ {colorblindMode ? ex.colorblindOn : ex.colorblindOff}
                   </button>
                 )}
                 {onToggleBatterySaver && (
                   <button type="button" className={`chip-btn ${batterySaver ? 'active' : ''}`} onClick={onToggleBatterySaver}>
-                    🔋 {batterySaver ? '省電 30FPS: 開啟' : '省電模式: 關閉'}
+                    🔋 {batterySaver ? ex.batteryOn : ex.batteryOff}
                   </button>
                 )}
               </div>
@@ -374,7 +375,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               {progression && onUpdateProgression && (
                 <>
                   <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 4 }}>
-                    📷 水下相機鏡頭商店（餘額：🪙 {progression.diveCoins}）
+                    {ex.lensShopTitle} (🪙 {progression.diveCoins})
                   </div>
                   {LENS_CATALOG.map((lens) => {
                     const owned = progression.unlockedLenses.includes(lens.id);
@@ -401,14 +402,14 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                             }
                           }}
                         >
-                          {equipped ? '使用中' : owned ? '裝備' : `🪙 ${lens.cost} 解鎖`}
+                          {equipped ? ex.equipped : owned ? ex.equip : `🪙 ${lens.cost} ${ex.unlock}`}
                         </button>
                       </div>
                     );
                   })}
 
                   <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 4 }}>
-                    🎨 蛙鞋與防寒衣配色
+                    {ex.gearColorsTitle}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {['#facc15', '#38bdf8', '#fb7185', '#34d399', '#f97316'].map((hex) => (
@@ -419,7 +420,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                         style={{ backgroundColor: hex, color: '#0f172a', fontWeight: 800, minWidth: 42 }}
                         onClick={() => onUpdateProgression({ ...progression, finColorHex: hex })}
                       >
-                        蛙鞋
+                        {ex.finLabel}
                       </button>
                     ))}
                   </div>
@@ -889,21 +890,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               gap: 4,
             }}
           >
-            <strong style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>📋 潛點潛水簡報 (Dive Briefing)</strong>
+            <strong style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>{ex.briefingTitle}</strong>
             <div>
-              • <strong>潛水計畫：</strong>目標深度 8m → {Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification])}m · 建議時間 25–40 分鐘 · 結束前 5m/3min 安全停留
+              • <strong>{ex.briefingPlan}:</strong> 8m → {Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification])}m · 25–40 min · 5m/3min
             </div>
             <div>
-              • <strong>水溫與溫躍層：</strong>表層 {surfaceTemp}°C → 深層 {deepTemp}°C（溫躍層約 {site.thermoclineDepthM}m，溫差 −{site.thermoclineDropC}°C）
+              • <strong>{ex.briefingTemp}:</strong> {surfaceTemp}°C → {deepTemp}°C ({site.thermoclineDepthM}m, −{site.thermoclineDropC}°C)
             </div>
             <div>
-              • <strong>地形與出入水：</strong>{t.topographies[site.topography] || site.topography} · 建議{plan.entryMethod === 'boat' ? t.boatDive : t.shoreDive} · 海流 {currentDir} ({currentSpeed} m/s)
+              • <strong>{ex.briefingTopo}:</strong> {t.topographies[site.topography] || site.topography} · {plan.entryMethod === 'boat' ? t.boatDive : t.shoreDive} · {currentDir} ({currentSpeed} m/s)
             </div>
             <div>
-              • <strong>預期水下生態：</strong>
-              {site.climate === 'subpolar'
-                ? '寒帶玄武岩／海藻冷水生態（無熱帶珊瑚與熱帶魚）'
-                : '軸孔珊瑚、軟珊瑚／海扇、玫瑰珊瑚與礁魚群'}
+              • <strong>{ex.briefingEco}:</strong>{' '}
+              {site.climate === 'subpolar' ? ex.briefingEcoCold : ex.briefingEcoTropical}
               {' · '}
               {Array.from(new Set(generateSiteMarineLife(site, month).map((s) => s.species.commonName)))
                 .slice(0, 5)
@@ -1014,17 +1013,17 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           <div style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.65)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <strong style={{ fontSize: '0.88rem', color: '#38bdf8' }}>
-                👥 多人同房連線（{multiplayer.status === 'connected' ? `房間 ${multiplayer.roomCode} · ${multiplayer.peers.length + 1}人` : '預設單人模式'}）
+                {ex.multiplayerTitle} ({multiplayer.status === 'connected' ? `${multiplayer.roomCode} · ${multiplayer.peers.length + 1}` : ex.soloDefault})
               </strong>
               <button type="button" className="chip-btn" style={{ padding: '3px 8px', fontSize: '0.72rem' }} onClick={() => setShowFbCfg((v) => !v)}>
-                {showFbCfg ? '收合 Firebase 設定' : '⚙️ Firebase 設定'}
+                {showFbCfg ? ex.fbHide : ex.fbShow}
               </button>
             </div>
 
             {multiplayer.status === 'connected' ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.8rem', color: '#6ee7b7', fontWeight: 700 }}>
-                  ✅ 已連線 · 房號 {multiplayer.roomCode}
+                  {ex.roomConnected} {multiplayer.roomCode}
                 </span>
                 <button
                   type="button"
@@ -1032,10 +1031,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   style={{ padding: '4px 10px', fontSize: '0.76rem' }}
                   onClick={() => navigator.clipboard?.writeText(multiplayer.roomCode).catch(() => {})}
                 >
-                  📋 複製房號
+                  {ex.copyRoom}
                 </button>
                 <button type="button" className="chip-btn" style={{ padding: '4px 10px', fontSize: '0.76rem', borderColor: '#f87171', color: '#fca5a5' }} onClick={onLeaveRoom}>
-                  離開房間（回單人）
+                  {ex.leaveRoom}
                 </button>
               </div>
             ) : (
@@ -1044,7 +1043,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   type="text"
                   value={roomInput}
                   onChange={(e) => setRoomInput(e.target.value.toUpperCase())}
-                  placeholder="輸入房號 (例: BEAR-1234)"
+                  placeholder={ex.roomPlaceholder}
                   style={{ flex: '1 1 130px', fontSize: '0.84rem', padding: '7px 10px', borderRadius: 8, background: 'rgba(2,16,28,0.85)', border: '1px solid rgba(125,211,252,0.35)', color: '#f8fafc' }}
                 />
                 <button
@@ -1052,7 +1051,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   className="chip-btn"
                   onClick={() => setRoomInput(generateRoomCode())}
                 >
-                  🎲 產生房號
+                  {ex.genRoom}
                 </button>
                 <button
                   type="button"
@@ -1064,7 +1063,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     onJoinRoom(code, fbCfg);
                   }}
                 >
-                  {multiplayer.status === 'connecting' ? '連線中…' : '加入房間'}
+                  {multiplayer.status === 'connecting' ? ex.connecting : ex.joinRoom}
                 </button>
               </div>
             )}

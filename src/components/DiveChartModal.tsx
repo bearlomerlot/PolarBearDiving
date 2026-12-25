@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { DiveSite, EntryMethod, PhysicsState } from '../types/dive';
 import { getReefObstacles, getSeabedHeight } from '../engine/reefObstacles';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
+import { getExtraUi } from '../i18n/translations';
 
 interface DiveChartModalProps {
   open: boolean;
@@ -139,15 +140,17 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
       ctx.fillText(label, px, pz + 12);
     };
 
-    drawPin(0, entryMethod === 'shore' ? 22 : 0, entryMethod === 'shore' ? '🏖️' : '⛵', entryMethod === 'shore' ? '入水口' : '潛船', '#bae6fd');
-    drawPin(6.5, -11.5, '🧸', '泰迪熊', '#fde68a');
-    drawPin(-22, -26, '🕳️', '洞窟A', '#e2e8f0');
-    drawPin(26, -34, '🕳️', '洞窟B', '#e2e8f0');
+    const langAttr = (document.documentElement.lang || 'en') as 'zh-TW' | 'zh-CN' | 'ja' | 'en' | 'fr';
+    const ex = getExtraUi(langAttr in { 'zh-TW': 1, 'zh-CN': 1, ja: 1, en: 1, fr: 1 } ? langAttr : 'en');
+    drawPin(0, entryMethod === 'shore' ? 22 : 0, entryMethod === 'shore' ? '🏖️' : '⛵', entryMethod === 'shore' ? ex.chartEntryShore : ex.chartEntryBoat, '#bae6fd');
+    drawPin(6.5, -11.5, '🧸', ex.chartTeddy, '#fde68a');
+    drawPin(-22, -26, '🕳️', `${ex.chartCave} A`, '#e2e8f0');
+    drawPin(26, -34, '🕳️', `${ex.chartCave} B`, '#e2e8f0');
     if (site.topography === 'shipwreck') {
-      drawPin(0, -16, '🚢', '沈船主體', '#fdba74');
+      drawPin(0, -32, '🚢', ex.chartWreck, '#fdba74');
     }
     if (site.id === 'christ-of-the-abyss') {
-      drawPin(0, -14, '✝️', '深淵耶穌', '#fef08a');
+      drawPin(0, -14, '✝️', ex.chartChrist, '#fef08a');
     }
 
     // 6. Current Direction Indicator (top-right) & Compass N (top-left) & Scale Bar (bottom-left)
@@ -262,12 +265,18 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
           }}
         />
 
-        <div style={{ fontSize: '0.74rem', color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-          <span>🟨 潛水員 ({physics.posX.toFixed(0)}m, {physics.posZ.toFixed(0)}m)</span>
-          <span>🟠 大岩石區</span>
-          <span>🕳️ 洞窟</span>
-          <span>🧸 泰迪熊</span>
-        </div>
+        {(() => {
+          const langAttr = (typeof document !== 'undefined' ? document.documentElement.lang : 'en') as 'zh-TW' | 'zh-CN' | 'ja' | 'en' | 'fr';
+          const ex = getExtraUi(langAttr in { 'zh-TW': 1, 'zh-CN': 1, ja: 1, en: 1, fr: 1 } ? langAttr : 'en');
+          return (
+            <div style={{ fontSize: '0.74rem', color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+              <span>🟨 {ex.chartDiver} ({physics.posX.toFixed(0)}m, {physics.posZ.toFixed(0)}m)</span>
+              <span>🟠 {ex.chartMegaRock}</span>
+              <span>🕳️ {ex.chartCave}</span>
+              <span>🧸 {ex.chartTeddy}</span>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
