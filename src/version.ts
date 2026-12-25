@@ -1,2 +1,2 @@
 // Auto-updated by scripts/stamp-version.mjs on every build
-export const APP_BUILD_ID = '2026.12.25.2004';
+export const APP_BUILD_ID = '2026.12.25.2008';

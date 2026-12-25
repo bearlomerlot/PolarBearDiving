@@ -27,8 +27,10 @@ import {
   createSnellsWindowShaderMaterial,
   createSoftParticleTexture,
   createSwimmingFishShaderMaterial,
+  createThermoclineShimmerMaterial,
   createUnderwaterDomeShaderMaterial,
   createUnderwaterOpticsUniforms,
+  createVolumetricBeamShaderMaterial,
   QUALITY_PRESETS,
   UnderwaterOpticsUniforms,
   UnderwaterQualityConfig,
@@ -1311,6 +1313,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     causticPlane.position.y = -site.maxDepthM + 2.25;
     scene.add(causticPlane);
 
+    // Thermocline refraction shimmer boundary disc
+    const thermoclineMat = createThermoclineShimmerMaterial();
+    const thermoclineVeil = new THREE.Mesh(new THREE.CircleGeometry(36, 36), thermoclineMat);
+    thermoclineVeil.rotation.x = -Math.PI / 2;
+    thermoclineVeil.position.y = -site.thermoclineDepthM;
+    scene.add(thermoclineVeil);
+
     // Particle Wave surface layer (particle_wave.glb) to smooth the water-sky surface transition
     let particleWaveObj: THREE.Object3D | null = null;
     tryInstantiateMarineGlb('particleWave', 115.0, { groundAtZero: false }).then((loaded) => {
@@ -1363,6 +1372,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     camera.add(flashlightTarget);
     camera.add(torchFillLight);
     flashlight.target = flashlightTarget;
+
+    // Volumetric Flashlight Beam Cone (soft Fresnel edge + particulate shimmer)
+    const beamConeMat = createVolumetricBeamShaderMaterial();
+    const beamConeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 2.7, 16, 18, 1, true),
+      beamConeMat
+    );
+    beamConeMesh.rotation.x = Math.PI / 2;
+    beamConeMesh.position.set(0.22, -0.18, -8.2);
+    beamConeMesh.visible = false;
+    camera.add(beamConeMesh);
     scene.add(camera);
 
     // 2B. Dynamic Flowing Angel Light / Volumetric God-Ray Curtains (水中流光)
@@ -1748,7 +1768,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const { group: spGroup, bodyMat, animParts, mixerHolder } = buildSpecies3DMesh(inst, site);
       if (bodyMat instanceof THREE.MeshStandardMaterial) {
         bodyMat.roughness = Math.min(bodyMat.roughness, 0.44);
-        applyBeerLambertUnderwaterShader(bodyMat, uwUniforms, 0.26);
+        applyBeerLambertUnderwaterShader(bodyMat, uwUniforms, 0.26, 0.0, 0.24);
       }
       spGroup.position.set(...inst.position);
       spGroup.userData = { type: 'species', instance: inst };
@@ -1767,7 +1787,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
                 const m = (child as THREE.Mesh).material;
                 if (m instanceof THREE.MeshStandardMaterial) {
                   m.roughness = Math.min(m.roughness, 0.42);
-                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3);
+                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3, 0.0, 0.28);
                 }
               }
             });
@@ -2377,6 +2397,19 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       torchFillLight.distance = ctrl.flashlightMode === 'high' ? 32 : 22;
       torchFillLight.color.set('#fde68a');
 
+      // Volumetric Flashlight Beam & Thermocline Shimmer updates
+      beamConeMesh.visible = ctrl.flashlightMode !== 'off';
+      beamConeMat.uniforms.uTime.value = t;
+      beamConeMat.uniforms.uOpacity.value =
+        ctrl.flashlightMode === 'high' ? 0.28 : ctrl.flashlightMode === 'low' ? 0.13 : 0;
+
+      const thermoDist = Math.abs(phys.depthM - site.thermoclineDepthM);
+      thermoclineVeil.visible = thermoDist < 4.5 && !phys.isNightDive;
+      thermoclineVeil.position.x = phys.posX;
+      thermoclineVeil.position.z = phys.posZ;
+      thermoclineMat.uniforms.uTime.value = t;
+      thermoclineMat.uniforms.uOpacity.value = Math.max(0, 1 - thermoDist / 4.5) * 0.24;
+
       // Trigger regulator exhale bubble sound + spawn rising 3D bubbles
       if (phys.isExhaling && !wasExhaling) {
         audioHaptics.playExhaleBubbles();
@@ -2941,11 +2974,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         : 'none';
 
   return (
-    <div
-      ref={mountRef}
-      className="scene-canvas-mount"
-      style={{ filter: liveCssFilter, transition: 'filter 0.25s ease' }}
-      aria-label="360 degree underwater diving view"
-    />
+    <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+      <div
+        ref={mountRef}
+        className="scene-canvas-mount"
+        style={{ filter: liveCssFilter, transition: 'filter 0.25s ease' }}
+        aria-label="360 degree underwater diving view"
+      />
+      {/* Underwater Mask Lens Vignette & Subtle Chromatic Edge */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background:
+            'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(2,12,27,0.34) 88%, rgba(1,6,18,0.62) 100%)',
+          boxShadow:
+            'inset 0 0 38px rgba(56, 189, 248, 0.14), inset 0 0 14px rgba(244, 63, 94, 0.06)',
+        }}
+      />
+    </div>
   );
 };

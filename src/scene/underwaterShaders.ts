@@ -220,6 +220,7 @@ export function createSwimmingFishShaderMaterial(
       varying float vNormalY;
       varying float vPhase;
       varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
 
       void main() {
         vUv = uv;
@@ -231,7 +232,8 @@ export function createSwimmingFishShaderMaterial(
 
         vec4 worldPos = instanceMatrix * vec4(pos, 1.0);
         vWorldPos = worldPos.xyz;
-        vNormalY = normalize((instanceMatrix * vec4(normal, 0.0)).y);
+        vWorldNormal = normalize(mat3(instanceMatrix) * normal);
+        vNormalY = vWorldNormal.y;
         vec4 mvPosition = viewMatrix * worldPos;
         vFogDepth = -mvPosition.z;
         gl_Position = projectionMatrix * mvPosition;
@@ -252,15 +254,22 @@ export function createSwimmingFishShaderMaterial(
       varying float vNormalY;
       varying float vPhase;
       varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
 
       void main() {
         vec4 texel = texture2D(uMap, vUv);
         if (texel.a < 0.18) discard;
 
-        // Top-down underwater sunlight + caustic shimmer on upper flank
+        // Top-down underwater sunlight + caustic shimmer + Fresnel silver-scale iridescence
         float topLight = 0.72 + 0.38 * clamp(vNormalY * 0.5 + 0.5, 0.0, 1.0);
         float causticGlint = 0.08 * sin(uTime * 3.2 + vPhase + vUv.x * 8.0) * max(0.0, vNormalY);
-        vec3 baseLit = texel.rgb * (0.42 + uLightLevel * 0.68) * topLight + vec3(0.15, 0.35, 0.45) * causticGlint * uLightLevel;
+        vec3 viewDir = normalize(uCamPos - vWorldPos);
+        float fresnel = pow(1.0 - abs(dot(normalize(vWorldNormal), viewDir)), 2.5);
+        float scaleFlash = fresnel * (0.45 + 0.55 * sin(uTime * 4.2 + vPhase * 2.1));
+        vec3 baseLit =
+          texel.rgb * (0.42 + uLightLevel * 0.68) * topLight +
+          vec3(0.15, 0.35, 0.45) * causticGlint * uLightLevel +
+          vec3(0.55, 0.88, 1.0) * scaleFlash * 0.32 * uLightLevel;
 
         // Beer-Lambert wavelength absorption (distant baitballs become moody oceanic silhouettes)
         float dist = length(vWorldPos - uCamPos);
@@ -316,10 +325,11 @@ export function applyBeerLambertUnderwaterShader(
   mat: THREE.MeshStandardMaterial,
   uniforms: UnderwaterOpticsUniforms,
   causticsStrength = 0.28,
-  swayAmplitude = 0.0
+  swayAmplitude = 0.0,
+  fresnelRim = 0.0
 ): THREE.MeshStandardMaterial {
   mat.customProgramCacheKey = () =>
-    `uw-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}`;
+    `uw-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}-rim-${fresnelRim.toFixed(2)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uUwTime = uniforms.uTime;
     shader.uniforms.uUwCamPos = uniforms.uCamPos;
@@ -330,6 +340,7 @@ export function applyBeerLambertUnderwaterShader(
     shader.uniforms.uUwAmbient = uniforms.uAmbientLight;
     shader.uniforms.uUwCaustics = { value: causticsStrength };
     shader.uniforms.uUwSway = { value: swayAmplitude };
+    shader.uniforms.uUwRim = { value: fresnelRim };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -379,6 +390,7 @@ export function applyBeerLambertUnderwaterShader(
         uniform float uUwNight;
         uniform float uUwAmbient;
         uniform float uUwCaustics;
+        uniform float uUwRim;
         varying vec3 vUwWorldPos;
         varying vec3 vUwWorldNormal;
 
@@ -417,6 +429,11 @@ export function applyBeerLambertUnderwaterShader(
 
         vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.62);
         gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.16, 1.06, 0.94), clamp(torch * 1.15, 0.0, 1.0));
+        if (uUwRim > 0.01) {
+          vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
+          float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.4);
+          gl_FragColor.rgb += vec3(0.32, 0.78, 0.98) * uwRim * uUwRim * uUwAmbient * (1.0 - uUwNight * 0.7);
+        }
 
         #include <fog_fragment>`
       );
@@ -609,6 +626,89 @@ export function createBackscatterParticleShaderMaterial(
         float baseAlpha = mix(0.32 * uAmbientLight * vDepthFade, 0.08, uNightMode);
         float alpha = bokeh * twinkle * distFade * (baseAlpha + vTorchHit * 0.78);
         gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+      }
+    `,
+  });
+}
+
+/**
+ * Volumetric Flashlight Beam Cone Shader (soft Fresnel edge + flowing dust wisps).
+ */
+export function createVolumetricBeamShaderMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0 },
+      uColor: { value: new THREE.Color('#fef3c7') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+
+      void main() {
+        float edge = pow(abs(dot(normalize(vNormalView), normalize(vViewDir))), 1.75);
+        float distFade = smoothstep(0.0, 0.15, vUv.y) * (1.0 - smoothstep(0.25, 1.0, vUv.y));
+        float wisp = 0.78 + 0.22 * sin(vUv.y * 18.0 - uTime * 2.8 + vUv.x * 12.0);
+        float alpha = edge * distFade * wisp * uOpacity;
+        gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.42));
+      }
+    `,
+  });
+}
+
+/**
+ * Thermocline Shimmer Veil Shader (wavy cold/warm boundary layer distortion).
+ */
+export function createThermoclineShimmerMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv - 0.5;
+        float r = length(p) * 2.0;
+        if (r > 1.0) discard;
+        float w1 = sin(vUv.x * 38.0 + uTime * 2.4 + sin(vUv.y * 22.0 - uTime * 1.6));
+        float w2 = cos(vUv.y * 32.0 - uTime * 2.0);
+        float ripple = pow(max(0.0, w1 * 0.5 + w2 * 0.5), 2.0);
+        float fade = (1.0 - smoothstep(0.35, 1.0, r));
+        gl_FragColor = vec4(0.55, 0.92, 1.0, ripple * fade * uOpacity);
       }
     `,
   });
