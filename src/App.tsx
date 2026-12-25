@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   CERT_MAX_DEPTH_M,
   ControlInputs,
@@ -42,7 +42,10 @@ import {
 } from './engine/reefObstacles';
 import { buildYouTube360EmbedUrl } from './scene/panoramaFactory';
 import { PreDiveSetup } from './components/PreDiveSetup';
-import { DiveSceneCanvas, LivePhotoResult } from './scene/DiveSceneCanvas';
+import type { LivePhotoResult } from './scene/DiveSceneCanvas';
+const DiveSceneCanvas = React.lazy(() =>
+  import('./scene/DiveSceneCanvas').then((m) => ({ default: m.DiveSceneCanvas }))
+);
 import { DiveHUD } from './components/DiveHUD';
 import { TouchControls } from './components/TouchControls';
 import { SpeciesLogModal } from './components/SpeciesLogModal';
@@ -78,6 +81,16 @@ import {
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
 import { LanguageCode, TRANSLATIONS, generateRandomFunnyName } from './i18n/translations';
 import { APP_BUILD_ID } from './version';
+import {
+  PlayerProgression,
+  loadProgression,
+  saveProgression,
+} from './engine/progressionStore';
+import {
+  drainOfflineLeaderboardQueue,
+  queueOfflineLeaderboardEntry,
+  recordTelemetryEvent,
+} from './engine/telemetryQueue';
 
 const LEADERBOARD_KEY = 'pelagic360_leaderboard_v1';
 
@@ -211,6 +224,11 @@ export const App: React.FC = () => {
   const [showEntryModal, setShowEntryModal] = useState(false);
   const [uiFontMode, setUiFontMode] = useState<UiFontMode>('young');
   const [isMuted, setIsMuted] = useState(false);
+  const [progression, setProgression] = useState<PlayerProgression>(loadProgression);
+  const [batterySaver, setBatterySaver] = useState(false);
+  const [colorblindMode, setColorblindMode] = useState(false);
+  const [useJoystick, setUseJoystick] = useState(false);
+  const [thirdPerson, setThirdPerson] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<{ buildId: string; apkUrl: string; webUrl: string } | null>(null);
 
   // Auto-update listener (Service Worker for Web/PWA + version.json check for mobile APK & browsers)
@@ -656,11 +674,31 @@ export const App: React.FC = () => {
         // Ignore storage quota errors
       }
       if (gasUrl.trim()) {
-        submitScoreToGas(gasUrl, entry).then((remote) => {
-          if (remote && remote.length > 0) setLeaderboard(remote);
-        });
+        const queued = drainOfflineLeaderboardQueue();
+        queued.forEach((q) => submitScoreToGas(gasUrl, q).catch(() => {}));
+        submitScoreToGas(gasUrl, entry)
+          .then((remote) => {
+            if (remote && remote.length > 0) setLeaderboard(remote);
+          })
+          .catch(() => queueOfflineLeaderboardEntry(entry));
+      } else {
+        queueOfflineLeaderboardEntry(entry);
       }
     }
+    const earnedCoins = Math.max(10, Math.round(finalScore / 10));
+    const nextProg: PlayerProgression = {
+      ...progression,
+      diveCoins: progression.diveCoins + earnedCoins,
+      bestDepthM: Math.max(progression.bestDepthM, safetyStopRef.current.maxDepthReachedM),
+      bestScore: Math.max(progression.bestScore, finalScore),
+    };
+    setProgression(nextProg);
+    saveProgression(nextProg);
+    recordTelemetryEvent({
+      totalDives: 1,
+      totalMinutes: Math.round(physicsRef.current.elapsedSeconds / 60),
+      safetyStopsCompleted: safetyStopRef.current.phase === 'completed' ? 1 : 0,
+    });
     const finalNitrogenMin = physicsRef.current.nitrogenMinutes;
     const recSitMin = computeRecommendedSurfaceIntervalMin(
       finalNitrogenMin,
@@ -996,6 +1034,7 @@ export const App: React.FC = () => {
 
       if (now - lastUiSync > 65) {
         lastUiSync = now;
+        audioHaptics.setDepthLowPass(next.depthM);
         setPhysics(next);
         setScore(Math.round(scoreRef.current));
         setCurrentChallenge({ ...ch });
@@ -1191,6 +1230,17 @@ export const App: React.FC = () => {
           onRefreshLeaderboard={() => handleRefreshLeaderboard()}
           onOpenTutorial={() => setTutorialOpen(true)}
           onStartDive={handleStartDive}
+          progression={progression}
+          onUpdateProgression={(nextP) => {
+            setProgression(nextP);
+            saveProgression(nextP);
+          }}
+          batterySaver={batterySaver}
+          onToggleBatterySaver={() => setBatterySaver((b) => !b)}
+          colorblindMode={colorblindMode}
+          onToggleColorblindMode={() => setColorblindMode((c) => !c)}
+          useJoystick={useJoystick}
+          onToggleJoystick={() => setUseJoystick((j) => !j)}
         />
         <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
 
@@ -1296,31 +1346,67 @@ export const App: React.FC = () => {
 
   return (
     <div className="dive-viewport">
-      <DiveSceneCanvas
-        site={site}
-        entryMethod={plan.entryMethod}
-        buddyCount={plan.buddyCount}
-        diverRole={plan.diverRole}
-        qualityMode={qualityMode}
-        physicsRef={physicsRef}
-        controlsRef={controlsRef}
-        headingRef={headingRef}
-        pitchRef={pitchRef}
-        gpsTurnDeltaRef={gpsTurnDeltaRef}
-        gpsChunkCount={gpsSnapshot.unlockedChunks}
-        capturePhotoRequestRef={capturePhotoRequestRef}
-        sandKickActiveRef={sandKickActiveRef}
-        dsmbColor={safetyStop.dsmbDeployed ? safetyStop.dsmbChoice : 'none'}
-        photoFilter={photoFilter}
-        rescueVictimPos={plan.gameMode === 'rescue' && rescueState.stage !== 'completed' ? rescueState.victimPos : null}
-        remotePeersRef={remotePeersRef}
-        speciesList={speciesList}
-        gyroEnabled={gyroEnabled}
-        onBuddyDistanceUpdate={setBuddyDistanceM}
-        onTurtleTouch={handleTurtleTouch}
-        onSpeciesDiscovered={handleSpeciesDiscovered}
-        onSelectSpecies={handleSelectSpecies}
-      />
+      <Suspense
+        fallback={
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'radial-gradient(circle at top, #0c4a6e, #020617)',
+              color: '#e0f2fe',
+              padding: 24,
+              textAlign: 'center',
+              gap: 12,
+            }}
+          >
+            <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>🤿 正在載入 360° 海底實景…</div>
+            <div style={{ fontSize: '0.88rem', color: '#7dd3fc', maxWidth: 380 }}>
+              <strong>潛水前潛伴檢查 BWRAF：</strong> BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查
+            </div>
+            <div style={{ fontSize: '0.8rem', color: '#94a3b8', maxWidth: 380 }}>
+              📍 {site.name} · 最大深度 {site.maxDepthM}m · {site.description}
+            </div>
+          </div>
+        }
+      >
+        <DiveSceneCanvas
+          site={site}
+          entryMethod={plan.entryMethod}
+          buddyCount={plan.buddyCount}
+          diverRole={plan.diverRole}
+          qualityMode={qualityMode}
+          physicsRef={physicsRef}
+          controlsRef={controlsRef}
+          headingRef={headingRef}
+          pitchRef={pitchRef}
+          gpsTurnDeltaRef={gpsTurnDeltaRef}
+          gpsChunkCount={gpsSnapshot.unlockedChunks}
+          capturePhotoRequestRef={capturePhotoRequestRef}
+          sandKickActiveRef={sandKickActiveRef}
+          dsmbColor={safetyStop.dsmbDeployed ? safetyStop.dsmbChoice : 'none'}
+          photoFilter={photoFilter}
+          rescueVictimPos={plan.gameMode === 'rescue' && rescueState.stage !== 'completed' ? rescueState.victimPos : null}
+          remotePeersRef={remotePeersRef}
+          speciesList={speciesList}
+          gyroEnabled={gyroEnabled}
+          batterySaver={batterySaver}
+          thirdPerson={thirdPerson}
+          onBuddyDistanceUpdate={setBuddyDistanceM}
+          onTurtleTouch={handleTurtleTouch}
+          onTrashCollected={() => {
+            scoreRef.current += 60;
+            setScore(Math.round(scoreRef.current));
+            audioHaptics.playDiscoveryChime();
+            showToast('♻️ 清理海底垃圾！環保加分 +60 pts');
+          }}
+          onSpeciesDiscovered={handleSpeciesDiscovered}
+          onSelectSpecies={handleSelectSpecies}
+        />
+      </Suspense>
 
       <DiveHUD
         t={t}
@@ -1341,6 +1427,7 @@ export const App: React.FC = () => {
         photoFilter={photoFilter}
         buddyDistanceM={buddyDistanceM}
         equalizeNeeded={equalizeNeeded}
+        colorblindMode={colorblindMode}
         missions={missions}
         multiplayer={multiplayer}
         onLeaveRoom={handleLeaveRoom}
@@ -1474,6 +1561,9 @@ export const App: React.FC = () => {
         proViewMode={proViewMode}
         flashlightBattery={physics.flashlightBattery}
         dpvBattery={physics.dpvBattery}
+        useJoystick={useJoystick}
+        thirdPerson={thirdPerson}
+        onToggleThirdPerson={() => setThirdPerson((tp) => !tp)}
         onTakePhoto={() => {
           capturePhotoRequestRef.current = (res: LivePhotoResult) => {
             setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);

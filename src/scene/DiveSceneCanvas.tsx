@@ -35,6 +35,7 @@ import {
 import { audioHaptics } from '../engine/audioHaptics';
 import { getSeabedHeight } from '../engine/reefObstacles';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
+import { recordTelemetryEvent } from '../engine/telemetryQueue';
 import blenderPanoUrl from '../assets/kenting_hd_360.jpg';
 import turtleGlbUrl from '../assets/turtle.glb?inline';
 import reefCoralGlbUrl from '../assets/reef_coral.glb?inline';
@@ -68,8 +69,11 @@ interface DiveSceneCanvasProps {
   remotePeersRef?: React.MutableRefObject<RemoteDiverState[]>;
   speciesList: SpawnedSpeciesInstance[];
   gyroEnabled: boolean;
+  batterySaver?: boolean;
+  thirdPerson?: boolean;
   onBuddyDistanceUpdate?: (distM: number) => void;
   onTurtleTouch?: () => void;
+  onTrashCollected?: () => void;
   onSpeciesDiscovered: (instance: SpawnedSpeciesInstance) => void;
   onSelectSpecies: (instance: SpawnedSpeciesInstance) => void;
 }
@@ -975,8 +979,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   remotePeersRef,
   speciesList,
   gyroEnabled,
+  batterySaver = false,
+  thirdPerson = false,
   onBuddyDistanceUpdate,
   onTurtleTouch,
+  onTrashCollected,
   onSpeciesDiscovered,
   onSelectSpecies,
 }) => {
@@ -990,6 +997,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   photoFilterRef.current = photoFilter;
   const rescueBeaconRef = useRef<[number, number, number] | null>(rescueVictimPos);
   rescueBeaconRef.current = rescueVictimPos;
+  const thirdPersonRef = useRef<boolean>(thirdPerson);
+  thirdPersonRef.current = thirdPerson;
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
 
@@ -1019,13 +1028,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.28;
-    renderer.shadowMap.enabled = qCfg.enableShadows;
+    renderer.shadowMap.enabled = batterySaver ? false : qCfg.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    // WebGL Context Loss & Restore handler for mobile/tablet GPU stability
+    // WebGL Context Loss & Restore handler + telemetry
     const onContextLost = (e: Event) => {
       e.preventDefault();
+      recordTelemetryEvent({ webglContextLosses: 1, lastError: 'webglcontextlost' });
       cancelAnimationFrame(rafId);
     };
     const onContextRestored = () => {
@@ -1554,19 +1564,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
     });
 
-    // 8. Touch-Drag + Mouse-Drag 360° Look + Tap Raycasting
+    // 8. Touch-Drag + Mouse-Drag 360° Look + Inertia + Pinch-to-Zoom + Tap Raycasting
     let yaw = 0;
     let pitch = -0.05;
+    let yawVel = 0;
+    let pitchVel = 0;
     let isDragging = false;
     let dragMoved = false;
     let lastX = 0;
     let lastY = 0;
+    let lastPinchDist: number | null = null;
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
 
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
       dragMoved = false;
+      yawVel = 0;
+      pitchVel = 0;
       lastX = e.clientX;
       lastY = e.clientY;
     };
@@ -1582,9 +1597,33 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
       lastX = e.clientX;
       lastY = e.clientY;
-      yaw -= dx * 0.0065;
-      pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch - dy * 0.0065));
+      const dYaw = -dx * 0.0065;
+      const dPitch = -dy * 0.0065;
+      yaw += dYaw;
+      pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch + dPitch));
+      yawVel = dYaw;
+      pitchVel = dPitch;
     };
+    const onTouchMovePinch = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const d = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (lastPinchDist !== null) {
+          camera.fov = THREE.MathUtils.clamp(camera.fov - (d - lastPinchDist) * 0.09, 38, 76);
+          camera.updateProjectionMatrix();
+        }
+        lastPinchDist = d;
+      } else {
+        lastPinchDist = null;
+      }
+    };
+    const onTouchEndPinch = () => {
+      lastPinchDist = null;
+    };
+    renderer.domElement.addEventListener('touchmove', onTouchMovePinch, { passive: true });
+    renderer.domElement.addEventListener('touchend', onTouchEndPinch, { passive: true });
     const onDblClick = () => {
       if (document.pointerLockElement === domEl) {
         document.exitPointerLock?.();
@@ -1719,6 +1758,67 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
     };
 
+    // 3rd-Person Player Diver + DPV Scooter Prop + Snell's Window + Trash Pickups
+    let playerDiverHandle: DiverInstanceHandle | null = null;
+    createInlinedDiverInstance(88, 0)
+      .then((h: DiverInstanceHandle) => {
+        if (cancelled) return;
+        h.group.visible = false;
+        scene.add(h.group);
+        playerDiverHandle = h;
+      })
+      .catch(() => {});
+
+    const dpvGroup = new THREE.Group();
+    const dpvBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.1, 0.44, 12),
+      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35, metalness: 0.4 })
+    );
+    dpvBody.rotation.x = Math.PI / 2;
+    const dpvNose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 10, 10),
+      new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.4 })
+    );
+    dpvNose.position.set(0, 0, -0.22);
+    dpvGroup.add(dpvBody, dpvNose);
+    dpvGroup.position.set(0, -0.34, -0.68);
+    dpvGroup.visible = false;
+    camera.add(dpvGroup);
+
+    const snellDisc = new THREE.Mesh(
+      new THREE.RingGeometry(2, 26, 32),
+      new THREE.MeshBasicMaterial({
+        color: '#bae6fd',
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    snellDisc.rotation.x = Math.PI / 2;
+    snellDisc.position.y = -0.25;
+    scene.add(snellDisc);
+
+    const trashPickups = Array.from({ length: 5 }, (_, idx) => {
+      const ang = (idx / 5) * Math.PI * 2 + 0.4;
+      const dist = 12 + idx * 8;
+      const tx = Math.cos(ang) * dist;
+      const tz = Math.sin(ang) * dist - 8;
+      const ty = -site.maxDepthM + 2 + getSeabedHeight(tx, tz, site, entryMethod) + 0.35;
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.MeshStandardMaterial({
+          color: '#fb923c',
+          emissive: '#ea580c',
+          emissiveIntensity: 0.55,
+          roughness: 0.4,
+        })
+      );
+      mesh.position.set(tx, ty, tz);
+      scene.add(mesh);
+      return { mesh, collected: false };
+    });
+
     // Rescue Diver Stationary Unconscious Victim + Beacon Ring (visible only in Rescue Mode)
     const rescueGroup = new THREE.Group();
     const rescueBeacon = new THREE.Mesh(
@@ -1780,8 +1880,41 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       return { tex, mat, sp };
     };
 
+    let dynFrameCount = 0;
+    let dynWindowStart = performance.now();
+    let currentPixelRatio = Math.min(window.devicePixelRatio, batterySaver ? 1.0 : qCfg.maxPixelRatio);
+    let lastBatteryRenderMs = 0;
+    let shaderPrecompileDone = false;
+
     const animate = (nowMs: number) => {
       rafId = requestAnimationFrame(animate);
+      if (!shaderPrecompileDone) {
+        shaderPrecompileDone = true;
+        try {
+          renderer.compile(scene, camera);
+        } catch {
+          // ignore if shader precompile unsupported
+        }
+      }
+      if (batterySaver && nowMs - lastBatteryRenderMs < 32) {
+        return; // Cap at ~30fps in Battery Saver mode
+      }
+      lastBatteryRenderMs = nowMs;
+
+      // Dynamic Resolution Scaling (14.1): monitor FPS every 2s
+      dynFrameCount++;
+      if (!batterySaver && nowMs - dynWindowStart > 2000) {
+        const fps = (dynFrameCount * 1000) / (nowMs - dynWindowStart);
+        dynFrameCount = 0;
+        dynWindowStart = nowMs;
+        if (fps < 34 && currentPixelRatio > 1.0) {
+          currentPixelRatio = 1.0;
+          renderer.setPixelRatio(1.0);
+        } else if (fps > 52 && currentPixelRatio < Math.min(window.devicePixelRatio, qCfg.maxPixelRatio)) {
+          currentPixelRatio = Math.min(window.devicePixelRatio, qCfg.maxPixelRatio);
+          renderer.setPixelRatio(currentPixelRatio);
+        }
+      }
       const t = nowMs * 0.001;
       if (waveMixer) waveMixer.update(0.016);
       const phys = physicsRef.current;
@@ -1810,10 +1943,43 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         rescueGroup.visible = false;
       }
 
+      if (!isDragging && (Math.abs(yawVel) > 0.0002 || Math.abs(pitchVel) > 0.0002)) {
+        yaw += yawVel;
+        pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch + pitchVel));
+        yawVel *= 0.88;
+        pitchVel *= 0.88;
+      }
       if (ctrl.turnLeft) yaw += 0.024;
       if (ctrl.turnRight) yaw -= 0.024;
 
-      camera.position.set(phys.posX, -phys.depthM, phys.posZ);
+      if (thirdPersonRef.current && playerDiverHandle) {
+        playerDiverHandle.group.visible = true;
+        playerDiverHandle.group.position.set(phys.posX, -phys.depthM, phys.posZ);
+        playerDiverHandle.group.rotation.y = yaw + Math.PI / 2;
+        playerDiverHandle.mixer?.update(ctrl.moveForward || ctrl.moveBackward ? 0.022 : 0.008);
+        const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
+        if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
+        if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
+        const camBackX = Math.sin(yaw) * 3.4;
+        const camBackZ = Math.cos(yaw) * 3.4;
+        camera.position.set(phys.posX + camBackX, -phys.depthM + 0.85, phys.posZ + camBackZ);
+      } else {
+        if (playerDiverHandle) playerDiverHandle.group.visible = false;
+        camera.position.set(phys.posX, -phys.depthM, phys.posZ);
+      }
+      dpvGroup.visible = !thirdPersonRef.current && ctrl.dpvEnabled && phys.dpvBattery > 0;
+      snellDisc.position.set(phys.posX, -0.25, phys.posZ);
+      snellDisc.visible = !phys.isNightDive && phys.depthM < 28;
+      trashPickups.forEach((tp) => {
+        if (tp.collected) return;
+        tp.mesh.rotation.y = t * 1.6;
+        if (Math.hypot(tp.mesh.position.x - phys.posX, tp.mesh.position.y + phys.depthM, tp.mesh.position.z - phys.posZ) < 2.5) {
+          tp.collected = true;
+          tp.mesh.visible = false;
+          onTrashCollected?.();
+        }
+      });
+
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
       headingRef.current = -yaw;

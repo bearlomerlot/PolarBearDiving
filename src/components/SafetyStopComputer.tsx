@@ -94,6 +94,71 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
     physics.nitrogenMinutes,
     safetyStop.maxDepthReachedM
   );
+  const padiRank =
+    score >= 800 && !physics.ascentRateAlert
+      ? 'S'
+      : score >= 450
+        ? 'A'
+        : score >= 200
+          ? 'B'
+          : 'C';
+
+  const handleGeneratePostcard = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 540;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 900, 540);
+    grad.addColorStop(0, '#031325');
+    grad.addColorStop(1, '#0c4a6e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 540);
+
+    if (capturedPhotos.length > 0) {
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 36, 90, 520, 340);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = capturedPhotos[capturedPhotos.length - 1];
+      });
+    } else {
+      ctx.fillStyle = 'rgba(15,23,42,0.75)';
+      ctx.fillRect(36, 90, 520, 340);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('PolarBearDiving 360°', 150, 265);
+    }
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('PolarBearDiving · 潛水戰報圖卡', 36, 56);
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(`PADI 評級: ${padiRank} 級`, 590, 130);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = '22px sans-serif';
+    ctx.fillText(`最大深度: ${safetyStop.maxDepthReachedM.toFixed(1)} m`, 590, 185);
+    ctx.fillText(`潛水時間: ${diveDurationStr}`, 590, 230);
+    ctx.fillText(`剩餘殘壓: ${Math.round(physics.tankPressureBar)} bar`, 590, 275);
+    ctx.fillText(`本次總分: ${score} pts`, 590, 320);
+    ctx.fillText(`建議休息: ${recommendedSitMin} 分鐘`, 590, 365);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(`壓力組別 ${pressureGroup} · ${new Date().toLocaleDateString()}`, 590, 420);
+
+    const url = canvas.toDataURL('image/jpeg', 0.92);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PolarBearDiving_Postcard_${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
 
   const depthDiff = physics.depthM - 5.0;
   const guideHint =
@@ -176,6 +241,36 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                 網頁未關閉前，系統會持續追蹤餘氮並在下一支潛水繼續累積。
               </div>
             </div>
+
+            {/* Dive Profile Curve & PADI Rank */}
+            <div style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <svg width="160" height="44" viewBox="0 0 160 44" aria-label="Dive Depth Profile">
+                <path
+                  d={`M 4 6 L 28 ${Math.min(38, 8 + safetyStop.maxDepthReachedM * 0.75)} L 105 ${Math.min(38, 8 + safetyStop.maxDepthReachedM * 0.7)} L 132 14 L 154 6`}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="132" cy="14" r="3" fill="#34d399" />
+              </svg>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>PADI 潛水表現評等</div>
+                <strong style={{ fontSize: '1.25rem', color: padiRank === 'S' ? '#fde047' : '#34d399' }}>
+                  {padiRank} 級
+                </strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={handleGeneratePostcard}
+              style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem' }}
+            >
+              🖼️ 一鍵生成潛水戰報圖卡 (可分享 LINE/IG)
+            </button>
 
             {capturedPhotos.length > 0 && (
               <div style={{ padding: 10, borderRadius: 10, background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>

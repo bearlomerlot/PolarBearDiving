@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -31,6 +31,9 @@ interface TouchControlsProps {
   proViewMode: boolean;
   flashlightBattery: number;
   dpvBattery: number;
+  useJoystick?: boolean;
+  thirdPerson?: boolean;
+  onToggleThirdPerson?: () => void;
   onTakePhoto: () => void;
   onUpdateControls: (patch: Partial<ControlInputs>) => void;
 }
@@ -51,9 +54,15 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   proViewMode,
   flashlightBattery,
   dpvBattery,
+  useJoystick = false,
+  thirdPerson = false,
+  onToggleThirdPerson,
   onTakePhoto,
   onUpdateControls,
 }) => {
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const [joyKnob, setJoyKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const joyOriginRef = useRef<{ x: number; y: number } | null>(null);
   const bindHold = (
     key:
       | 'bcdInflate'
@@ -111,7 +120,21 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
 
   return (
     <>
-      {/* TOP-LEFT: Instant Camera Shutter + Underwater Flashlight (with icon-integrated battery) */}
+      {/* Shutter Flash Effect */}
+      {shutterFlash && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: '#ffffff',
+            opacity: 0.55,
+            pointerEvents: 'none',
+            zIndex: 60,
+          }}
+        />
+      )}
+
+      {/* TOP-LEFT: Instant Camera Shutter + Underwater Flashlight (with icon-integrated battery) + 3rd-Person Cam */}
       <div
         className="top-left-tools"
         style={proViewMode ? { opacity: 0.48, transition: 'opacity 0.2s' } : undefined}
@@ -124,6 +147,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
             e.preventDefault();
             e.stopPropagation();
             audioHaptics.playFlashlightClick();
+            setShutterFlash(true);
+            window.setTimeout(() => setShutterFlash(false), 90);
             onTakePhoto();
           }}
         >
@@ -165,6 +190,23 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
             />
           </div>
         </button>
+
+        {onToggleThirdPerson && (
+          <button
+            type="button"
+            className={`touch-btn mini-tool-btn ${thirdPerson ? 'pressed' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              audioHaptics.triggerHaptic(10);
+              onToggleThirdPerson();
+            }}
+            title="切換第一／第三人稱視角"
+          >
+            <span style={{ fontSize: '0.95rem' }}>🎥</span>
+            <span style={{ fontSize: '0.6rem' }}>{thirdPerson ? '3P' : '1P'}</span>
+          </button>
+        )}
       </div>
 
       <div className="touch-controls-layer" style={proViewMode ? { opacity: 0.36, transition: 'opacity 0.2s' } : undefined}>
@@ -320,6 +362,82 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           </div>
 
           {!gpsModeEnabled ? (
+            useJoystick ? (
+              <div
+                style={{
+                  width: 124,
+                  height: 124,
+                  borderRadius: '50%',
+                  background: 'rgba(3, 19, 32, 0.72)',
+                  border: '2px solid rgba(56, 189, 248, 0.55)',
+                  position: 'relative',
+                  touchAction: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  joyOriginRef.current = {
+                    x: rect.left + rect.width / 2,
+                    y: rect.top + rect.height / 2,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (!joyOriginRef.current) return;
+                  const dx = e.clientX - joyOriginRef.current.x;
+                  const dy = e.clientY - joyOriginRef.current.y;
+                  const maxR = 42;
+                  const dist = Math.hypot(dx, dy);
+                  const nx = dist > maxR ? (dx / dist) * maxR : dx;
+                  const ny = dist > maxR ? (dy / dist) * maxR : dy;
+                  setJoyKnob({ x: nx, y: ny });
+                  onUpdateControls({
+                    turnLeft: nx < -10,
+                    turnRight: nx > 10,
+                    moveForward: ny < -10,
+                    moveBackward:
+                      ny > 10 &&
+                      (controls.kickStyle === 'frog' || (controls.dpvEnabled && dpvBattery > 0)),
+                  });
+                }}
+                onPointerUp={() => {
+                  joyOriginRef.current = null;
+                  setJoyKnob({ x: 0, y: 0 });
+                  onUpdateControls({
+                    turnLeft: false,
+                    turnRight: false,
+                    moveForward: false,
+                    moveBackward: false,
+                  });
+                }}
+                onPointerCancel={() => {
+                  joyOriginRef.current = null;
+                  setJoyKnob({ x: 0, y: 0 });
+                  onUpdateControls({
+                    turnLeft: false,
+                    turnRight: false,
+                    moveForward: false,
+                    moveBackward: false,
+                  });
+                }}
+              >
+                <div
+                  style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: '50%',
+                    background: 'rgba(56, 189, 248, 0.85)',
+                    border: '2px solid #e0f2fe',
+                    transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)`,
+                    pointerEvents: 'none',
+                  }}
+                />
+              </div>
+            ) : (
             <div className="dpad-grid">
               <div className="dpad-spacer" />
               <button
@@ -370,6 +488,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               </button>
               <div className="dpad-spacer" />
             </div>
+            )
           ) : (
             <div className="gps-pill-panel" onPointerDown={(e) => e.stopPropagation()}>
               <div className="gps-status-line">

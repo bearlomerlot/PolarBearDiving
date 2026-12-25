@@ -13,7 +13,6 @@ import {
   Trophy,
   Video,
   Waves,
-  Wind,
 } from 'lucide-react';
 import { CurrentChallengeState, DiveSite, EntryMethod, GameMode, PhotoFilterMode, PhysicsState } from '../types/dive';
 import { DiveMission } from '../engine/diveMissions';
@@ -41,6 +40,7 @@ interface DiveHUDProps {
   photoFilter: PhotoFilterMode;
   buddyDistanceM: number;
   equalizeNeeded: boolean;
+  colorblindMode?: boolean;
   missions: DiveMission[];
   multiplayer: MultiplayerSnapshot;
   onLeaveRoom: () => void;
@@ -78,6 +78,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   photoFilter,
   buddyDistanceM,
   equalizeNeeded,
+  colorblindMode = false,
   missions: _missions,
   multiplayer,
   onLeaveRoom,
@@ -116,6 +117,13 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   const diveSecs = Math.floor(physics.elapsedSeconds % 60);
   const diveTimeStr = `${String(diveMins).padStart(2, '0')}:${String(diveSecs).padStart(2, '0')}`;
   const pressureGroup = computePressureGroup(physics.nitrogenMinutes);
+  const ndlLow = physics.ndlMinutes < 6;
+  const criticalAlert = tankLow || physics.ascentRateAlert || ndlLow;
+  const anchorBearingDeg =
+    ((Math.atan2(-physics.posX, physics.posZ) * 180) / Math.PI + 360) % 360;
+  const nitrogenPct = Math.min(100, (physics.nitrogenMinutes / 35) * 100);
+  const nitrogenColor =
+    nitrogenPct < 45 ? '#34d399' : nitrogenPct < 78 ? '#f59e0b' : '#ef4444';
 
   const gaugePercent = Math.max(
     0,
@@ -123,15 +131,15 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   );
 
   return (
-    <div className="dive-hud compact-hud-root">
+    <div className={`dive-hud compact-hud-root ${colorblindMode ? 'colorblind-mode' : ''}`}>
       {/* Unified Compact Graphical Top Bar */}
-      <div className="compact-hud-bar">
+      <div className="compact-hud-bar" style={proViewMode ? { opacity: 0.62, transition: 'opacity 0.2s' } : undefined}>
         {/* Left: Compass + Core Dive Metrics (Graphical, minimal text) */}
         <div className="compact-hud-metrics">
-          {/* Rotating SVG Dive Compass */}
+          {/* Rotating SVG Dive Compass with Current + Anchor Waypoint */}
           <div
             className="compact-compass"
-            title={`Compass ${normalizedHeading}° ${formatDirectionLabel(headingDeg)}`}
+            title={`Compass ${normalizedHeading}° ${formatDirectionLabel(headingDeg)} · Anchor ${Math.round(anchorBearingDeg)}°`}
           >
             <svg width="28" height="28" viewBox="0 0 36 36">
               <polygon points="18,1 15,6 21,6" fill="#fde047" />
@@ -147,57 +155,65 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                   r="2.2"
                   fill="#38bdf8"
                 />
+                <circle
+                  cx={18 + Math.sin((anchorBearingDeg * Math.PI) / 180) * 12}
+                  cy={18 - Math.cos((anchorBearingDeg * Math.PI) / 180) * 12}
+                  r="2.2"
+                  fill="#facc15"
+                />
               </g>
             </svg>
             <span className="compact-compass-deg">{normalizedHeading}°</span>
           </div>
 
-          {/* Depth + Mini Depth Bar */}
-          <div className="compact-chip" title={`Depth ${physics.depthM.toFixed(1)}m / Max ${maxAllowedDepthM}m · NDL ${Math.round(physics.ndlMinutes)}m`}>
-            <ArrowDown size={12} color="#38bdf8" />
-            <strong>{physics.depthM.toFixed(1)}m</strong>
-            <div className="mini-bar-track">
-              <div
-                className="mini-bar-fill"
-                style={{
-                  width: `${Math.min(100, (physics.depthM / Math.max(1, maxAllowedDepthM)) * 100)}%`,
-                  background: physics.depthM >= maxAllowedDepthM * 0.9 ? '#f59e0b' : '#38bdf8',
-                }}
+          {/* Depth + Arc Gauge */}
+          <div className={`compact-chip ${physics.ascentRateAlert ? 'alert alert-pulse' : ''}`} title={`Depth ${physics.depthM.toFixed(1)}m / Max ${maxAllowedDepthM}m · NDL ${Math.round(physics.ndlMinutes)}m`}>
+            <svg width="18" height="18" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2.6" />
+              <circle
+                cx="10"
+                cy="10"
+                r="7.5"
+                fill="none"
+                stroke={physics.depthM >= maxAllowedDepthM * 0.9 ? '#f59e0b' : '#38bdf8'}
+                strokeWidth="2.6"
+                strokeDasharray={`${Math.min(47, (physics.depthM / Math.max(1, maxAllowedDepthM)) * 47)} 47`}
+                transform="rotate(-90 10 10)"
               />
+            </svg>
+            <strong>{physics.depthM.toFixed(1)}m</strong>
+          </div>
+
+          {/* Real-Time Dive Timer + 3-Color Tissue Nitrogen Bar */}
+          <div className={`compact-chip ${ndlLow ? 'alert alert-pulse' : ''}`} title={`Dive Time · N₂ ${physics.nitrogenMinutes.toFixed(1)}m (PG ${pressureGroup})`}>
+            <Clock size={12} color="#7dd3fc" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <strong style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{diveTimeStr}</strong>
+              <div className="mini-bar-track" style={{ width: 32, height: 3 }}>
+                <div className="mini-bar-fill" style={{ width: `${nitrogenPct}%`, background: nitrogenColor }} />
+              </div>
             </div>
           </div>
 
-          {/* Real-Time Dive Timer */}
-          <div className="compact-chip" title={`Dive Time · N₂ ${physics.nitrogenMinutes.toFixed(1)}m (PG ${pressureGroup})`}>
-            <Clock size={12} color="#7dd3fc" />
-            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{diveTimeStr}</strong>
-            <span
-              style={{
-                width: 5,
-                height: 5,
-                borderRadius: '50%',
-                backgroundColor: Math.floor(physics.elapsedSeconds) % 2 === 0 ? '#38bdf8' : 'rgba(56,189,248,0.25)',
-                display: 'inline-block',
-              }}
-            />
-          </div>
-
-          {/* Tank Pressure + Mini Graphical Bar */}
+          {/* Tank Pressure + Arc Gauge */}
           <div
-            className={`compact-chip ${tankLow || physics.lowAirWarning !== 'none' ? 'alert' : ''}`}
+            className={`compact-chip ${criticalAlert && (tankLow || physics.lowAirWarning !== 'none') ? 'alert alert-pulse' : ''}`}
             title={`Tank ${Math.round(physics.tankPressureBar)} bar · BCD ${physics.bcdAirLiters.toFixed(1)}L`}
           >
-            <Wind size={12} color={tankLow ? '#f87171' : '#7dd3fc'} />
-            <strong>{Math.round(physics.tankPressureBar)}</strong>
-            <div className="mini-bar-track">
-              <div
-                className="mini-bar-fill"
-                style={{
-                  width: `${Math.min(100, (physics.tankPressureBar / 200) * 100)}%`,
-                  background: tankLow ? '#ef4444' : physics.tankPressureBar < 80 ? '#f59e0b' : '#34d399',
-                }}
+            <svg width="18" height="18" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2.6" />
+              <circle
+                cx="10"
+                cy="10"
+                r="7.5"
+                fill="none"
+                stroke={tankLow ? '#ef4444' : physics.tankPressureBar < 80 ? '#f59e0b' : '#34d399'}
+                strokeWidth="2.6"
+                strokeDasharray={`${Math.min(47, (physics.tankPressureBar / 200) * 47)} 47`}
+                transform="rotate(-90 10 10)"
               />
-            </div>
+            </svg>
+            <strong>{Math.round(physics.tankPressureBar)}</strong>
           </div>
 
           {/* Graphical Buoyancy Balance + Vertical Velocity */}

@@ -8,6 +8,7 @@ class UnderwaterAudioHaptics {
   private lastBubbleTime = 0;
   private muted = false;
   private musicMaster: GainNode | null = null;
+  private musicFilter: BiquadFilterNode | null = null;
   private musicOscs: OscillatorNode[] = [];
   private musicTimer: number | null = null;
 
@@ -37,6 +38,7 @@ class UnderwaterAudioHaptics {
     master.connect(lpf);
     lpf.connect(ctx.destination);
     this.musicMaster = master;
+    this.musicFilter = lpf;
 
     // Warm sub-bass ocean drone (A1 55Hz + E2 82.4Hz)
     const freqs = [55, 82.41];
@@ -244,6 +246,86 @@ class UnderwaterAudioHaptics {
     filter.connect(gain);
     gain.connect(ctx.destination);
     noise.start();
+  }
+
+  public setDepthLowPass(depthM: number): void {
+    if (!this.ctx || !this.musicFilter) return;
+    const cutoff = Math.max(95, 290 - depthM * 5.2);
+    this.musicFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.25);
+  }
+
+  public playSpatialPing(pan: number, freq = 420): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    if (panner) {
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(panner);
+      panner.connect(ctx.destination);
+    } else {
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+    }
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  }
+
+  public playAscentAlarm(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [880, 1046].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      const t0 = ctx.currentTime + idx * 0.11;
+      osc.frequency.setValueAtTime(f, t0);
+      gain.gain.setValueAtTime(0.035, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.1);
+    });
+  }
+
+  public playSafetyStopCompleteChord(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = ctx.currentTime + idx * 0.07;
+      osc.frequency.setValueAtTime(f, t0);
+      gain.gain.setValueAtTime(0.06, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.58);
+    });
+  }
+
+  public triggerCollisionHaptic(): void {
+    this.triggerHaptic([45, 35, 60]);
+  }
+
+  public triggerLegendaryHaptic(): void {
+    this.triggerHaptic([18, 30, 18, 30, 28]);
+  }
+
+  public triggerHeartbeatHaptic(): void {
+    this.triggerHaptic([22, 90, 22]);
   }
 }
 

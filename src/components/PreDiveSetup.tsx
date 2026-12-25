@@ -59,6 +59,11 @@ import {
   MultiplayerSnapshot,
   generateRoomCode,
 } from '../engine/multiplayerRoom';
+import {
+  LENS_CATALOG,
+  LOADOUT_PRESETS,
+  PlayerProgression,
+} from '../engine/progressionStore';
 import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName } from '../i18n/translations';
 
 interface PreDiveSetupProps {
@@ -94,6 +99,14 @@ interface PreDiveSetupProps {
   onRefreshLeaderboard: () => void;
   onOpenTutorial: () => void;
   onStartDive: () => void;
+  progression?: PlayerProgression;
+  onUpdateProgression?: (next: PlayerProgression) => void;
+  batterySaver?: boolean;
+  onToggleBatterySaver?: () => void;
+  colorblindMode?: boolean;
+  onToggleColorblindMode?: () => void;
+  useJoystick?: boolean;
+  onToggleJoystick?: () => void;
 }
 
 export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
@@ -129,8 +142,17 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   onRefreshLeaderboard,
   onOpenTutorial,
   onStartDive,
+  progression,
+  onUpdateProgression,
+  batterySaver = false,
+  onToggleBatterySaver,
+  colorblindMode = false,
+  onToggleColorblindMode,
+  useJoystick = false,
+  onToggleJoystick,
 }) => {
   const [logbookOpen, setLogbookOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
   const [fbCfg, setFbCfg] = useState<FirebaseRoomConfig>(firebaseConfig);
   const [showFbCfg, setShowFbCfg] = useState(false);
@@ -240,6 +262,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </button>
           <button
             type="button"
+            className="chip-btn"
+            onClick={() => setSettingsOpen(true)}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            ⚙️ 畫質 / 鏡頭商店 / 設定
+          </button>
+          {progression && (
+            <span className="chip-btn active" style={{ padding: '8px 12px', fontSize: '0.85rem', cursor: 'default' }}>
+              🪙 {progression.diveCoins} 潛水幣
+            </span>
+          )}
+          <button
+            type="button"
             className={`chip-btn ${showAdvanced ? 'active' : ''}`}
             onClick={() => setShowAdvanced((v) => !v)}
             style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
@@ -281,6 +316,111 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             <span>
               身體氮氣累積：<strong style={{ color: '#38bdf8' }}>{currentResidualMin.toFixed(1)} 分鐘</strong>（組別 {currentPg}，下一支繼續累積）
             </span>
+          </div>
+        </div>
+      )}
+
+        <div style={{ margin: '0 auto 12px', maxWidth: 1120, display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {LOADOUT_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="chip-btn"
+              style={{ fontSize: '0.8rem', padding: '5px 11px' }}
+              onClick={() =>
+                onChangeGear({
+                  suitId: preset.suitId,
+                  cylinderId: preset.cylinderId,
+                  ballastWeightKg: preset.ballastKg,
+                })
+              }
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+      {settingsOpen && (
+        <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520, maxHeight: '84vh', overflowY: 'auto' }}>
+            <div className="modal-header">
+              <h3 style={{ margin: 0 }}>⚙️ 進階設定與水下裝備商店</h3>
+              <button type="button" className="icon-close" onClick={() => setSettingsOpen(false)}>✕</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {onToggleJoystick && (
+                  <button type="button" className={`chip-btn ${useJoystick ? 'active' : ''}`} onClick={onToggleJoystick}>
+                    🕹️ {useJoystick ? '虛擬搖桿: 開啟' : '虛擬搖桿: 關閉 (十字鍵)'}
+                  </button>
+                )}
+                {onToggleColorblindMode && (
+                  <button type="button" className={`chip-btn ${colorblindMode ? 'active' : ''}`} onClick={onToggleColorblindMode}>
+                    👁️ {colorblindMode ? '色弱高對比: 開啟' : '色弱高對比: 關閉'}
+                  </button>
+                )}
+                {onToggleBatterySaver && (
+                  <button type="button" className={`chip-btn ${batterySaver ? 'active' : ''}`} onClick={onToggleBatterySaver}>
+                    🔋 {batterySaver ? '省電 30FPS: 開啟' : '省電模式: 關閉'}
+                  </button>
+                )}
+              </div>
+
+              {progression && onUpdateProgression && (
+                <>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 4 }}>
+                    📷 水下相機鏡頭商店（餘額：🪙 {progression.diveCoins}）
+                  </div>
+                  {LENS_CATALOG.map((lens) => {
+                    const owned = progression.unlockedLenses.includes(lens.id);
+                    const equipped = progression.equippedLens === lens.id;
+                    return (
+                      <div key={lens.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.25)' }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{lens.name}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{lens.bonusDesc}</div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`chip-btn ${equipped ? 'active' : ''}`}
+                          onClick={() => {
+                            if (owned) {
+                              onUpdateProgression({ ...progression, equippedLens: lens.id });
+                            } else if (progression.diveCoins >= lens.cost) {
+                              onUpdateProgression({
+                                ...progression,
+                                diveCoins: progression.diveCoins - lens.cost,
+                                unlockedLenses: [...progression.unlockedLenses, lens.id],
+                                equippedLens: lens.id,
+                              });
+                            }
+                          }}
+                        >
+                          {equipped ? '使用中' : owned ? '裝備' : `🪙 ${lens.cost} 解鎖`}
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 4 }}>
+                    🎨 蛙鞋與防寒衣配色
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {['#facc15', '#38bdf8', '#fb7185', '#34d399', '#f97316'].map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        className={`chip-btn ${progression.finColorHex === hex ? 'active' : ''}`}
+                        style={{ backgroundColor: hex, color: '#0f172a', fontWeight: 800, minWidth: 42 }}
+                        onClick={() => onUpdateProgression({ ...progression, finColorHex: hex })}
+                      >
+                        蛙鞋
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
