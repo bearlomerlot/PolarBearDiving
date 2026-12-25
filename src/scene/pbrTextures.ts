@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export interface PbrTextureSet {
   map: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -21,12 +22,14 @@ export function createProceduralPbrSet(
 
   const colorCanvas = document.createElement('canvas');
   const bumpCanvas = document.createElement('canvas');
+  const normalCanvas = document.createElement('canvas');
   const roughCanvas = document.createElement('canvas');
-  colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
-  colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+  colorCanvas.width = bumpCanvas.width = normalCanvas.width = roughCanvas.width = size;
+  colorCanvas.height = bumpCanvas.height = normalCanvas.height = roughCanvas.height = size;
 
   const cCtx = colorCanvas.getContext('2d')!;
   const bCtx = bumpCanvas.getContext('2d')!;
+  const nCtx = normalCanvas.getContext('2d')!;
   const rCtx = roughCanvas.getContext('2d')!;
 
   const baseCol = new THREE.Color(baseHex);
@@ -34,7 +37,9 @@ export function createProceduralPbrSet(
 
   const cImg = cCtx.createImageData(size, size);
   const bImg = bCtx.createImageData(size, size);
+  const nImg = nCtx.createImageData(size, size);
   const rImg = rCtx.createImageData(size, size);
+  const heights = new Float32Array(size * size);
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -99,8 +104,9 @@ export function createProceduralPbrSet(
       const g = THREE.MathUtils.lerp(baseCol.g, accCol.g, Math.min(1, mixAccent));
       const b = THREE.MathUtils.lerp(baseCol.b, accCol.b, Math.min(1, mixAccent));
 
-      // Subtle cavity AO darkening
-      const ao = 0.76 + height * 0.24;
+      // Deeper crevice AO darkening (Step 3 porous rock & coral contact shading)
+      const ao = 0.60 + height * 0.40;
+      heights[y * size + x] = height;
 
       cImg.data[idx] = Math.round(r * ao * 255);
       cImg.data[idx + 1] = Math.round(g * ao * 255);
@@ -121,21 +127,47 @@ export function createProceduralPbrSet(
     }
   }
 
+  // Compute seamless tangent-space Normal Map via Sobel gradient from heightfield
+  const strength = kind === 'rock' || kind === 'coral' ? 3.2 : 2.1;
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dX = (heights[y * size + xp] - heights[y * size + xm]) * strength;
+      const dY = (heights[yp * size + x] - heights[ym * size + x]) * strength;
+      const nx = -dX;
+      const ny = -dY;
+      const nz = 1.0;
+      const invLen = 1.0 / Math.hypot(nx, ny, nz);
+      const idx = (y * size + x) * 4;
+      nImg.data[idx] = Math.round((nx * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((ny * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((nz * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+    }
+  }
+
   cCtx.putImageData(cImg, 0, 0);
   bCtx.putImageData(bImg, 0, 0);
+  nCtx.putImageData(nImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
 
   const map = configureRepeat(new THREE.CanvasTexture(colorCanvas), true);
   const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), false);
+  const normalMap = configureRepeat(new THREE.CanvasTexture(normalCanvas), false);
   const roughnessMap = configureRepeat(new THREE.CanvasTexture(roughCanvas), false);
 
   return {
     map,
     bumpMap,
+    normalMap,
     roughnessMap,
     dispose: () => {
       map.dispose();
       bumpMap.dispose();
+      normalMap.dispose();
       roughnessMap.dispose();
     },
   };

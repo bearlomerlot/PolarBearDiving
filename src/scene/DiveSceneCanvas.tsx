@@ -1,9 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   ControlInputs,
   DiveSite,
@@ -129,11 +125,12 @@ function buildOceanEnvironmentGroup(
   const sandPbr = createProceduralPbrSet('sand', site.panorama.palette.seabed, '#e7d5b5');
   sandPbr.map.repeat.set(9, 9);
   sandPbr.bumpMap.repeat.set(9, 9);
+  sandPbr.normalMap.repeat.set(9, 9);
   sandPbr.roughnessMap.repeat.set(9, 9);
   const seabedMat = new THREE.MeshStandardMaterial({
     map: sandPbr.map,
-    bumpMap: sandPbr.bumpMap,
-    bumpScale: 0.25,
+    normalMap: sandPbr.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: sandPbr.roughnessMap,
     roughness: 0.9,
     metalness: 0.02,
@@ -236,8 +233,8 @@ function buildOceanEnvironmentGroup(
   const rockPbr = createProceduralPbrSet('rock', '#52606d', '#1f5e56');
   const rockBaseMat = new THREE.MeshStandardMaterial({
     map: rockPbr.map,
-    bumpMap: rockPbr.bumpMap,
-    bumpScale: 0.3,
+    normalMap: rockPbr.normalMap,
+    normalScale: new THREE.Vector2(1.25, 1.25),
     roughnessMap: rockPbr.roughnessMap,
     roughness: 0.88,
   });
@@ -431,8 +428,8 @@ function buildOceanEnvironmentGroup(
     moundGeo.scale(1.2, 0.78, 1.1);
     const moundMat = new THREE.MeshStandardMaterial({
       map: coralPbrs[0].map,
-      bumpMap: coralPbrs[0].bumpMap,
-      bumpScale: 0.18,
+      normalMap: coralPbrs[0].normalMap,
+      normalScale: new THREE.Vector2(1.1, 1.1),
       roughness: 0.72,
     });
     if (uwUniforms) applyBeerLambertUnderwaterShader(moundMat, uwUniforms, 0.24);
@@ -720,8 +717,8 @@ function buildOceanEnvironmentGroup(
     const wreckScale = site.id === 'orchid-island-wreck' ? 52.0 : 40.0;
     tryInstantiateMarineGlb('shipwreck', wreckScale, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
-      const wy = floorDepth + getSeabedHeight(0, -16, site, entryMethod) - 0.55;
-      loaded.model.position.set(0, wy, -16);
+      const wy = floorDepth + getSeabedHeight(0, -28, site, entryMethod) - 0.55;
+      loaded.model.position.set(0, wy, -28);
       loaded.model.rotation.set(0.08, 0.48, -0.12);
       if (uwUniforms) {
         loaded.model.traverse((child) => {
@@ -1211,26 +1208,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.shadowMap.enabled = batterySaver ? false : qCfg.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
-
-    // Step 1 Visual Upgrade: Post-processing UnrealBloomPass + OutputPass (High quality, non-battery-saver)
-    let composer: EffectComposer | null = null;
-    let bloomPass: UnrealBloomPass | null = null;
-    if (qualityMode === 'high' && !batterySaver) {
-      try {
-        const w = Math.max(1, container.clientWidth);
-        const h = Math.max(1, container.clientHeight);
-        composer = new EffectComposer(renderer);
-        composer.setPixelRatio(Math.min(window.devicePixelRatio, qCfg.maxPixelRatio));
-        composer.setSize(w, h);
-        composer.addPass(new RenderPass(scene, camera));
-        bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.34, 0.52, 0.78);
-        composer.addPass(bloomPass);
-        composer.addPass(new OutputPass());
-      } catch {
-        composer = null;
-        bloomPass = null;
-      }
-    }
 
     // WebGL Context Loss & Restore handler + telemetry
     const onContextLost = (e: Event) => {
@@ -1897,10 +1874,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      composer?.setSize(w, h);
-      bloomPass?.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(container);
 
     // 9. Animation Loop
     let rafId = 0;
@@ -2653,14 +2631,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      if (bloomPass) {
-        bloomPass.strength = phys.isNightDive ? 0.16 : 0.22 + phys.ambientLight * 0.16;
-      }
-      if (composer) {
-        composer.render();
-      } else {
-        renderer.render(scene, camera);
-      }
+      renderer.render(scene, camera);
 
       if (capturePhotoRequestRef.current) {
         const cb = capturePhotoRequestRef.current;
@@ -2764,6 +2735,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       audioHaptics.stopUnderwaterAmbience();
       window.removeEventListener('deviceorientation', onDeviceOrientation);
       window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
       softParticleTex.dispose();
       blenderPanoTex.dispose();
       fishBatches.forEach((b) => {
@@ -2784,7 +2756,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         entry.labelMat.dispose();
       });
       remoteMap.clear();
-      composer?.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);
     };
