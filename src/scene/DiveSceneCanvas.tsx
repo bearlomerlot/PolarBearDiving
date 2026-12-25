@@ -2057,6 +2057,31 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       .then((h: DiverInstanceHandle) => {
         if (cancelled) return;
         h.group.visible = false;
+        h.group.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = (child as THREE.Mesh).material;
+            if (m instanceof THREE.MeshStandardMaterial) {
+              m.roughness = Math.min(m.roughness, 0.45);
+              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+            }
+          }
+        });
+        // Add regulator hose curve, tank pressure gauge & reflective fin trim
+        const hoseCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.08, 0.18, -0.35),
+          new THREE.Vector3(0.24, 0.12, -0.15),
+          new THREE.Vector3(0.18, 0.04, 0.28),
+        ]);
+        const hoseMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(hoseCurve, 10, 0.016, 6, false),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45 })
+        );
+        const spgGauge = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.025, 10),
+          new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.35, roughness: 0.25 })
+        );
+        spgGauge.position.set(-0.22, -0.05, 0.08);
+        h.group.add(hoseMesh, spgGauge);
         scene.add(h.group);
         playerDiverHandle = h;
       })

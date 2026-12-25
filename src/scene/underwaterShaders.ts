@@ -169,8 +169,11 @@ export function createUnderwaterDomeShaderMaterial(
         float zenithFade = smoothstep(0.42, 0.94, h) * (1.0 - uDepthRatio * 0.6);
         vec3 sunGlow = uSurfaceColor * 1.25 * rayMask * zenithFade * 0.45 * (1.0 - uNightMode);
 
+        // Seamless horizon scatter blend so seabed outer rim melts into deep ocean
+        float horizonBand = exp(-pow((h - 0.48) * 5.5, 2.0));
         vec3 finalCol = (baseCol * (0.48 + uAmbientLight * 0.72) + sunGlow + rippleLight);
-        finalCol = mix(finalCol, vec3(0.45, 0.8, 0.94), 0.16 * (1.0 - uNightMode));
+        finalCol = mix(finalCol, uDeepColor * 0.95, horizonBand * 0.38);
+        finalCol = mix(finalCol, vec3(0.45, 0.8, 0.94), 0.14 * (1.0 - uNightMode));
         finalCol *= mix(1.0, 0.14, uNightMode);
 
         gl_FragColor = vec4(finalCol, 1.0);
@@ -456,18 +459,20 @@ export function createSnellsWindowShaderMaterial(surfaceHex: string): THREE.Shad
         float r = length(p);
         if (r > 1.0) discard;
 
-        // Animated water surface ripple distortion
+        // Animated water surface ripple distortion + wave-crest caustic rim
         float w1 = sin(p.x * 14.0 + uTime * 1.6 + sin(p.y * 10.0 - uTime * 1.1));
         float w2 = cos(p.y * 18.0 - uTime * 1.4 + cos(p.x * 12.0 + uTime * 0.9));
-        float ripple = (w1 * 0.55 + w2 * 0.45) * 0.08;
+        float w3 = sin((p.x - p.y) * 24.0 + uTime * 2.1);
+        float ripple = (w1 * 0.5 + w2 * 0.35 + w3 * 0.15) * 0.085;
 
-        // Snell's critical angle inner core + feathered ripple edge
-        float core = 1.0 - smoothstep(0.08, 0.72 + ripple, r);
+        // Snell's critical angle inner core + feathered caustic rim
+        float core = 1.0 - smoothstep(0.08, 0.70 + ripple, r);
+        float rimRing = exp(-pow((r - (0.68 + ripple * 0.6)) * 9.0, 2.0)) * (0.55 + 0.45 * w3);
         float halo = 1.0 - smoothstep(0.35, 0.98, r);
-        float glint = pow(max(0.0, w1 * w2), 2.0) * (1.0 - r) * 0.45;
+        float glint = pow(max(0.0, w1 * w2), 2.0) * (1.0 - r) * 0.55;
 
-        vec3 col = mix(uSurfaceColor, vec3(0.92, 0.99, 1.0), core * 0.72 + glint);
-        float alpha = clamp((core * 0.55 + halo * 0.22 + glint) * uAmbientLight, 0.0, 0.85);
+        vec3 col = mix(uSurfaceColor, vec3(0.94, 0.99, 1.0), clamp(core * 0.72 + glint + rimRing * 0.5, 0.0, 1.0));
+        float alpha = clamp((core * 0.55 + halo * 0.22 + rimRing * 0.28 + glint) * uAmbientLight, 0.0, 0.9);
         gl_FragColor = vec4(col, alpha);
       }
     `,

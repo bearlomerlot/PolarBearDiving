@@ -77,13 +77,14 @@ export function createProceduralPbrSet(
         mixAccent = patch > 0.48 ? (patch - 0.48) * 1.9 : 0;
         rough = 0.42 + mixAccent * 0.52; // bare wet steel is glossier, rust is rough
       } else if (kind === 'rock') {
-        // Layered volcanic/limestone rock with algae in crevices
-        const strata =
-          Math.sin(v * 5 + Math.sin(u * 3) * 1.4) * 0.5 + 0.5;
+        // Multi-octave volcanic/limestone rock with fractures, calcified rims & algae crevices
+        const strata = Math.sin(v * 5 + Math.sin(u * 3) * 1.4) * 0.5 + 0.5;
+        const crack = Math.abs(Math.sin(u * 7 - v * 4 + Math.cos(v * 6) * 0.9));
+        const fissure = crack < 0.14 ? -0.32 * (1 - crack / 0.14) : 0;
         const grit = pseudoNoise(x, y, 71);
-        height = strata * 0.6 + grit * 0.4;
+        height = Math.max(0, Math.min(1, strata * 0.48 + crack * 0.22 + grit * 0.3 + fissure));
         mixAccent = height < 0.42 ? (0.42 - height) * 2.1 : 0; // algae in crevices
-        rough = 0.75 + grit * 0.22;
+        rough = 0.72 + grit * 0.24;
       } else if (kind === 'neoprene') {
         // Wetsuit/drysuit diamond-knit neoprene fabric grain
         const weave = ((x % 4 === 0 ? 1 : 0) + (y % 4 === 0 ? 1 : 0)) * 0.25;
