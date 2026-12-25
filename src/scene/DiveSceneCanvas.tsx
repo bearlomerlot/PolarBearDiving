@@ -22,6 +22,7 @@ import {
 import { createCausticTexture, createProceduralPbrSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
+  createBackscatterParticleShaderMaterial,
   createFlowingLightShaftMaterial,
   createSnellsWindowShaderMaterial,
   createSoftParticleTexture,
@@ -1495,38 +1496,36 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       });
     });
 
-    // 5. Soft Micro-Bubbles & Marine Snow Particles (drifting with ocean current)
+    // 5. Backscatter Marine Snow & Shimmering Micro-Bubbles (Step 4)
     const particleCount = qCfg.marineSnowCount;
     const particlePositions = new Float32Array(particleCount * 3);
+    const particleSeeds = new Float32Array(particleCount);
     for (let i = 0; i < particleCount; i++) {
       particlePositions[i * 3] = (Math.random() - 0.5) * 160;
       particlePositions[i * 3 + 1] = -Math.random() * site.maxDepthM;
       particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 160;
+      particleSeeds[i] = Math.random();
     }
     const particleGeo = new THREE.BufferGeometry();
     particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    particleGeo.setAttribute('aSeed', new THREE.BufferAttribute(particleSeeds, 1));
     const softParticleTex = createSoftParticleTexture();
-    const particleMat = new THREE.PointsMaterial({
-      color: '#e0f2fe',
-      map: softParticleTex,
-      size: 0.34,
-      transparent: true,
-      opacity: 0.68,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
+    const particleMat = createBackscatterParticleShaderMaterial(uwUniforms);
+    particleMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, qCfg.maxPixelRatio);
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Exhale 3D rising bubbles (upgraded with bubbles_2.glb for both player & buddy divers)
+    // Exhale 3D rising bubbles (upgraded with bubbles_2.glb + iridescent rim sheen)
     const exhaleCount = 48;
     const fallbackExhaleGeo = new THREE.SphereGeometry(0.025, 8, 8);
     const exhaleMat = new THREE.MeshStandardMaterial({
       color: '#e0f2fe',
-      roughness: 0.1,
-      metalness: 0.2,
+      emissive: '#7dd3fc',
+      emissiveIntensity: 0.28,
+      roughness: 0.06,
+      metalness: 0.18,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.72,
     });
     const exhaleBubbles: { mesh: THREE.Mesh; life: number; vx: number; vy: number; vz: number }[] = [];
     for (let i = 0; i < exhaleCount; i++) {
@@ -2230,7 +2229,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const baseVisFog = THREE.MathUtils.clamp(0.85 / Math.max(5, site.visibilityM), 0.011, 0.044);
       const targetFog = phys.lowVisibilityActive ? 0.095 : baseVisFog;
       fogObj.density += (targetFog - fogObj.density) * 0.05;
-      particleMat.color.set(phys.isNightDive ? '#38bdf8' : '#e0f2fe');
 
       // Low beam stays gentle & warm; High beam shines noticeably brighter & farther
       const beamPower: Record<FlashlightMode, number> = { off: 0, low: 20, high: 115 };

@@ -523,3 +523,88 @@ export function createFlowingLightShaftMaterial(
     `,
   });
 }
+
+/**
+ * Step 4: Backscatter & Sunbeam Marine Snow ShaderMaterial.
+ * Suspended particles twinkle in sunbeams and glow with warm bokeh backscatter
+ * when illuminated by the diver's flashlight cone.
+ */
+export function createBackscatterParticleShaderMaterial(
+  uniforms: UnderwaterOpticsUniforms
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: uniforms.uTime,
+      uCamPos: uniforms.uCamPos,
+      uFlashlightPos: uniforms.uFlashlightPos,
+      uFlashlightDir: uniforms.uFlashlightDir,
+      uFlashlightPower: uniforms.uFlashlightPower,
+      uNightMode: uniforms.uNightMode,
+      uAmbientLight: uniforms.uAmbientLight,
+      uPixelRatio: { value: 1.0 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      uniform float uTime;
+      uniform vec3 uFlashlightPos;
+      uniform vec3 uFlashlightDir;
+      uniform float uFlashlightPower;
+      uniform float uPixelRatio;
+      varying float vSeed;
+      varying float vTorchHit;
+      varying float vDist;
+      varying float vDepthFade;
+
+      void main() {
+        vSeed = aSeed;
+        vec3 pos = position;
+        pos.x += sin(uTime * 0.7 + aSeed * 12.0) * 0.25;
+        pos.z += cos(uTime * 0.6 + aSeed * 9.0) * 0.25;
+
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+        vec3 toPart = worldPos.xyz - uFlashlightPos;
+        float tDist = length(toPart);
+        float cone = smoothstep(0.76, 0.96, dot(toPart / max(tDist, 0.001), normalize(uFlashlightDir)));
+        vTorchHit = uFlashlightPower * cone * exp(-tDist * 0.09);
+
+        vec4 mvPosition = viewMatrix * worldPos;
+        vDist = max(0.8, -mvPosition.z);
+        vDepthFade = exp(-max(0.0, -worldPos.y) * 0.035);
+
+        float sizeMult = 0.7 + fract(aSeed * 7.13) * 0.85;
+        gl_PointSize = clamp((1.0 + vTorchHit * 1.45) * sizeMult * (90.0 / vDist) * uPixelRatio, 1.5, 22.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uNightMode;
+      uniform float uAmbientLight;
+      varying float vSeed;
+      varying float vTorchHit;
+      varying float vDist;
+      varying float vDepthFade;
+
+      void main() {
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float r = length(c) * 2.0;
+        if (r > 1.0) discard;
+
+        float bokeh = pow(1.0 - r, 2.2);
+        float twinkle = 0.65 + 0.35 * sin(uTime * 2.6 + vSeed * 25.0);
+        float distFade = exp(-vDist * 0.042);
+
+        vec3 ambientCol = mix(vec3(0.45, 0.86, 1.0), vec3(0.18, 0.55, 0.85), uNightMode);
+        vec3 torchCol = vec3(1.0, 0.92, 0.72);
+        vec3 col = mix(ambientCol, torchCol, clamp(vTorchHit * 1.25, 0.0, 1.0));
+
+        float baseAlpha = mix(0.32 * uAmbientLight * vDepthFade, 0.08, uNightMode);
+        float alpha = bokeh * twinkle * distFade * (baseAlpha + vTorchHit * 0.78);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+      }
+    `,
+  });
+}
