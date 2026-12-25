@@ -18,7 +18,7 @@ export function createProceduralPbrSet(
   baseHex: string,
   accentHex: string
 ): PbrTextureSet {
-  const size = 384;
+  const size = 512;
 
   const colorCanvas = document.createElement('canvas');
   const bumpCanvas = document.createElement('canvas');
@@ -256,6 +256,10 @@ function configureRepeat(tex: THREE.CanvasTexture, isSrgb: boolean): THREE.Canva
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   if (isSrgb) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
@@ -272,7 +276,7 @@ function pseudoNoise(x: number, y: number, seed: number): number {
  * so the underwater teddy bear looks genuinely soft and furry instead of smooth/blocky.
  */
 export function createPlushFurPbrSet(): PbrTextureSet {
-  const size = 256;
+  const size = 512;
   const cCanvas = document.createElement('canvas');
   const bCanvas = document.createElement('canvas');
   const nCanvas = document.createElement('canvas');

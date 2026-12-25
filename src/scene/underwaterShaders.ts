@@ -21,10 +21,10 @@ export interface UnderwaterQualityConfig {
  */
 export const QUALITY_PRESETS: Record<QualityTier, UnderwaterQualityConfig> = {
   high: {
-    maxPixelRatio: 1.75,
+    maxPixelRatio: 2.0,
     antialias: true,
     enableShadows: true,
-    shadowMapSize: 1024,
+    shadowMapSize: 2048,
     seabedSegments: 96,
     coralCount: 84,
     instancedCoralCount: 14000,
@@ -195,7 +195,8 @@ export function createSwimmingFishShaderMaterial(
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
-    alphaTest: 0.18,
+    alphaTest: 0.14,
+    alphaToCoverage: true,
     side: THREE.DoubleSide,
     uniforms: {
       uMap: { value: fishTexture },

@@ -1,5 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import {
   ControlInputs,
   DiveSite,
@@ -330,7 +335,8 @@ function buildOceanEnvironmentGroup(
   ].map((tex, idx) => {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      alphaTest: 0.22,
+      alphaTest: 0.14,
+      alphaToCoverage: true,
       side: THREE.DoubleSide,
       roughness: 0.72,
     });
@@ -1287,6 +1293,33 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
+    const maxAniso =
+      qualityMode === 'high' ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 4;
+
+    let composer: EffectComposer | null = null;
+    let fxaaPass: ShaderPass | null = null;
+    if (qualityMode === 'high' && !batterySaver) {
+      const initW = Math.max(1, container.clientWidth);
+      const initH = Math.max(1, container.clientHeight);
+      const initPr = renderer.getPixelRatio();
+      const rt = new THREE.WebGLRenderTarget(
+        Math.max(1, Math.round(initW * initPr)),
+        Math.max(1, Math.round(initH * initPr)),
+        {
+          type: THREE.HalfFloatType,
+          samples: qCfg.antialias ? 4 : 0,
+        }
+      );
+      composer = new EffectComposer(renderer, rt);
+      composer.setPixelRatio(initPr);
+      composer.setSize(initW, initH);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new OutputPass());
+      fxaaPass = new ShaderPass(FXAAShader);
+      fxaaPass.material.uniforms['resolution'].value.set(1 / (initW * initPr), 1 / (initH * initPr));
+      composer.addPass(fxaaPass);
+    }
+
     // WebGL Context Loss & Restore handler + telemetry
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -1304,6 +1337,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const blenderPanoTex = blenderTexLoader.load(blenderPanoUrl);
     blenderPanoTex.colorSpace = THREE.SRGBColorSpace;
     blenderPanoTex.mapping = THREE.EquirectangularReflectionMapping;
+    blenderPanoTex.anisotropy = maxAniso;
 
     const panoGeo = new THREE.SphereGeometry(280, 48, 32);
     const panoMat = createUnderwaterDomeShaderMaterial(
@@ -1324,6 +1358,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = qCfg.shadowMapSize;
       sunLight.shadow.mapSize.height = qCfg.shadowMapSize;
+      sunLight.shadow.radius = 2.5;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.02;
       sunLight.shadow.camera.near = 5;
       sunLight.shadow.camera.far = 90;
       const d = 28;
@@ -2039,6 +2076,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (composer) {
+        const pr = renderer.getPixelRatio();
+        composer.setPixelRatio(pr);
+        composer.setSize(w, h);
+        if (fxaaPass) {
+          fxaaPass.material.uniforms['resolution'].value.set(1 / (w * pr), 1 / (h * pr));
+        }
+      }
     };
     window.addEventListener('resize', onResize);
     const resizeObserver =
@@ -2279,9 +2324,28 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (fps < 34 && currentPixelRatio > 1.0) {
           currentPixelRatio = 1.0;
           renderer.setPixelRatio(1.0);
+          if (composer && container) {
+            const cw = Math.max(1, container.clientWidth);
+            const ch = Math.max(1, container.clientHeight);
+            composer.setPixelRatio(1.0);
+            composer.setSize(cw, ch);
+            if (fxaaPass) fxaaPass.material.uniforms['resolution'].value.set(1 / cw, 1 / ch);
+          }
         } else if (fps > 52 && currentPixelRatio < Math.min(window.devicePixelRatio, qCfg.maxPixelRatio)) {
           currentPixelRatio = Math.min(window.devicePixelRatio, qCfg.maxPixelRatio);
           renderer.setPixelRatio(currentPixelRatio);
+          if (composer && container) {
+            const cw = Math.max(1, container.clientWidth);
+            const ch = Math.max(1, container.clientHeight);
+            composer.setPixelRatio(currentPixelRatio);
+            composer.setSize(cw, ch);
+            if (fxaaPass) {
+              fxaaPass.material.uniforms['resolution'].value.set(
+                1 / (cw * currentPixelRatio),
+                1 / (ch * currentPixelRatio)
+              );
+            }
+          }
         }
       }
       const t = nowMs * 0.001;
@@ -2872,7 +2936,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      renderer.render(scene, camera);
+      if (composer && !batterySaver) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
 
       if (capturePhotoRequestRef.current) {
         const cb = capturePhotoRequestRef.current;
@@ -2997,6 +3065,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         entry.labelMat.dispose();
       });
       remoteMap.clear();
+      composer?.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);
     };

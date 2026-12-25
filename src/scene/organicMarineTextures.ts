@@ -8,11 +8,14 @@ export function createCoralSpriteTexture(
   kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip' | 'crinoid' | 'seagrass'
 ): THREE.CanvasTexture {
   const size = 256;
+  const texSize = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = texSize;
+  canvas.height = texSize;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, size, size);
+  ctx.clearRect(0, 0, texSize, texSize);
+  ctx.save();
+  ctx.scale(2, 2);
 
   if (kind === 'staghorn') {
     // Thick, bold branching staghorn coral (clearly visible underwater, not needle-thin)
@@ -213,8 +216,13 @@ export function createCoralSpriteTexture(
     }
   }
 
+  ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -233,10 +241,12 @@ export function createFishSpriteTexture(kind: FishSpriteKind): THREE.CanvasTextu
   const w = 256;
   const h = 128;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * 2;
+  canvas.height = h * 2;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, w, h);
+  ctx.clearRect(0, 0, w * 2, h * 2);
+  ctx.save();
+  ctx.scale(2, 2);
 
   const cx = w * 0.54;
   const cy = h * 0.5;
@@ -359,8 +369,13 @@ export function createFishSpriteTexture(kind: FishSpriteKind): THREE.CanvasTextu
   ctx.arc(w * 0.79, cy - 6.5, 1.6, 0, Math.PI * 2);
   ctx.fill();
 
+  ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -370,9 +385,11 @@ export function createFishSpriteTexture(kind: FishSpriteKind): THREE.CanvasTextu
 export function createMantaSpottedTexture(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = size * 2;
+  canvas.height = size * 2;
   const ctx = canvas.getContext('2d')!;
+  ctx.save();
+  ctx.scale(2, 2);
 
   const grad = ctx.createLinearGradient(0, 0, 0, size);
   grad.addColorStop(0, '#1e293b');
@@ -391,7 +408,12 @@ export function createMantaSpottedTexture(): THREE.CanvasTexture {
     ctx.fill();
   }
 
+  ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   return tex;
 }

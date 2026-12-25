@@ -58,10 +58,25 @@ function normalizeImportedGlbMaterials(root: THREE.Object3D): void {
         if (mat instanceof THREE.MeshStandardMaterial) {
           mat.fog = true;
           mat.envMapIntensity = 0.75;
-          if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
-          if (mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-          if (mat.normalMap) mat.normalMap.colorSpace = THREE.NoColorSpace;
-          if (mat.roughnessMap) mat.roughnessMap.colorSpace = THREE.NoColorSpace;
+          if (mat.map) {
+            mat.map.colorSpace = THREE.SRGBColorSpace;
+            mat.map.generateMipmaps = true;
+            mat.map.minFilter = THREE.LinearMipmapLinearFilter;
+            mat.map.magFilter = THREE.LinearFilter;
+            mat.map.anisotropy = 8;
+          }
+          if (mat.emissiveMap) {
+            mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+            mat.emissiveMap.anisotropy = 8;
+          }
+          if (mat.normalMap) {
+            mat.normalMap.colorSpace = THREE.NoColorSpace;
+            mat.normalMap.anisotropy = 8;
+          }
+          if (mat.roughnessMap) {
+            mat.roughnessMap.colorSpace = THREE.NoColorSpace;
+            mat.roughnessMap.anisotropy = 8;
+          }
           if (mat.metalnessMap) mat.metalnessMap.colorSpace = THREE.NoColorSpace;
           if (mat.aoMap) mat.aoMap.colorSpace = THREE.NoColorSpace;
           mat.needsUpdate = true;
