@@ -84,7 +84,7 @@ export const DIVE_SITES: DiveSite[] = [
     baseCurrentSpeedMs: 0.42,
     currentDirectionDeg: 185,
     description:
-      'Blender 5.3 擬真建模測試：墾丁出水口岸潛斜坡、消波堤塊、中央白珊瑚砂道、左右雙礁脈與外側 18-26m 斷層。',
+      '墾丁核三廠出水口實景：3–5m 消波塊淺礁滿佈軸孔珊瑚、右側軟珊瑚秘密花園（皮革／手指／棘穗軟珊瑚）、5–15m 玫瑰與石珊瑚斜坡、3 座穿洞山洞與外側斷層。',
     panorama: {
       youtubeVideoId: 'eKumVFvGHFA',
       youtubeUrl: 'https://youtu.be/eKumVFvGHFA?si=CrEQugIxGcac-1eZ',
@@ -566,34 +566,6 @@ export const DIVE_SITES: DiveSite[] = [
         deep: '#0f6a91',
         seabed: '#f5efe0',
         sunbeam: '#e0f2fe',
-      },
-    },
-    landmarks: [],
-  },
-  {
-    id: 'monterey-kelp-forest',
-    name: '🌿 美國・蒙特雷巨藻森林 (Monterey Kelp Forest)',
-    region: 'California, USA (36.6°N · Pacific)',
-    latitude: 36.6,
-    climate: 'temperate',
-    topography: 'kelp-forest',
-    maxDepthM: 18,
-    summerSurfaceTempC: 15.5,
-    winterSurfaceTempC: 11.5,
-    thermoclineDepthM: 10,
-    thermoclineDropC: 2.8,
-    visibilityM: 16,
-    baseCurrentSpeedMs: 0.28,
-    currentDirectionDeg: 185,
-    description:
-      '陽光穿透高聳海藻林形成夢幻天使光柱，岩礁間藏著海鰻與溫帶魚群。',
-    panorama: {
-      palette: {
-        surface: '#6ee7b7',
-        midwater: '#2dd4bf',
-        deep: '#0f5c63',
-        seabed: '#cfc9b4',
-        sunbeam: '#d1fae5',
       },
     },
     landmarks: [],

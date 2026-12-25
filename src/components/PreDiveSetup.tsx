@@ -52,6 +52,7 @@ import {
   computeLightingState,
   computeWaterTemperatureC,
   formatDirectionLabel,
+  generateSiteMarineLife,
 } from '../engine/environmentEngine';
 import { DiveLogEntry } from '../engine/diveLogbook';
 import {
@@ -865,6 +866,44 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             <div>
               <Droplets size={14} />
               <span>{t.visibilityLabel} {customMap.useCustomMap ? customMap.visibilityM : site.visibilityM}m</span>
+            </div>
+          </div>
+
+          {/* Structured Dive Site Briefing */}
+          <div
+            style={{
+              marginTop: 8,
+              padding: '9px 11px',
+              borderRadius: 11,
+              background: 'rgba(15, 23, 42, 0.72)',
+              border: '1px solid rgba(56, 189, 248, 0.28)',
+              fontSize: '0.78rem',
+              lineHeight: 1.45,
+              color: '#cbd5e1',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            }}
+          >
+            <strong style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>📋 潛點潛水簡報 (Dive Briefing)</strong>
+            <div>
+              • <strong>潛水計畫：</strong>目標深度 8m → {Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification])}m · 建議時間 25–40 分鐘 · 結束前 5m/3min 安全停留
+            </div>
+            <div>
+              • <strong>水溫與溫躍層：</strong>表層 {surfaceTemp}°C → 深層 {deepTemp}°C（溫躍層約 {site.thermoclineDepthM}m，溫差 −{site.thermoclineDropC}°C）
+            </div>
+            <div>
+              • <strong>地形與出入水：</strong>{t.topographies[site.topography] || site.topography} · 建議{plan.entryMethod === 'boat' ? t.boatDive : t.shoreDive} · 海流 {currentDir} ({currentSpeed} m/s)
+            </div>
+            <div>
+              • <strong>預期水下生態：</strong>
+              {site.climate === 'subpolar'
+                ? '寒帶玄武岩／海藻冷水生態（無熱帶珊瑚與熱帶魚）'
+                : '軸孔珊瑚、軟珊瑚／海扇、玫瑰珊瑚與礁魚群'}
+              {' · '}
+              {Array.from(new Set(generateSiteMarineLife(site, month).map((s) => s.species.commonName)))
+                .slice(0, 5)
+                .join('、')}
             </div>
           </div>
 

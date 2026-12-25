@@ -140,7 +140,7 @@ function buildOceanEnvironmentGroup(
       groundAtZero: false,
     })
       .then(({ model }) => {
-        model.position.set(0, floorDepth - 0.8, 0);
+        model.position.set(0, floorDepth - (site.id === 'kenting-outlet' ? 1.5 : 0.8), 0);
         env.add(model);
       })
       .catch(() => {});
@@ -256,11 +256,13 @@ function buildOceanEnvironmentGroup(
       for (let i = 0; i < spritePerBatch; i++) {
         const seed = mIdx * 2000 + i + 1;
         const angle = hash01(seed) * Math.PI * 2;
-        // Uniformly spread across 3.5m..86m so coral reefs aren't clustered in one spot
-        const dist = 3.5 + Math.sqrt(hash01(seed + 1)) * 82;
+        // Uniformly spread across 2.5m..84m (Outlet packs extra dense foreground & ridge corals)
+        const maxDist = site.id === 'kenting-outlet' ? 52 : 82;
+        const dist = 2.5 + Math.sqrt(hash01(seed + 1)) * maxDist;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
-        const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.25;
+        const yOffset = site.id === 'kenting-outlet' ? 0.25 : -0.25;
+        const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) + yOffset;
         const sc = 1.05 + hash01(seed + 2) * 1.45;
 
         coralDummy.position.set(x, y, z);
