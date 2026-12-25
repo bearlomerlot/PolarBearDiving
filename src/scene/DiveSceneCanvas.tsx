@@ -153,7 +153,7 @@ function buildOceanEnvironmentGroup(
       groundAtZero: false,
     })
       .then(({ model }) => {
-        model.position.set(0, floorDepth - (site.id === 'kenting-outlet' ? 1.5 : 0.8), 0);
+        model.position.set(0, floorDepth + (site.id === 'kenting-outlet' ? 7.0 : -0.8), 0);
         if (uwUniforms) {
           model.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
@@ -318,6 +318,7 @@ function buildOceanEnvironmentGroup(
   const whipTex = createCoralSpriteTexture('whip');
   const crinoidTex = createCoralSpriteTexture('crinoid');
   const seagrassTex = createCoralSpriteTexture('seagrass');
+  const coralSwayAmps = [0.04, 0.16, 0.18, 0.03, 0.22, 0.18, 0.24];
   const spriteCoralMats = [
     staghornTex,
     seafanTex,
@@ -326,14 +327,14 @@ function buildOceanEnvironmentGroup(
     whipTex,
     crinoidTex,
     seagrassTex,
-  ].map((tex) => {
+  ].map((tex, idx) => {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       alphaTest: 0.22,
       side: THREE.DoubleSide,
       roughness: 0.72,
     });
-    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.14);
+    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.14, coralSwayAmps[idx]);
     return mat;
   });
 
@@ -2248,7 +2249,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       fogObj.color.set(
         phys.isNightDive ? '#020617' : phys.lowVisibilityActive ? '#164e63' : site.panorama.palette.deep
       );
-      const baseVisFog = THREE.MathUtils.clamp(1.35 / Math.max(5, site.visibilityM), 0.016, 0.062);
+      const baseVisFog = THREE.MathUtils.clamp(0.85 / Math.max(5, site.visibilityM), 0.011, 0.044);
       const targetFog = phys.lowVisibilityActive ? 0.095 : baseVisFog;
       fogObj.density += (targetFog - fogObj.density) * 0.05;
       particleMat.color.set(phys.isNightDive ? '#38bdf8' : '#e0f2fe');

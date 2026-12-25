@@ -54,8 +54,9 @@ export function getSeabedHeight(
         Math.cos(x * 0.22 - z * 0.18) * 0.8);
     const sandRipples = (1.0 - ridgeMask) * 0.15 * Math.sin(z * 1.2 + meanderX * 0.3);
     const shoreSlope = Math.max(0.0, (z - 26.0) * 0.32);
-    const dropOff = -10.5 * (0.5 * (1.0 + Math.tanh((-z - 28.0) * 0.2)));
-    y = ridgeHeight + sandRipples + shoreSlope + dropOff;
+    const dropOff = -10.5 * (0.5 * (1.0 + Math.tanh((-z - 34.0) * 0.2)));
+    // +8.5m plateau lift so Kenting Outlet's shallow coral garden sits at 9m-15m right under the 8m spawn
+    y = 8.5 + ridgeHeight + sandRipples + shoreSlope + dropOff;
   } else if (site.topography === 'cold-fjord') {
     // 18m-24m jagged V-shaped basalt fjord canyon with stepped rock shelves
     const canyon = Math.min(14.0, Math.abs(x * 0.42)) - 6.5;

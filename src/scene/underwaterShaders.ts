@@ -312,9 +312,11 @@ export function createUnderwaterOpticsUniforms(): UnderwaterOpticsUniforms {
 export function applyBeerLambertUnderwaterShader(
   mat: THREE.MeshStandardMaterial,
   uniforms: UnderwaterOpticsUniforms,
-  causticsStrength = 0.28
+  causticsStrength = 0.28,
+  swayAmplitude = 0.0
 ): THREE.MeshStandardMaterial {
-  mat.customProgramCacheKey = () => `uw-beer-caustics-${causticsStrength.toFixed(2)}`;
+  mat.customProgramCacheKey = () =>
+    `uw-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uUwTime = uniforms.uTime;
     shader.uniforms.uUwCamPos = uniforms.uCamPos;
@@ -324,13 +326,29 @@ export function applyBeerLambertUnderwaterShader(
     shader.uniforms.uUwNight = uniforms.uNightMode;
     shader.uniforms.uUwAmbient = uniforms.uAmbientLight;
     shader.uniforms.uUwCaustics = { value: causticsStrength };
+    shader.uniforms.uUwSway = { value: swayAmplitude };
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
+        uniform float uUwTime;
+        uniform float uUwSway;
         varying vec3 vUwWorldPos;
         varying vec3 vUwWorldNormal;`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        if (uUwSway > 0.001) {
+          float swayMask = clamp(transformed.y * 0.72, 0.0, 1.5);
+          float phase = 0.0;
+          #ifdef USE_INSTANCING
+            phase = instanceMatrix[3][0] * 0.45 + instanceMatrix[3][2] * 0.37;
+          #endif
+          transformed.x += sin(uUwTime * 1.85 + phase + transformed.y * 1.6) * uUwSway * swayMask;
+          transformed.z += cos(uUwTime * 1.45 + phase * 1.3 + transformed.y * 1.4) * uUwSway * 0.75 * swayMask;
+        }`
       )
       .replace(
         '#include <worldpos_vertex>',
@@ -386,16 +404,16 @@ export function applyBeerLambertUnderwaterShader(
         // 2. Beer-Lambert wavelength absorption + flashlight warm color restoration
         float uwDist = length(vUwWorldPos - uUwCamPos);
         float uwDepth = max(0.0, -vUwWorldPos.y);
-        float opticalPath = uwDist * 0.68 + uwDepth * 0.34;
-        vec3 beer = exp(-opticalPath * vec3(0.085, 0.026, 0.009));
+        float opticalPath = uwDist * 0.55 + uwDepth * 0.18;
+        vec3 beer = exp(-opticalPath * vec3(0.072, 0.022, 0.008));
 
         vec3 toFrag = vUwWorldPos - uUwFlashPos;
         float tDist = length(toFrag);
         float cone = smoothstep(0.75, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
         float torch = uUwFlashPower * cone * exp(-tDist * 0.082);
 
-        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.78);
-        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.15, 1.06, 0.94), clamp(torch * 1.15, 0.0, 1.0));
+        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.62);
+        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.16, 1.06, 0.94), clamp(torch * 1.15, 0.0, 1.0));
 
         #include <fog_fragment>`
       );
