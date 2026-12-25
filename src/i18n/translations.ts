@@ -138,6 +138,23 @@ export interface Translations {
     logbookBtn: string;
     logbookTitle: string;
     logbookEmpty: string;
+    presetTropical: string;
+    presetDrift: string;
+    presetCold: string;
+    logDate: string;
+    logTime: string;
+    logEntry: string;
+    logDuration: string;
+    logMaxDepth: string;
+    logAvgDepth: string;
+    logPressure: string;
+    logSac: string;
+    logSuit: string;
+    logBallast: string;
+    logTemp: string;
+    logVisibility: string;
+    logCurrent: string;
+    logBuddy: string;
     closeBtn: string;
     collapseAdv: string;
     expandAdv: string;
@@ -313,6 +330,23 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       logbookBtn: '📓 潛水日誌',
       logbookTitle: '📓 個人潛水日誌本',
       logbookEmpty: '尚無潛水日誌紀錄，完成一趟潛水後會自動紀錄深度、時間與 SAC 耗氣率！',
+      presetTropical: '🏝️ 休閒熱帶裝',
+      presetDrift: '🦈 強流深潛裝',
+      presetCold: '🧊 寒帶乾衣裝',
+      logDate: '日期',
+      logTime: '時間',
+      logEntry: '入水',
+      logDuration: '潛水時間',
+      logMaxDepth: '最大深度',
+      logAvgDepth: '平均深度',
+      logPressure: '殘壓',
+      logSac: 'SAC',
+      logSuit: '防寒衣',
+      logBallast: '配重',
+      logTemp: '水溫',
+      logVisibility: '能見度',
+      logCurrent: '海流',
+      logBuddy: '潛伴',
       closeBtn: '關閉',
       collapseAdv: '🔼 收合進階設定',
       expandAdv: '⚙️ 展開進階裝備與配重',
@@ -494,6 +528,23 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       logbookBtn: '📓 潜水日志',
       logbookTitle: '📓 个人潜水日志本',
       logbookEmpty: '暂无潜水日志记录，完成一趟潜水后会自动记录深度、时间与 SAC 耗气率！',
+      presetTropical: '🏝️ 休闲热带装',
+      presetDrift: '🦈 强流深潜装',
+      presetCold: '🧊 寒带干衣装',
+      logDate: '日期',
+      logTime: '时间',
+      logEntry: '入水',
+      logDuration: '潜水时间',
+      logMaxDepth: '最大深度',
+      logAvgDepth: '平均深度',
+      logPressure: '残压',
+      logSac: 'SAC',
+      logSuit: '防寒服',
+      logBallast: '配重',
+      logTemp: '水温',
+      logVisibility: '能见度',
+      logCurrent: '海流',
+      logBuddy: '潜伴',
       closeBtn: '关闭',
       collapseAdv: '🔼 收起高级设置',
       expandAdv: '⚙️ 展开高级装备与配重',
@@ -675,6 +726,23 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       logbookBtn: '📓 ログブック',
       logbookTitle: '📓 ダイビングログブック',
       logbookEmpty: '記録がありません。ダイビング後に水深・時間・SAC消費率が記録されます！',
+      presetTropical: '🏝️ リゾート軽装',
+      presetDrift: '🦈 ドリフト深場装備',
+      presetCold: '🧊 寒冷地ドライ',
+      logDate: '日付',
+      logTime: '時間',
+      logEntry: 'エントリー',
+      logDuration: '潜水時間',
+      logMaxDepth: '最大水深',
+      logAvgDepth: '平均水深',
+      logPressure: '残圧',
+      logSac: 'SAC',
+      logSuit: 'スーツ',
+      logBallast: 'ウェイト',
+      logTemp: '水温',
+      logVisibility: '透明度',
+      logCurrent: '潮流',
+      logBuddy: 'バディ',
       closeBtn: '閉じる',
       collapseAdv: '🔼 詳細設定を閉じる',
       expandAdv: '⚙️ 器材・ウェイト詳細設定',
@@ -856,6 +924,23 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       logbookBtn: '📓 Dive Logbook',
       logbookTitle: '📓 Personal Dive Logbook',
       logbookEmpty: 'No dive logs yet. Complete a dive to record depth, duration & SAC rate!',
+      presetTropical: '🏝️ Tropical Light',
+      presetDrift: '🦈 Deep Drift Rig',
+      presetCold: '🧊 Cold Drysuit',
+      logDate: 'Date',
+      logTime: 'Time',
+      logEntry: 'Entry',
+      logDuration: 'Bottom Time',
+      logMaxDepth: 'Max Depth',
+      logAvgDepth: 'Avg Depth',
+      logPressure: 'Tank Bar',
+      logSac: 'SAC',
+      logSuit: 'Suit',
+      logBallast: 'Ballast',
+      logTemp: 'Temp',
+      logVisibility: 'Visibility',
+      logCurrent: 'Current',
+      logBuddy: 'Buddy',
       closeBtn: 'Close',
       collapseAdv: '🔼 Hide Advanced Gear',
       expandAdv: '⚙️ Show Advanced Gear & Ballast',
@@ -1037,6 +1122,23 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       logbookBtn: '📓 Carnet de plongée',
       logbookTitle: '📓 Carnet de Plongée Personnel',
       logbookEmpty: 'Aucune plongée enregistrée. Terminez une plongée pour calculer votre SAC !',
+      presetTropical: '🏝️ Tenue Tropicale',
+      presetDrift: '🦈 Config Courant',
+      presetCold: '🧊 Étanche Froid',
+      logDate: 'Date',
+      logTime: 'Heure',
+      logEntry: 'Mise à l’eau',
+      logDuration: 'Durée',
+      logMaxDepth: 'Prof. max',
+      logAvgDepth: 'Prof. moy',
+      logPressure: 'Pression',
+      logSac: 'SAC',
+      logSuit: 'Combi',
+      logBallast: 'Lestage',
+      logTemp: 'Temp.',
+      logVisibility: 'Visibilité',
+      logCurrent: 'Courant',
+      logBuddy: 'Binôme',
       closeBtn: 'Fermer',
       collapseAdv: '🔼 Masquer réglages avancés',
       expandAdv: '⚙️ Équipement & lestage avancé',

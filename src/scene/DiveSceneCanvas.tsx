@@ -2252,9 +2252,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
         if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
         if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
-        const camBackX = Math.sin(yaw) * 3.4;
-        const camBackZ = Math.cos(yaw) * 3.4;
-        camera.position.set(phys.posX + camBackX, -phys.depthM + 0.85 + breathBobY * 0.75, phys.posZ + camBackZ);
+        const camBackX = Math.sin(yaw) * 2.4;
+        const camBackZ = Math.cos(yaw) * 2.4;
+        camera.position.set(phys.posX + camBackX, -phys.depthM + 4.2 + breathBobY * 0.4, phys.posZ + camBackZ);
       } else {
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
         camera.position.set(phys.posX, -phys.depthM + breathBobY, phys.posZ);
@@ -2275,7 +2275,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       });
 
       camera.rotation.y = yaw;
-      camera.rotation.x = pitch;
+      camera.rotation.x = thirdPersonRef.current
+        ? Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pitch - 0.78))
+        : pitch;
       headingRef.current = -yaw;
       pitchRef.current = pitch;
       panoSphere.position.copy(camera.position);

@@ -146,6 +146,56 @@ export function getReefObstacles(
     });
   });
 
+  // 88 seabed rock boulders matching DiveSceneCanvas deterministic placement
+  const hash01 = (n: number) => {
+    const x = Math.sin((n + (site.isRandomSite ? 791.3 : 0)) * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  for (let i = 0; i < 44; i++) {
+    const seed = 31000 + i * 2;
+    const ang = hash01(seed) * Math.PI * 2;
+    const r = 8 + hash01(seed + 1) * 56;
+    const rx = Math.cos(ang) * r;
+    const rz = Math.sin(ang) * r;
+    const ry = floorDepth + getSeabedHeight(rx, rz, site, entryMethod);
+    obstacles.push({
+      id: `rock-boulder-${i}`,
+      x: rx,
+      y: ry + 1.5,
+      z: rz,
+      radius: 1.85,
+    });
+  }
+
+  // Foreground coral cluster hubs so swimming directly into dense coral heads blocks advance
+  for (let cIdx = 0; cIdx < 22; cIdx++) {
+    const cAng = (cIdx / 22) * Math.PI * 2 + hash01(500 + cIdx) * 0.45;
+    const cDist =
+      (site.id === 'kenting-outlet' ? 3.2 : 7) +
+      hash01(600 + cIdx) * (site.id === 'kenting-outlet' ? 30 : 58);
+    const cx = Math.cos(cAng) * cDist;
+    const cz = Math.sin(cAng) * cDist;
+    const cy = floorDepth + getSeabedHeight(cx, cz, site, entryMethod);
+    obstacles.push({
+      id: `coral-cluster-${cIdx}`,
+      x: cx,
+      y: cy + 0.85,
+      z: cz,
+      radius: 1.35,
+    });
+  }
+
+  if (site.topography === 'shipwreck') {
+    const wy = floorDepth + getSeabedHeight(0, -32, site, entryMethod);
+    obstacles.push({
+      id: 'shipwreck-hull',
+      x: 0,
+      y: wy + 3.2,
+      z: -32,
+      radius: site.id === 'orchid-island-wreck' ? 12.0 : 8.5,
+    });
+  }
+
   // Site landmarks (Blender .glb arches, walls, wrecks)
   site.landmarks.forEach((lm) => {
     const groundY = floorDepth + getSeabedHeight(lm.position[0], lm.position[2], site, entryMethod);
@@ -194,8 +244,24 @@ export function resolveDiverCollisions(
     collided = true;
   }
 
-  // 2. Seabed floor collision
-  const floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
+  // 2. Seabed & Steep Rock Slope collision (blocks swimming horizontally into rock walls & rising reefs)
+  let floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
+  if (floorY > -d + 0.35) {
+    // Push horizontally downslope away from steep reef/rock wall
+    const hL = getSeabedHeight(x - 1.0, z, site, entryMethod);
+    const hR = getSeabedHeight(x + 1.0, z, site, entryMethod);
+    const hD = getSeabedHeight(x, z - 1.0, site, entryMethod);
+    const hU = getSeabedHeight(x, z + 1.0, site, entryMethod);
+    const gx = (hR - hL) * 0.5;
+    const gz = (hU - hD) * 0.5;
+    const gLen = Math.hypot(gx, gz);
+    if (gLen > 0.25) {
+      x -= (gx / gLen) * 0.45;
+      z -= (gz / gLen) * 0.45;
+      floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
+    }
+    collided = true;
+  }
   const maxAllowedDepth = Math.max(1.2, -(floorY + 0.65));
   if (d > maxAllowedDepth) {
     d = maxAllowedDepth;
