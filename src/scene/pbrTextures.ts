@@ -51,12 +51,14 @@ export function createProceduralPbrSet(
       let rough = 0.75;
 
       if (kind === 'sand') {
-        // Underwater sand ripples + fine mineral grain
-        const ripple = Math.sin(u * 4 + Math.sin(v * 2) * 0.9) * 0.5 + 0.5;
+        // Multi-scale underwater wave sand ripples + shell fragments & dark mineral flecks
+        const primaryRipple = Math.sin(u * 5 + Math.sin(v * 2) * 1.1) * 0.5 + 0.5;
+        const secondaryRipple = Math.sin(v * 9 + u * 2) * 0.5 + 0.5;
         const grain = pseudoNoise(x, y, 17);
-        height = ripple * 0.72 + grain * 0.28;
-        mixAccent = ripple * 0.35 + grain * 0.15;
-        rough = 0.78 + grain * 0.18;
+        const shellFleck = grain > 0.88 ? 0.25 : grain < 0.09 ? -0.22 : 0.0;
+        height = Math.max(0, Math.min(1, primaryRipple * 0.56 + secondaryRipple * 0.18 + grain * 0.26 + shellFleck));
+        mixAccent = primaryRipple * 0.34 + secondaryRipple * 0.16 + (grain > 0.88 ? 0.45 : 0.0);
+        rough = 0.72 + grain * 0.22;
       } else if (kind === 'coral') {
         // Porous cellular coral polyps + organic ridges
         const pore =

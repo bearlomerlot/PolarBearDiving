@@ -55,8 +55,11 @@ export function getSeabedHeight(
     const sandRipples = (1.0 - ridgeMask) * 0.15 * Math.sin(z * 1.2 + meanderX * 0.3);
     const shoreSlope = Math.max(0.0, (z - 26.0) * 0.32);
     const dropOff = -10.5 * (0.5 * (1.0 + Math.tanh((-z - 34.0) * 0.2)));
+    // Intersecting diagonal shear canyon & stepped reef fault shelves
+    const diagFault = -3.4 * (0.5 * (1.0 + Math.tanh((x * 0.72 + z * 0.68 - 22.0) * 0.35)));
+    const crossGully = -2.8 * Math.exp(-Math.pow(x * 0.6 - z * 0.8 + 8.0, 2) / 48.0);
     // +8.5m plateau lift so Kenting Outlet's shallow coral garden sits at 9m-15m right under the 8m spawn
-    y = 8.5 + ridgeHeight + sandRipples + shoreSlope + dropOff;
+    y = 8.5 + ridgeHeight + sandRipples + shoreSlope + dropOff + diagFault + crossGully;
   } else if (site.topography === 'cold-fjord') {
     // 18m-24m jagged V-shaped basalt fjord canyon with stepped rock shelves
     const canyon = Math.min(14.0, Math.abs(x * 0.42)) - 6.5;
@@ -69,14 +72,18 @@ export function getSeabedHeight(
     y = channel + terraces;
   }
 
-  // Every dive site includes a broad sloped reef incline + steep dramatic drop-off faults (陡峭斷層)
+  // Every dive site includes a broad sloped reef incline + criss-crossing multi-directional fault drop-offs (交錯縱橫斷層)
   if (site.id !== 'kenting-outlet') {
     const broadSlope = Math.max(-9.0, Math.min(9.0, -x * 0.13 - z * 0.09));
     const bigFaultDrop =
       site.topography === 'steep-wall'
-        ? 0 // steep-wall already has its 23m wallSlope drop-off
-        : -8.5 * (1 + Math.tanh((x - 16) * 0.45)) - 4.2 * (1 + Math.tanh((-z - 28) * 0.4));
-    y += broadSlope * 0.55 + bigFaultDrop;
+        ? -3.5 * Math.tanh((z * 0.8 - x * 0.5 + 14) * 0.32) // cross-cutting canyon on steep walls
+        : -6.8 * (1 + Math.tanh((x - 16) * 0.45)) -
+          4.2 * (1 + Math.tanh((-z - 28) * 0.4)) -
+          4.8 * (1 + Math.tanh((x * 0.72 + z * 0.68 - 18) * 0.38));
+    const crossFissure = -4.2 * Math.exp(-Math.pow(x * 0.65 - z * 0.76 - 10, 2) / 52);
+    const steppedTerrace = Math.floor(Math.sin(x * 0.09 - z * 0.07) * 2.2) * 1.1;
+    y += broadSlope * 0.55 + bigFaultDrop + crossFissure + steppedTerrace;
   }
 
   if (entryMethod === 'shore' && z > 2) {

@@ -424,6 +424,45 @@ function buildOceanEnvironmentGroup(
       env.add(inst);
     });
 
+    // Vertical Reef-Wall Sea Fans & Soft Whips (encrusting steep canyon/fault faces)
+    const wallFanCount = Math.max(120, qCfg.coralCount * 4);
+    const wallFanInst = new THREE.InstancedMesh(crossedCoralGeo, spriteCoralMats[1], wallFanCount);
+    const wallYOffsets = new Float32Array(wallFanCount);
+    let placedWallFans = 0;
+    for (let attempt = 0; attempt < wallFanCount * 6 && placedWallFans < wallFanCount; attempt++) {
+      const seed = 77000 + attempt;
+      const ang = hash01(seed) * Math.PI * 2;
+      const dist = 6 + Math.sqrt(hash01(seed + 1)) * 68;
+      const wx = Math.cos(ang) * dist;
+      const wz = Math.sin(ang) * dist;
+      const hL = getSeabedHeight(wx - 1.2, wz, site, entryMethod);
+      const hR = getSeabedHeight(wx + 1.2, wz, site, entryMethod);
+      const hD = getSeabedHeight(wx, wz - 1.2, site, entryMethod);
+      const hU = getSeabedHeight(wx, wz + 1.2, site, entryMethod);
+      const gx = (hR - hL) / 2.4;
+      const gz = (hU - hD) / 2.4;
+      const slope = Math.hypot(gx, gz);
+      if (slope > 0.28 || attempt > wallFanCount * 4) {
+        const wy = floorDepth + getSeabedHeight(wx, wz, site, entryMethod) + 0.12;
+        wallYOffsets[placedWallFans] = 0.12;
+        const sc = 1.15 + hash01(seed + 2) * 1.45;
+        const wallYaw = Math.atan2(gx, gz);
+        coralDummy.position.set(wx, wy, wz);
+        coralDummy.rotation.set(1.05 + hash01(seed + 3) * 0.35, wallYaw, 0);
+        coralDummy.scale.set(sc, sc * 1.15, sc);
+        coralDummy.updateMatrix();
+        wallFanInst.setMatrixAt(placedWallFans, coralDummy.matrix);
+        coralTint.set(vibrantCoralPalette[placedWallFans % vibrantCoralPalette.length]);
+        wallFanInst.setColorAt(placedWallFans, coralTint);
+        placedWallFans++;
+      }
+    }
+    wallFanInst.count = placedWallFans;
+    wallFanInst.instanceMatrix.needsUpdate = true;
+    if (wallFanInst.instanceColor) wallFanInst.instanceColor.needsUpdate = true;
+    surfaceSnapMeshes.push({ inst: wallFanInst, yOffsets: wallYOffsets });
+    env.add(wallFanInst);
+
     // Low-poly brain coral mounds distributed densely across 4m..85m
     const moundGeo = new THREE.SphereGeometry(0.62, 8, 6);
     moundGeo.scale(1.2, 0.78, 1.1);
@@ -1387,6 +1426,36 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             { kind: 'moorish', w: 0.72, h: 0.5, freq: 5.8, amp: 0.12, speedMult: 0.82 },
           ] as const);
 
+    // 4B. Periodic Passing Regional School ("整片經過的魚群": 沙丁魚 / 雀鯛 / 飛魚群 / 寒帶銀鯡群)
+    const passingCount = qualityMode === 'high' ? 220 : 120;
+    const passingTex = createFishSpriteTexture('chromis');
+    const passingGeo = new THREE.SphereGeometry(0.5, 12, 8);
+    const pPosAttr = passingGeo.attributes.position as THREE.BufferAttribute;
+    const pUvAttr = passingGeo.attributes.uv as THREE.BufferAttribute;
+    for (let v = 0; v < pPosAttr.count; v++) {
+      const vx = pPosAttr.getX(v);
+      const vy = pPosAttr.getY(v);
+      const vz = pPosAttr.getZ(v);
+      const tScale = vx < -0.15 ? 0.14 : 0.25 * (1 - Math.max(0, vx) * 0.65);
+      pPosAttr.setXYZ(v, vx * 0.56, vy * 0.22 * (vx < -0.25 ? 1.15 : 1.0), vz * 0.56 * tScale);
+      pUvAttr.setXY(v, vx + 0.5, vy + 0.5);
+    }
+    passingGeo.computeVertexNormals();
+    const pPhases = new Float32Array(passingCount);
+    for (let i = 0; i < passingCount; i++) pPhases[i] = i * 0.37;
+    passingGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(pPhases, 1));
+    const passingMat = createSwimmingFishShaderMaterial(passingTex, 10.5, 0.1);
+    const passingInst = new THREE.InstancedMesh(passingGeo, passingMat, passingCount);
+    passingInst.frustumCulled = false;
+    scene.add(passingInst);
+    const passingOffsets = Array.from({ length: passingCount }, (_, i) => ({
+      dx: ((i * 19) % 41 - 20) * 0.65,
+      dy: ((i * 13) % 15 - 7) * 0.45,
+      dz: ((i * 23) % 29 - 14) * 0.85,
+      scale: 0.35 + ((i * 7) % 10) * 0.03,
+      phase: i * 0.53,
+    }));
+
     const totalSchoolFish = qCfg.schoolFishCount;
     const perBatch = Math.floor(totalSchoolFish / fishSpecs.length);
     const fishDummy = new THREE.Object3D();
@@ -1554,6 +1623,34 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       });
     });
 
+    // Wave-swept seabed sand wisps (底層隨海波揚起的砂石微粒)
+    const sandWispCount = qualityMode === 'high' ? 95 : 48;
+    const sandWispGeo = new THREE.BufferGeometry();
+    const sandWispPos = new Float32Array(sandWispCount * 3);
+    const sandWispBaseY = new Float32Array(sandWispCount);
+    for (let i = 0; i < sandWispCount; i++) {
+      const ang = (i / sandWispCount) * Math.PI * 2 + (i % 7) * 0.3;
+      const r = 3 + Math.sqrt(((i * 37) % 100) / 100) * 48;
+      const sx = Math.cos(ang) * r;
+      const sz = Math.sin(ang) * r;
+      const sy = -site.maxDepthM + 2 + getSeabedHeight(sx, sz, site, entryMethod) + 0.35 + (i % 4) * 0.22;
+      sandWispPos[i * 3] = sx;
+      sandWispPos[i * 3 + 1] = sy;
+      sandWispPos[i * 3 + 2] = sz;
+      sandWispBaseY[i] = sy;
+    }
+    sandWispGeo.setAttribute('position', new THREE.BufferAttribute(sandWispPos, 3));
+    const sandWispMat = new THREE.PointsMaterial({
+      color: '#e7d5b5',
+      map: softParticleTex,
+      size: 0.55,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
+    const sandWisps = new THREE.Points(sandWispGeo, sandWispMat);
+    scene.add(sandWisps);
+
     // Sand-kick cloud particles (bursts when stirring up sand with flutter kick near seabed)
     const sandCloudCount = 36;
     const sandCloudMat = new THREE.MeshBasicMaterial({
@@ -1649,11 +1746,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     speciesListRef.current.forEach((inst, i) => {
       const { group: spGroup, bodyMat, animParts, mixerHolder } = buildSpecies3DMesh(inst, site);
+      if (bodyMat instanceof THREE.MeshStandardMaterial) {
+        bodyMat.roughness = Math.min(bodyMat.roughness, 0.44);
+        applyBeerLambertUnderwaterShader(bodyMat, uwUniforms, 0.26);
+      }
       spGroup.position.set(...inst.position);
       spGroup.userData = { type: 'species', instance: inst };
       scene.add(spGroup);
 
-      // Replace green-sea-turtle placeholder with Base64-inlined turtle.glb (+ Swim Cycle animation)
+      // Replace green-sea-turtle placeholder with Base64-inlined turtle.glb (+ Swim Cycle + Step 5 Caustics)
       if (inst.species.id === 'green-sea-turtle') {
         instantiateNormalizedGlb(turtleGlbUrl, inst.species.sizeM * 1.75, {
           yawOffsetRad: -Math.PI / 2,
@@ -1661,6 +1762,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         })
           .then(({ model, animations }) => {
             if (cancelled) return;
+            model.traverse((child) => {
+              if ((child as THREE.Mesh).isMesh) {
+                const m = (child as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.roughness = Math.min(m.roughness, 0.42);
+                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3);
+                }
+              }
+            });
             spGroup.clear();
             spGroup.add(model);
             animParts.length = 0;
@@ -2499,6 +2609,43 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         ctrl.flashlightMode === 'off' ? 0 : ctrl.flashlightMode === 'low' ? 0.55 : 1.0;
       uwUniforms.uNightMode.value = phys.isNightDive ? 1.0 : 0.0;
       uwUniforms.uAmbientLight.value = phys.ambientLight;
+
+      // Animate Periodic Passing Regional Fish School (sweeps across reef every ~30s)
+      passingMat.uniforms.uTime.value = t;
+      passingMat.uniforms.uFogColor.value.copy(fogObj.color);
+      passingMat.uniforms.uFogDensity.value = fogObj.density;
+      passingMat.uniforms.uLightLevel.value = phys.isNightDive ? 0.22 : 0.65 + lightLvl * 0.75;
+      passingMat.uniforms.uCamPos.value.copy(camera.position);
+      passingMat.uniforms.uFlashlightPos.value.copy(camera.position);
+      passingMat.uniforms.uFlashlightDir.value.copy(_camForward);
+      passingMat.uniforms.uFlashlightPower.value = uwUniforms.uFlashlightPower.value;
+      const passCycle = (t % 30) / 30; // 0..1 every 30s
+      const streamCenterX = -75 + passCycle * 150;
+      const streamCenterZ = -14 + Math.sin(t * 0.18) * 12;
+      const streamCenterY = -6.5 + Math.cos(t * 0.22) * 2.2;
+      for (let i = 0; i < passingCount; i++) {
+        const po = passingOffsets[i];
+        fishDummy.position.set(
+          streamCenterX + po.dx + Math.sin(t * 1.4 + po.phase) * 0.8,
+          streamCenterY + po.dy + Math.sin(t * 2.2 + po.phase) * 0.45,
+          streamCenterZ + po.dz + Math.cos(t * 1.1 + po.phase) * 0.7
+        );
+        fishDummy.rotation.set(0, 0, Math.sin(t * 1.8 + po.phase) * 0.08);
+        fishDummy.scale.setScalar(po.scale);
+        fishDummy.updateMatrix();
+        passingInst.setMatrixAt(i, fishDummy.matrix);
+      }
+      passingInst.instanceMatrix.needsUpdate = true;
+
+      // Animate wave-swept seabed sand wisps
+      const swAttr = sandWispGeo.getAttribute('position') as THREE.BufferAttribute;
+      const swArr = swAttr.array as Float32Array;
+      for (let i = 0; i < sandWispCount; i++) {
+        swArr[i * 3] += Math.sin(t * 1.2 + i) * 0.018;
+        swArr[i * 3 + 1] = sandWispBaseY[i] + Math.abs(Math.sin(t * 1.6 + i * 0.7)) * 0.55;
+        swArr[i * 3 + 2] += Math.cos(t * 1.1 + i) * 0.018;
+      }
+      swAttr.needsUpdate = true;
 
       fishBatches.forEach(({ instMesh, mat, items }) => {
         mat.uniforms.uTime.value = t;
