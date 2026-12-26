@@ -1,12 +1,11 @@
 {
-  "version": "2.6.2",
-  "buildId": "2026.12.26.1027",
-  "updatedAt": "2026-12-26T01:27:47.292Z",
+  "version": "2.6.3",
+  "buildId": "2026.12.26.1037",
+  "updatedAt": "2026-12-26T01:37:01.304Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.2/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.3/PolarBearDiving.apk",
   "changelog": [
-    "Blender 5.3 全新 bmesh 解剖學雕刻 12 款真人比例潛水員（連續流線身形、雙鏡片面鏡與頭帶、二級頭與高壓/中壓軟管、背飛式 BCD 與充排氣蛇管、腕式潛水電腦錶、護膝與導流蛙鞋）",
-    "修正第三人稱視角：潛水員恆定維持於畫面正中心，手電筒改由潛水員身體下方往前照射（不再照亮身體上方與背部）",
-    "重整潛水介面版面：將所有警告／耳壓／溫度／發現提示移至畫面正中央，並重新調整左上角工具列與直橫式按鈕間距，完全不遮擋 HUD 數據"
+    "以 UI 工程師四分區架構重整潛水介面：中央 60% 3D 潛水視野完全淨空，不再被任何警告或提示遮擋",
+    "將月相／懸賞目標／海流挑戰／潛伴手勢／房間與教練列移至右上角被動狀態區；緊急警告與耳壓／Trim 按鈕精簡停靠於下方中央（BCD 與方向鍵之間），不阻擋視線"
   ]
 }

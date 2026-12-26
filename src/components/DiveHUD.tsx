@@ -381,18 +381,18 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
         </div>
       </div>
 
-      {/* Contextual Slim Alert Strip (only shown when active) */}
-      <div className="compact-alert-stack">
+      {/* TOP-RIGHT PASSIVE STATUS DOCK (Lunar, Bounty, Challenge, Buddy Signals, Room, Instructor) */}
+      <div className="hud-passive-dock">
         {(lunarPhaseLabel || bountyTargetName) && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {lunarPhaseLabel && (
-              <span style={{ padding: '2px 8px', borderRadius: 999, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.35)', color: '#cbd5e1', fontSize: '0.68rem' }}>
+              <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.32)', color: '#cbd5e1', fontSize: '0.66rem' }}>
                 {lunarPhaseLabel}
               </span>
             )}
             {bountyTargetName && (
-              <span style={{ padding: '2px 8px', borderRadius: 999, background: 'rgba(113,63,18,0.75)', border: '1px solid rgba(250,204,21,0.45)', color: '#fef08a', fontSize: '0.68rem' }}>
-                📸 懸賞目標：{bountyTargetName} (+100)
+              <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(113,63,18,0.75)', border: '1px solid rgba(250,204,21,0.45)', color: '#fef08a', fontSize: '0.66rem' }}>
+                📸 {bountyTargetName} (+100)
               </span>
             )}
           </div>
@@ -405,94 +405,18 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             </span>
           </div>
         )}
-        {physics.lowVisibilityActive && (
-          <div className="low-vis-strip">
-            <Flashlight size={12} />
-            <span>{getExtraUiForT(t).turnOnLight}</span>
-          </div>
-        )}
-        {physics.ascentRateAlert && (
-          <div className="low-vis-strip" style={{ background: 'rgba(220, 38, 38, 0.85)', borderColor: '#fca5a5' }}>
-            <span>{getExtraUiForT(t).fastAscent}</span>
-          </div>
-        )}
-        {physics.po2Warning && (
-          <div className="low-vis-strip" style={{ background: 'rgba(217, 119, 6, 0.88)', borderColor: '#fde68a' }}>
-            <span>⚠️ PO₂ {physics.po2Bar.toFixed(2)}</span>
-          </div>
-        )}
-        {equalizeNeeded && (
-          <button
-            type="button"
-            onClick={onEqualize}
-            className={equalizeUrgent ? 'alert-pulse' : undefined}
-            style={{
-              padding: equalizeUrgent ? '8px 16px' : '5px 12px',
-              borderRadius: 999,
-              border: equalizeUrgent ? '2px solid #fca5a5' : '1.5px solid #fde047',
-              background: equalizeUrgent ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
-              color: equalizeUrgent ? '#ffffff' : '#0f172a',
-              fontWeight: 900,
-              fontSize: equalizeUrgent ? '0.92rem' : '0.78rem',
-              cursor: 'pointer',
-              pointerEvents: 'auto',
-              boxShadow: equalizeUrgent ? '0 0 22px rgba(239, 68, 68, 0.75)' : undefined,
-            }}
-          >
-            {equalizeUrgent ? `⚠️ ${getExtraUiForT(t).equalizeBtn} !!` : getExtraUiForT(t).equalizeBtn}
-          </button>
-        )}
-        {thermalWarning !== 'ok' && (
-          <div
-            className="low-vis-strip alert-pulse"
-            style={{
-              background: thermalWarning === 'cold' ? 'rgba(30, 64, 175, 0.92)' : 'rgba(194, 65, 12, 0.92)',
-              borderColor: thermalWarning === 'cold' ? '#93c5fd' : '#fdba74',
-              fontWeight: 800,
-            }}
-          >
-            <Thermometer size={13} />
-            <span>
-              {thermalWarning === 'cold'
-                ? '🥶 體溫過低警告！水溫過冷，請換穿較厚防寒衣或乾衣'
-                : '🥵 中暑／過熱警告！水溫過高，防寒衣過厚'}
-            </span>
-          </div>
-        )}
-        {(trimLost || drysuitLegGasHigh) && onRestoreTrim && (
-          <button
-            type="button"
-            onClick={onRestoreTrim}
-            className="alert-pulse"
-            style={{
-              padding: '6px 14px',
-              borderRadius: 999,
-              border: '1.5px solid #fde047',
-              background: drysuitLegGasHigh ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
-              color: drysuitLegGasHigh ? '#ffffff' : '#0f172a',
-              fontWeight: 900,
-              fontSize: '0.8rem',
-              cursor: 'pointer',
-              pointerEvents: 'auto',
-            }}
-          >
-            {drysuitLegGasHigh
-              ? '🦵 乾衣氣體累積下半身！點擊「恢復 Trim 姿勢」並左手洩壓'
-              : '⚖️ 失去水平 Trim 姿勢！點擊「恢復 Trim 姿勢」'}
-          </button>
-        )}
         {!proViewMode && buddyDistanceM < 12.0 && (
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', pointerEvents: 'auto' }}>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', pointerEvents: 'auto' }}>
             <button
               type="button"
               onClick={() => (onBuddySignal ? onBuddySignal('ok') : onBuddyOk())}
               style={{
-                padding: '3px 8px',
+                padding: '3px 7px',
                 borderRadius: 999,
                 border: '1px solid rgba(52,211,153,0.6)',
                 background: 'rgba(6,78,59,0.84)',
                 color: '#a7f3d0',
-                fontSize: '0.7rem',
+                fontSize: '0.66rem',
                 fontWeight: 700,
                 cursor: 'pointer',
               }}
@@ -504,23 +428,23 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 <button
                   type="button"
                   onClick={() => onBuddySignal('half-air')}
-                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(56,189,248,0.5)', background: 'rgba(8,47,73,0.84)', color: '#bae6fd', fontSize: '0.68rem', cursor: 'pointer' }}
+                  style={{ padding: '3px 6px', borderRadius: 999, border: '1px solid rgba(56,189,248,0.5)', background: 'rgba(8,47,73,0.84)', color: '#bae6fd', fontSize: '0.64rem', cursor: 'pointer' }}
                 >
-                  ⛽ 半氣
+                  ⛽
                 </button>
                 <button
                   type="button"
                   onClick={() => onBuddySignal('look')}
-                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(250,204,21,0.55)', background: 'rgba(113,63,18,0.82)', color: '#fef08a', fontSize: '0.68rem', cursor: 'pointer' }}
+                  style={{ padding: '3px 6px', borderRadius: 999, border: '1px solid rgba(250,204,21,0.55)', background: 'rgba(113,63,18,0.82)', color: '#fef08a', fontSize: '0.64rem', cursor: 'pointer' }}
                 >
-                  🦈 看大物
+                  🦈
                 </button>
                 <button
                   type="button"
                   onClick={() => onBuddySignal('problem')}
-                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(248,113,113,0.55)', background: 'rgba(127,29,29,0.82)', color: '#fecaca', fontSize: '0.68rem', cursor: 'pointer' }}
+                  style={{ padding: '3px 6px', borderRadius: 999, border: '1px solid rgba(248,113,113,0.55)', background: 'rgba(127,29,29,0.82)', color: '#fecaca', fontSize: '0.64rem', cursor: 'pointer' }}
                 >
-                  ⚠️ 注意
+                  ⚠️
                 </button>
               </>
             )}
@@ -536,7 +460,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               border: '1px solid rgba(56,189,248,0.6)',
               background: 'rgba(8,47,73,0.85)',
               color: '#bae6fd',
-              fontSize: '0.7rem',
+              fontSize: '0.68rem',
               fontWeight: 700,
               cursor: 'pointer',
               pointerEvents: 'auto',
@@ -546,7 +470,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           </button>
         )}
         {gameMode === 'instructor' && (
-          <div style={{ pointerEvents: 'auto', background: 'rgba(3,19,32,0.85)', padding: '4px 10px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.74rem', color: '#fde68a', border: '1px solid rgba(56,189,248,0.35)' }}>
+          <div style={{ pointerEvents: 'auto', background: 'rgba(3,19,32,0.85)', padding: '4px 8px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.7rem', color: '#fde68a', border: '1px solid rgba(56,189,248,0.35)' }}>
             <span>🎓 {physics.depthM.toFixed(1)}m</span>
             <input
               type="range"
@@ -555,27 +479,107 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               step={0.5}
               value={physics.depthM}
               onChange={(e) => onInstructorDepthChange(Number(e.target.value))}
-              style={{ width: 90, accentColor: '#38bdf8' }}
+              style={{ width: 76, accentColor: '#38bdf8' }}
             />
             {onInstructorNeutralHover && (
               <button
                 type="button"
                 onClick={onInstructorNeutralHover}
                 style={{
-                  padding: '3px 9px',
+                  padding: '2px 7px',
                   borderRadius: 999,
                   border: '1px solid #34d399',
                   background: 'rgba(6, 78, 59, 0.9)',
                   color: '#a7f3d0',
                   fontWeight: 800,
-                  fontSize: '0.72rem',
+                  fontSize: '0.68rem',
                   cursor: 'pointer',
                 }}
               >
-                ⚖️ 懸浮 (中性浮力)
+                ⚖️ 懸浮
               </button>
             )}
           </div>
+        )}
+      </div>
+
+      {/* BOTTOM-CENTER ACTIONABLE WARNINGS (Leaves center 60% of 3D viewport completely unobstructed) */}
+      <div className="compact-alert-stack">
+        {physics.ascentRateAlert && (
+          <div className="low-vis-strip" style={{ background: 'rgba(220, 38, 38, 0.9)', borderColor: '#fca5a5' }}>
+            <span>{getExtraUiForT(t).fastAscent}</span>
+          </div>
+        )}
+        {equalizeNeeded && (
+          <button
+            type="button"
+            onClick={onEqualize}
+            className={equalizeUrgent ? 'alert-pulse' : undefined}
+            style={{
+              padding: equalizeUrgent ? '6px 14px' : '4px 11px',
+              borderRadius: 999,
+              border: equalizeUrgent ? '2px solid #fca5a5' : '1.5px solid #fde047',
+              background: equalizeUrgent ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
+              color: equalizeUrgent ? '#ffffff' : '#0f172a',
+              fontWeight: 900,
+              fontSize: equalizeUrgent ? '0.84rem' : '0.74rem',
+              cursor: 'pointer',
+              pointerEvents: 'auto',
+              boxShadow: equalizeUrgent ? '0 0 18px rgba(239, 68, 68, 0.75)' : undefined,
+            }}
+          >
+            {equalizeUrgent ? `⚠️ ${getExtraUiForT(t).equalizeBtn} !!` : getExtraUiForT(t).equalizeBtn}
+          </button>
+        )}
+        {physics.po2Warning && (
+          <div className="low-vis-strip" style={{ background: 'rgba(217, 119, 6, 0.9)', borderColor: '#fde68a' }}>
+            <span>⚠️ PO₂ {physics.po2Bar.toFixed(2)}</span>
+          </div>
+        )}
+        {physics.lowVisibilityActive && (
+          <div className="low-vis-strip">
+            <Flashlight size={12} />
+            <span>{getExtraUiForT(t).turnOnLight}</span>
+          </div>
+        )}
+        {thermalWarning !== 'ok' && (
+          <div
+            className="low-vis-strip alert-pulse"
+            style={{
+              background: thermalWarning === 'cold' ? 'rgba(30, 64, 175, 0.92)' : 'rgba(194, 65, 12, 0.92)',
+              borderColor: thermalWarning === 'cold' ? '#93c5fd' : '#fdba74',
+              fontWeight: 800,
+            }}
+          >
+            <Thermometer size={12} />
+            <span>
+              {thermalWarning === 'cold'
+                ? '🥶 水溫過冷！請注意保暖'
+                : '🥵 水溫過高！防寒衣過厚'}
+            </span>
+          </div>
+        )}
+        {(trimLost || drysuitLegGasHigh) && onRestoreTrim && (
+          <button
+            type="button"
+            onClick={onRestoreTrim}
+            className="alert-pulse"
+            style={{
+              padding: '5px 12px',
+              borderRadius: 999,
+              border: '1.5px solid #fde047',
+              background: drysuitLegGasHigh ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
+              color: drysuitLegGasHigh ? '#ffffff' : '#0f172a',
+              fontWeight: 900,
+              fontSize: '0.74rem',
+              cursor: 'pointer',
+              pointerEvents: 'auto',
+            }}
+          >
+            {drysuitLegGasHigh
+              ? '🦵 乾衣氣體累積！點擊「恢復 Trim」並左手洩壓'
+              : '⚖️ 失去 Trim！點擊「恢復 Trim 姿勢」'}
+          </button>
         )}
       </div>
     </div>
