@@ -84,7 +84,7 @@ import {
 } from './engine/multiplayerRoom';
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
 import { LanguageCode, TRANSLATIONS, generateRandomFunnyName, getExtraUi } from './i18n/translations';
-import { APP_BUILD_ID } from './version';
+import { APP_BUILD_ID, APP_VERSION } from './version';
 import {
   PlayerProgression,
   computeGearBonuses,
@@ -438,6 +438,7 @@ export const App: React.FC = () => {
   const trimDriftSecRef = useRef(0);
   const drysuitLegGasRef = useRef(0);
   const [apkDownloadPct, setApkDownloadPct] = useState<number | null>(null);
+  const [apkDownloadDetail, setApkDownloadDetail] = useState<string>('');
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsPedometerSnapshot>({
     status: 'idle',
     steps: 0,
@@ -1088,7 +1089,7 @@ export const App: React.FC = () => {
         }
       }
 
-      // Mandatory PADI Ear Equalization check during descent (3.5m / 6.5m / 9.5m)
+      // E1 + E3: Mandatory PADI Ear Equalization check + voice/ear-squeeze alert
       if (next.depthM >= nextEqualizeDepthRef.current && nextEqualizeDepthRef.current <= 10.5) {
         setEqualizeNeeded(true);
         if (equalizePendingDepthRef.current === null) {
@@ -1098,13 +1099,20 @@ export const App: React.FC = () => {
       }
       if (equalizePendingDepthRef.current !== null && next.depthM >= equalizePendingDepthRef.current + 2.0) {
         setEqualizeUrgent(true);
-        // Prevent unsafe deeper descent without equalization
         next.depthM = Math.min(next.depthM, equalizePendingDepthRef.current + 2.2);
         if (now - lastCollisionAt > 2400) {
           lastCollisionAt = now;
-          audioHaptics.triggerHaptic([60, 40, 60]);
+          audioHaptics.playEarSqueezeAlert();
+          audioHaptics.speakDiveAlert('請立即做耳壓平衡', lang);
           showToast('⚠️ 強制耳壓平衡警告！請立即點擊「平衡耳壓」再繼續下潛');
         }
+      }
+
+      // E3: Voice alert for critical PO2 / NDL / Ascent Rate
+      if (plan.gameMode !== 'zen') {
+        if (next.po2Warning) audioHaptics.speakDiveAlert('氧分壓過高，請上浮', lang);
+        else if (next.ndlMinutes <= 3) audioHaptics.speakDiveAlert('免減壓極限將歸零', lang);
+        else if (next.ascentRateAlert) audioHaptics.speakDiveAlert('上升速度過快', lang);
       }
 
       // PADI Ascent Rate (> 18m/min) warning
@@ -1308,38 +1316,60 @@ export const App: React.FC = () => {
   };
 
   if (mode === 'setup') {
+    const capWin =
+      typeof window !== 'undefined'
+        ? (window as unknown as {
+            Capacitor?: {
+              isNativePlatform?: () => boolean;
+              Plugins?: {
+                AppUpdater?: {
+                  addListener?: (
+                    ev: string,
+                    cb: (d: { percent: number; downloadedMb?: number; totalMb?: number }) => void
+                  ) => Promise<{ remove: () => void }>;
+                  downloadAndInstall?: (opts: {
+                    url: string;
+                  }) => Promise<{ started?: boolean; needsPermission?: boolean }>;
+                };
+              };
+            };
+          }).Capacitor
+        : undefined;
     const isCapacitorNative =
       typeof window !== 'undefined' &&
-      (window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost');
+      (Boolean(capWin?.isNativePlatform?.()) ||
+        window.location.protocol === 'capacitor:' ||
+        (window.location.hostname === 'localhost' && /Android/i.test(navigator.userAgent)));
     const exUi = getExtraUi(lang);
     const hasNewUpdate = Boolean(updateInfo && updateInfo.buildId !== APP_BUILD_ID);
     const handleOneClickUpdate = async () => {
       if (isCapacitorNative && /Android/i.test(navigator.userAgent) && updateInfo?.apkUrl) {
         try {
-          const cap = (window as unknown as {
-            Capacitor?: {
-              Plugins?: {
-                AppUpdater?: {
-                  addListener?: (ev: string, cb: (d: { percent: number }) => void) => Promise<{ remove: () => void }>;
-                  downloadAndInstall?: (opts: { url: string }) => Promise<void>;
-                };
-              };
-            };
-          }).Capacitor;
-          const updater = cap?.Plugins?.AppUpdater;
+          const updater = capWin?.Plugins?.AppUpdater;
           if (updater?.downloadAndInstall) {
             setApkDownloadPct(0);
+            setApkDownloadDetail('準備下載新版 APK...');
             const listener = await updater.addListener?.('updateProgress', (d) => {
               setApkDownloadPct(d.percent);
+              if (d.downloadedMb !== undefined && d.totalMb !== undefined) {
+                setApkDownloadDetail(`${d.downloadedMb} MB / ${d.totalMb} MB`);
+              }
             });
-            await updater.downloadAndInstall({ url: updateInfo.apkUrl });
+            const res = await updater.downloadAndInstall({ url: updateInfo.apkUrl });
             listener?.remove?.();
             setApkDownloadPct(null);
+            setApkDownloadDetail('');
+            if (res?.needsPermission) {
+              showToast('⚙️ 請先允許「安裝未知應用程式」權限，授權後再點一次更新即可自動安裝重啟');
+            } else {
+              showToast('📦 下載完成！正在啟動軟體內安裝程序...');
+            }
             return;
           }
-        } catch {
+        } catch (err) {
           setApkDownloadPct(null);
-          showToast('⚠️ 軟體內下載失敗，請稍後重試');
+          setApkDownloadDetail('');
+          showToast(`⚠️ 軟體內下載失敗：${err instanceof Error ? err.message : '請稍後重試'}`);
           return;
         }
       }
@@ -1427,7 +1457,7 @@ export const App: React.FC = () => {
               </div>
               <div style={{ fontSize: '0.84rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div>
-                  • {exUi.currentVerLabel}: <strong>v2.1.0 ({APP_BUILD_ID})</strong>
+                  • {exUi.currentVerLabel}: <strong>v{APP_VERSION} ({APP_BUILD_ID})</strong>
                 </div>
                 {updateInfo && (
                   <div>
@@ -1458,15 +1488,28 @@ export const App: React.FC = () => {
                   </ul>
                 </div>
               )}
+              {apkDownloadPct !== null && (
+                <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(56,189,248,0.4)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#7dd3fc', marginBottom: 4 }}>
+                    <span>⬇️ 軟體內更新下載中...</span>
+                    <strong>{apkDownloadPct}% {apkDownloadDetail && `(${apkDownloadDetail})`}</strong>
+                  </div>
+                  <div style={{ width: '100%', height: 8, borderRadius: 999, background: '#020617', overflow: 'hidden' }}>
+                    <div style={{ width: `${apkDownloadPct}%`, height: '100%', background: 'linear-gradient(90deg, #0284c7, #38bdf8, #34d399)', transition: 'width 0.15s ease' }} />
+                  </div>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <button type="button" className="ghost-btn" onClick={() => setUpdateModalOpen(false)}>
                   {exUi.laterBtn}
                 </button>
                 {hasNewUpdate && (
-                  <button type="button" className="chip-btn active" onClick={handleOneClickUpdate}>
-                    {isCapacitorNative && /Android/i.test(navigator.userAgent)
-                      ? exUi.oneClickUpdateApk
-                      : exUi.oneClickUpdateWeb}
+                  <button type="button" className="chip-btn active" disabled={apkDownloadPct !== null} onClick={handleOneClickUpdate}>
+                    {apkDownloadPct !== null
+                      ? `⬇️ ${apkDownloadPct}%`
+                      : isCapacitorNative && /Android/i.test(navigator.userAgent)
+                        ? exUi.oneClickUpdateApk
+                        : exUi.oneClickUpdateWeb}
                   </button>
                 )}
               </div>
@@ -1703,8 +1746,24 @@ export const App: React.FC = () => {
           onTrashCollected={() => {
             scoreRef.current += 60;
             setScore(Math.round(scoreRef.current));
+            const nextP = {
+              ...progression,
+              diveCoins: progression.diveCoins + 25,
+              trashCollectedTotal: progression.trashCollectedTotal + 1,
+            };
+            setProgression(nextP);
+            saveProgression(nextP);
             audioHaptics.playDiscoveryChime();
-            showToast('♻️ 清理海底垃圾！環保加分 +60 pts');
+            showToast(`♻️ 清理海底垃圾！環保加分 +60 pts · +25 潛水幣（累計 ${nextP.trashCollectedTotal} 件）`);
+          }}
+          onRelicCollected={(relicName) => {
+            scoreRef.current += 120;
+            setScore(Math.round(scoreRef.current));
+            const nextP = { ...progression, diveCoins: progression.diveCoins + 35 };
+            setProgression(nextP);
+            saveProgression(nextP);
+            audioHaptics.triggerLegendaryHaptic();
+            showToast(`🏺 尋獲沈船歷史文物「${relicName}」！+120 pts · +35 潛水幣`);
           }}
           onSpeciesDiscovered={handleSpeciesDiscovered}
           onSelectSpecies={handleSelectSpecies}
@@ -1747,6 +1806,34 @@ export const App: React.FC = () => {
           audioHaptics.playDiscoveryChime();
           showToast('⚖️ 已恢復水平 Trim 姿勢！(+15 分)');
         }}
+        onBuddySignal={(sig) => {
+          audioHaptics.playDiscoveryChime();
+          const msgMap = {
+            ok: '👌 已向潛伴打出 OK 手勢！（+20 分）',
+            'half-air': `⛽ 通知潛伴氣瓶殘壓 ${Math.round(physics.tankPressureBar)} bar！（+15 分）`,
+            look: '🦈 揮手示意潛伴來看海洋大物！（+20 分）',
+            problem: '⚠️ 向潛伴打出注意警示手勢！（+15 分）',
+          };
+          scoreRef.current += sig === 'ok' || sig === 'look' ? 20 : 15;
+          setScore(Math.round(scoreRef.current));
+          showToast(msgMap[sig]);
+        }}
+        onPadiSkillExam={() => {
+          scoreRef.current += 80;
+          setScore(Math.round(scoreRef.current));
+          const examTag = physics.buoyancyState === 'Neutral' ? '5m-中性懸浮' : '水下面鏡排水';
+          const nextP = {
+            ...progression,
+            diveCoins: progression.diveCoins + 40,
+            examsPassed: Array.from(new Set([...progression.examsPassed, examTag])),
+          };
+          setProgression(nextP);
+          saveProgression(nextP);
+          audioHaptics.playSafetyStopCompleteChord();
+          showToast(`🎓 PADI 實技測驗通過「${examTag}」！+80 pts · +40 潛水幣`);
+        }}
+        lunarPhaseLabel={Number(plan.diveDate.split('-')[2] || 15) % 29 >= 12 && Number(plan.diveDate.split('-')[2] || 15) % 29 <= 17 ? '🌕 滿月大潮（大物機率↑）' : '🌓 半月小潮（水流平穩）'}
+        bountyTargetName={speciesList[0]?.species.commonName}
         colorblindMode={colorblindMode}
         missions={missions}
         multiplayer={multiplayer}

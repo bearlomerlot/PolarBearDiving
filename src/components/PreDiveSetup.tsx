@@ -288,6 +288,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           >
             🌐 本模擬器總潛水支數：{globalDiveCount + logbook.length}
           </span>
+          <span
+            className="chip-btn"
+            style={{
+              padding: '5px 12px',
+              fontSize: '0.82rem',
+              background: 'rgba(6, 78, 59, 0.42)',
+              borderColor: 'rgba(52, 211, 153, 0.45)',
+              color: '#a7f3d0',
+              cursor: 'default',
+            }}
+          >
+            📶 離線潛點快取已就緒
+          </span>
         </div>
         <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button

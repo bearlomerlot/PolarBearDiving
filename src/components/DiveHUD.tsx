@@ -45,6 +45,10 @@ interface DiveHUDProps {
   trimLost?: boolean;
   drysuitLegGasHigh?: boolean;
   onRestoreTrim?: () => void;
+  onBuddySignal?: (signal: 'ok' | 'half-air' | 'look' | 'problem') => void;
+  onPadiSkillExam?: () => void;
+  lunarPhaseLabel?: string;
+  bountyTargetName?: string;
   colorblindMode?: boolean;
   missions: DiveMission[];
   multiplayer: MultiplayerSnapshot;
@@ -89,6 +93,10 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   trimLost = false,
   drysuitLegGasHigh = false,
   onRestoreTrim,
+  onBuddySignal,
+  onPadiSkillExam,
+  lunarPhaseLabel,
+  bountyTargetName,
   colorblindMode = false,
   missions: _missions,
   multiplayer,
@@ -342,9 +350,19 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               <button type="button" className="hud-pill compact-pill" onClick={onToggleFullscreen} title="Fullscreen">
                 <span>⛶</span>
               </button>
-              <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
-                <span>?</span>
-              </button>
+          <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
+            <span>?</span>
+          </button>
+          {onPadiSkillExam && (
+            <button
+              type="button"
+              className="hud-pill compact-pill"
+              onClick={onPadiSkillExam}
+              title="PADI 水下技巧測驗（面鏡排水／中性懸浮）"
+            >
+              <span>🎓 技巧</span>
+            </button>
+          )}
             </>
           )}
 
@@ -365,6 +383,20 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
 
       {/* Contextual Slim Alert Strip (only shown when active) */}
       <div className="compact-alert-stack">
+        {(lunarPhaseLabel || bountyTargetName) && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {lunarPhaseLabel && (
+              <span style={{ padding: '2px 8px', borderRadius: 999, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.35)', color: '#cbd5e1', fontSize: '0.68rem' }}>
+                {lunarPhaseLabel}
+              </span>
+            )}
+            {bountyTargetName && (
+              <span style={{ padding: '2px 8px', borderRadius: 999, background: 'rgba(113,63,18,0.75)', border: '1px solid rgba(250,204,21,0.45)', color: '#fef08a', fontSize: '0.68rem' }}>
+                📸 懸賞目標：{bountyTargetName} (+100)
+              </span>
+            )}
+          </div>
+        )}
         {currentChallenge.status === 'active' && (
           <div className="challenge-strip">
             <Waves size={12} />
@@ -449,24 +481,50 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               : '⚖️ 失去水平 Trim 姿勢！點擊「恢復 Trim 姿勢」'}
           </button>
         )}
-        {!proViewMode && buddyDistanceM < 8.5 && (
-          <button
-            type="button"
-            onClick={onBuddyOk}
-            style={{
-              padding: '3px 8px',
-              borderRadius: 999,
-              border: '1px solid rgba(52,211,153,0.6)',
-              background: 'rgba(6,78,59,0.8)',
-              color: '#a7f3d0',
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              pointerEvents: 'auto',
-            }}
-          >
-            👌 OK ({buddyDistanceM.toFixed(0)}m)
-          </button>
+        {!proViewMode && buddyDistanceM < 12.0 && (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', pointerEvents: 'auto' }}>
+            <button
+              type="button"
+              onClick={() => (onBuddySignal ? onBuddySignal('ok') : onBuddyOk())}
+              style={{
+                padding: '3px 8px',
+                borderRadius: 999,
+                border: '1px solid rgba(52,211,153,0.6)',
+                background: 'rgba(6,78,59,0.84)',
+                color: '#a7f3d0',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              👌 OK ({buddyDistanceM.toFixed(0)}m)
+            </button>
+            {onBuddySignal && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onBuddySignal('half-air')}
+                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(56,189,248,0.5)', background: 'rgba(8,47,73,0.84)', color: '#bae6fd', fontSize: '0.68rem', cursor: 'pointer' }}
+                >
+                  ⛽ 半氣
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onBuddySignal('look')}
+                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(250,204,21,0.55)', background: 'rgba(113,63,18,0.82)', color: '#fef08a', fontSize: '0.68rem', cursor: 'pointer' }}
+                >
+                  🦈 看大物
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onBuddySignal('problem')}
+                  style={{ padding: '3px 7px', borderRadius: 999, border: '1px solid rgba(248,113,113,0.55)', background: 'rgba(127,29,29,0.82)', color: '#fecaca', fontSize: '0.68rem', cursor: 'pointer' }}
+                >
+                  ⚠️ 注意
+                </button>
+              </>
+            )}
+          </div>
         )}
         {multiplayer.status === 'connected' && (
           <button

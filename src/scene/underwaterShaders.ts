@@ -267,10 +267,13 @@ export function createSwimmingFishShaderMaterial(
         vec3 viewDir = normalize(uCamPos - vWorldPos);
         float fresnel = pow(1.0 - abs(dot(normalize(vWorldNormal), viewDir)), 2.5);
         float scaleFlash = fresnel * (0.45 + 0.55 * sin(uTime * 4.2 + vPhase * 2.1));
+        // V2: Subsurface scattering rim translucency on fins/silhouette
+        float sssRim = pow(1.0 - abs(dot(normalize(vWorldNormal), viewDir)), 1.9) * max(0.25, vNormalY + 0.4);
         vec3 baseLit =
           texel.rgb * (0.42 + uLightLevel * 0.68) * topLight +
           vec3(0.15, 0.35, 0.45) * causticGlint * uLightLevel +
-          vec3(0.55, 0.88, 1.0) * scaleFlash * 0.32 * uLightLevel;
+          vec3(0.55, 0.88, 1.0) * scaleFlash * 0.32 * uLightLevel +
+          texel.rgb * vec3(0.38, 0.72, 0.85) * sssRim * 0.28 * uLightLevel;
 
         // Beer-Lambert wavelength absorption (distant baitballs become moody oceanic silhouettes)
         float dist = length(vWorldPos - uCamPos);

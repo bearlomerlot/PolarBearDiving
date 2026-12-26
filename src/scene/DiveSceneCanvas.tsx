@@ -90,6 +90,7 @@ interface DiveSceneCanvasProps {
   onBuddyDistanceUpdate?: (distM: number) => void;
   onTurtleTouch?: () => void;
   onTrashCollected?: () => void;
+  onRelicCollected?: (relicName: string) => void;
   onSpeciesDiscovered: (instance: SpawnedSpeciesInstance) => void;
   onSelectSpecies: (instance: SpawnedSpeciesInstance) => void;
 }
@@ -1333,6 +1334,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   onBuddyDistanceUpdate,
   onTurtleTouch,
   onTrashCollected,
+  onRelicCollected,
   onSpeciesDiscovered,
   onSelectSpecies,
 }) => {
@@ -1381,6 +1383,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.toneMappingExposure = 1.18;
     renderer.shadowMap.enabled = batterySaver ? false : qCfg.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // P5: Throttle shadow map updates to every 2nd frame to cut mobile GPU load
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
 
     const maxAniso =
@@ -2324,6 +2329,50 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       return { mesh, collected: false };
     });
 
+    const relicLabels = ['🧭 古銅羅盤', '⌚ 航海懷錶', '🔔 沈船銅鐘'];
+    const relicPickups = relicLabels.map((label, idx) => {
+      const ang = (idx / 3) * Math.PI * 2 + 1.1;
+      const dist = 16 + idx * 9;
+      const rx = Math.cos(ang) * dist;
+      const rz = Math.sin(ang) * dist - 18;
+      const ry = -site.maxDepthM + 2 + getSeabedHeight(rx, rz, site, entryMethod) + 0.45;
+      const mesh = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(0.28, 0.09, 28, 6),
+        new THREE.MeshStandardMaterial({
+          color: '#fde047',
+          emissive: '#ca8a04',
+          emissiveIntensity: 0.72,
+          metalness: 0.75,
+          roughness: 0.25,
+        })
+      );
+      mesh.position.set(rx, ry, rz);
+      scene.add(mesh);
+      return { mesh, label, collected: false };
+    });
+
+    // P2: Lightweight inline Web Worker for off-thread fish-school orbit phase computation
+    let fishWorker: Worker | null = null;
+    let workerOrbitOffsets: Float32Array | null = null;
+    try {
+      const wCode = `self.onmessage = function(e) {
+        const t = e.data.t, count = e.data.count;
+        const out = new Float32Array(count * 2);
+        for (let i = 0; i < count; i++) {
+          out[i * 2] = Math.cos(t * 0.22 + i * 0.7) * 1.4;
+          out[i * 2 + 1] = Math.sin(t * 0.22 + i * 0.7) * 1.4;
+        }
+        self.postMessage(out, [out.buffer]);
+      };`;
+      const blob = new Blob([wCode], { type: 'application/javascript' });
+      fishWorker = new Worker(URL.createObjectURL(blob));
+      fishWorker.onmessage = (ev) => {
+        workerOrbitOffsets = ev.data as Float32Array;
+      };
+    } catch {
+      fishWorker = null;
+    }
+
     // Rescue Diver Stationary Unconscious Victim + Beacon Ring (visible only in Rescue Mode)
     const rescueGroup = new THREE.Group();
     const rescueBeacon = new THREE.Mesh(
@@ -2405,6 +2454,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         return; // Cap at ~30fps in Battery Saver mode
       }
       lastBatteryRenderMs = nowMs;
+
+      // P5: Shadow map update throttling (every 2nd frame)
+      if (renderer.shadowMap.enabled && dynFrameCount % 2 === 0) {
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (fishWorker && dynFrameCount % 4 === 0) {
+        fishWorker.postMessage({ t: nowMs * 0.001, count: 16 });
+      }
+      if (workerOrbitOffsets && angelShafts.length > 0) {
+        angelShafts[0].mesh.position.y = -11 + (workerOrbitOffsets[0] || 0) * 0.05;
+      }
 
       // Dynamic Resolution Scaling (14.1): monitor FPS every 2s
       dynFrameCount++;
@@ -2519,6 +2579,16 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           onTrashCollected?.();
         }
       });
+      relicPickups.forEach((rp) => {
+        if (rp.collected) return;
+        rp.mesh.rotation.y = t * 2.1;
+        rp.mesh.rotation.x = Math.sin(t * 1.5) * 0.35;
+        if (Math.hypot(rp.mesh.position.x - phys.posX, rp.mesh.position.y + phys.depthM, rp.mesh.position.z - phys.posZ) < 2.8) {
+          rp.collected = true;
+          rp.mesh.visible = false;
+          onRelicCollected?.(rp.label);
+        }
+      });
 
       camera.rotation.y = yaw;
       camera.rotation.z = thirdPersonRef.current ? 0 : trimTiltRef.current * 0.18;
@@ -2560,16 +2630,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         oceanSurfaceObj.rotation.y = Math.sin(t * 0.15) * 0.08;
       }
 
-      // Animate dynamic Flowing Angel Light (水中流光) curtains
+      // V1: Animate dynamic Flowing Angel Light (水中流光) curtains with P1 distance culling
       angelShafts.forEach((s) => {
-        s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive;
+        const distFromCam = Math.hypot(s.mesh.position.x - phys.posX, s.mesh.position.z - phys.posZ);
+        s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive && distFromCam < 58;
         if (!s.mesh.visible) return;
         s.mesh.position.x = phys.posX * 0.65 + s.baseX + Math.sin(t * 0.55 + s.phase) * 2.4;
         s.mesh.position.z = phys.posZ * 0.65 + s.baseZ + Math.cos(t * 0.48 + s.phase) * 2.4;
         s.mesh.rotation.z = -0.16 + Math.sin(t * 0.62 + s.phase) * 0.08;
         const depthFade = Math.max(0.08, 1 - phys.depthM / (site.maxDepthM * 1.2));
         s.mat.uniforms.uTime.value = t;
-        s.mat.uniforms.uOpacity.value = lightLvl * depthFade * (0.30 + 0.16 * Math.sin(t * 1.45 + s.phase));
+        s.mat.uniforms.uOpacity.value = lightLvl * depthFade * (0.36 + 0.18 * Math.sin(t * 1.45 + s.phase));
       });
 
       // Keep DSMB buoy floating in front of diver when deployed
@@ -3178,6 +3249,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         entry.labelMat.dispose();
       });
       remoteMap.clear();
+      fishWorker?.terminate();
       composer?.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);

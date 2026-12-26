@@ -441,6 +441,44 @@ class UnderwaterAudioHaptics {
   public triggerHeartbeatHaptic(): void {
     this.triggerHaptic([22, 90, 22]);
   }
+
+  private lastVoiceAlertMs = 0;
+
+  /** E1: Ear-squeeze / pressure warning tone & haptic pulse */
+  public playEarSqueezeAlert(): void {
+    this.triggerHaptic([35, 30, 50]);
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(340, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.09, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.22);
+  }
+
+  /** E3: Debounced Dive Computer Voice Alert via Web Speech API */
+  public speakDiveAlert(text: string, langCode = 'zh-TW'): void {
+    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const now = performance.now();
+    if (now - this.lastVoiceAlertMs < 9000) return;
+    this.lastVoiceAlertMs = now;
+    try {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langCode === 'ja' ? 'ja-JP' : langCode === 'en' ? 'en-US' : langCode === 'fr' ? 'fr-FR' : 'zh-TW';
+      utter.rate = 1.05;
+      utter.volume = 0.8;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore unsupported speechSynthesis
+    }
+  }
 }
 
 export const audioHaptics = new UnderwaterAudioHaptics();
