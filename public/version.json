@@ -1,11 +1,11 @@
 {
-  "version": "2.6.4",
-  "buildId": "2026.12.26.1045",
-  "updatedAt": "2026-12-26T01:45:53.736Z",
+  "version": "2.6.5",
+  "buildId": "2026.12.26.1134",
+  "updatedAt": "2026-12-26T02:34:24.501Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.4/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.5/PolarBearDiving.apk",
   "changelog": [
-    "潛水員模型與畫質 10 項全面升級：Blender 5.3 骨骼蒙皮連續腿部、防寒衣接縫法線貼圖、半透明面鏡內真實雙眼與眉毛、雙側排氣微氣泡＋黃色備用二級頭、蛙鞋頂點彈性彎曲",
-    "水下光影與後處理升級：潛水員海床接觸軟陰影、深度自適應 Underwater LUT 後處理、Snell 臨界角外側全反射水波倒影、遠景水層剪影霧效與高畫質模式手電筒即時 PCF 陰影"
+    "徹底修復潛水員膝蓋與腿部破圖問題：重製 Blender 5.3 無縫球形膝關節高精細模型（segs=28/Subsurf=2），並修正第三人稱踢水旋轉軸為 X 軸上下擺動",
+    "全面實作 10 項進階視覺與擬真對策：轉向側傾 Banking、乾衣腿部進氣膨脹視覺、拍照水下雙閃燈瞬閃、夜間珊瑚生物螢光、4 秒海床湧浪沙波漂移、氣泡 S 型變扁上升與潛伴手電筒光錐／海面浪花白沫圈"
   ]
 }

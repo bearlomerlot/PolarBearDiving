@@ -433,6 +433,10 @@ export function applyBeerLambertUnderwaterShader(
 
         vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.64);
         gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.24, 1.08, 0.92), torch);
+        // Proposal 6 (Round 2): Night dive biofluorescence under dive light
+        if (uUwNight > 0.5 && torch > 0.05) {
+          gl_FragColor.rgb += vec3(0.14, 0.88, 0.68) * torch * 0.24;
+        }
         // Proposal 9: Mid/far-field oceanic silhouette aerial perspective
         float aerial = smoothstep(16.0, 56.0, uwDist) * 0.36 * (1.0 - torch);
         vec3 aerialCol = mix(vec3(0.03, 0.22, 0.36), vec3(0.01, 0.05, 0.12), uUwNight);

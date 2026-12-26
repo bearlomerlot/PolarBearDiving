@@ -1582,6 +1582,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const _torchUp = new THREE.Vector3(0, 1, 0);
     const _coneAxis = new THREE.Vector3(0, -1, 0);
 
+    // Proposal 3: Underwater Camera Dual Strobe Flash + Proposal 10: Surface Foam Ring
+    const strobeLight = new THREE.PointLight('#fffbeb', 0, 26, 1.1);
+    scene.add(strobeLight);
+    let strobeFramesLeft = 0;
+    let bankRoll = 0;
+
+    const foamRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.4, 4.3, 28),
+      new THREE.MeshBasicMaterial({
+        color: '#e0f2fe',
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    foamRing.rotation.x = -Math.PI / 2;
+    foamRing.position.set(0, -0.14, -4.5);
+    scene.add(foamRing);
+
     // 2B. Dynamic Flowing Angel Light / Volumetric God-Ray Curtains (水中流光)
     const angelShafts: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; baseX: number; baseZ: number; phase: number }[] = [];
     const shaftGeo = new THREE.PlaneGeometry(8.5, 36);
@@ -1920,6 +1940,23 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           -(entryMethod === 'shore' ? 3.5 : 8.0) + offsetY,
           offsetZ
         );
+        // Proposal 8: Lightweight transparent buddy torch cone for night/low-vis dives
+        const bCone = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.10, 1.6, 8.5, 10, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: '#fef3c7',
+            transparent: true,
+            opacity: 0.14,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+        );
+        bCone.rotation.x = Math.PI / 2;
+        bCone.position.set(0, -0.22, -4.6);
+        bCone.visible = false;
+        handle.group.add(bCone);
+        handle.group.userData.torchCone = bCone;
         scene.add(handle.group);
         buddies.push({
           ...handle,
@@ -2621,11 +2658,31 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         // Vertical head-up posture when returning to the surface (<= 1.3m), or Trim drift tilt
         const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : trimTiltRef.current * 0.48;
         playerDiverHandle.group.rotation.x += (targetSurfPitch - playerDiverHandle.group.rotation.x) * 0.12;
-        playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34;
-        playerDiverHandle.mixer?.update(ctrl.moveForward || ctrl.moveBackward ? 0.022 : 0.008);
-        const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
-        if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
-        if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
+        // Proposal 1: Smooth banking roll when turning left/right
+        const targetBank = ctrl.turnLeft ? 0.24 : ctrl.turnRight ? -0.24 : 0;
+        bankRoll += (targetBank - bankRoll) * 0.15;
+        playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll;
+
+        // Fixed Knee Rotation Axis (X-axis up/down bend + Z-axis frog sweep; prevents leg tearing)
+        const kickSpeed = ctrl.moveForward || ctrl.moveBackward ? 7.5 : 3.2;
+        const kickAmp = ctrl.moveForward || ctrl.moveBackward
+          ? (ctrl.kickStyle === 'flutter' ? 0.44 : 0.34)
+          : 0.14;
+        const cyc = t * kickSpeed;
+        if (ctrl.kickStyle === 'frog') {
+          const bend = -0.35 - Math.sin(cyc) * kickAmp;
+          const sweep = Math.cos(cyc) * kickAmp * 0.85;
+          if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.set(bend, 0, -sweep);
+          if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.set(bend, 0, sweep);
+        } else {
+          if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.set(-0.18 + Math.sin(cyc) * kickAmp, 0, 0);
+          if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.set(-0.18 - Math.sin(cyc) * kickAmp, 0, 0);
+        }
+
+        // Proposal 2: Drysuit leg gas puffing visual cue when trapped air is high
+        const legPuff = trimTiltRef.current > 0.75 ? 1.16 : 1.0;
+        if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.scale.set(legPuff, 1.0, legPuff);
+        if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.scale.set(legPuff, 1.0, legPuff);
 
         // Keep diver locked at exact center of viewport on orbit sphere
         const orbitDist = 4.6;
@@ -2855,13 +2912,30 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         b.vz = (Math.random() - 0.5) * 0.01;
       }
 
+      // Proposal 10: Animate surface foam ring around boat/shore entry
+      foamRing.visible = phys.depthM < 18 && !phys.isNightDive;
+      foamRing.scale.setScalar(1.0 + Math.sin(t * 1.6) * 0.08);
+      (foamRing.material as THREE.MeshBasicMaterial).opacity =
+        Math.max(0.04, (1 - phys.depthM / 18) * (0.18 + 0.08 * Math.sin(t * 2.1)));
+
+      // Proposal 3: Decay camera strobe flash
+      if (strobeFramesLeft > 0) {
+        strobeFramesLeft--;
+        strobeLight.position.copy(camera.position);
+        strobeLight.intensity = (strobeFramesLeft / 8) * 48;
+      } else {
+        strobeLight.intensity = 0;
+      }
+
+      // Proposal 7 (Round 2): Rising bubbles expand, flatten into oblate spheroids & wobble in S-curve
       exhaleBubbles.forEach((b) => {
         if (b.life > 0) {
           b.life -= 0.014;
-          b.mesh.position.x += b.vx + Math.sin(t * 5 + b.life * 8) * 0.004;
+          b.mesh.position.x += b.vx + Math.sin(t * 5.4 + b.life * 10) * 0.011;
           b.mesh.position.y += b.vy;
-          b.mesh.position.z += b.vz;
-          b.mesh.scale.setScalar(0.45 + (1 - b.life) * 0.65);
+          b.mesh.position.z += b.vz + Math.cos(t * 4.6 + b.life * 8) * 0.007;
+          const bScale = 0.42 + (1 - b.life) * 0.72;
+          b.mesh.scale.set(bScale * 1.16, bScale * 0.84, bScale * 1.16);
           // Item 25: Dissolve bubbles cleanly at water surface (y >= -0.05)
           if (b.life <= 0 || b.mesh.position.y >= -0.05) {
             b.life = 0;
@@ -2896,9 +2970,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      // Item 26: Turn on buddy dive torches during night or low-visibility dives
+      // Item 26 + Proposal 8: Turn on buddy dive torches & transparent light cones during night or low-visibility dives
       buddies.forEach((b, idx) => {
-        b.torchLight.intensity = phys.isNightDive || phys.lowVisibilityActive ? 5.5 : 0;
+        const torchOn = phys.isNightDive || phys.lowVisibilityActive;
+        b.torchLight.intensity = torchOn ? 5.5 : 0;
+        const bCone = b.group.userData.torchCone as THREE.Mesh | undefined;
+        if (bCone) bCone.visible = torchOn;
         if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.22) {
           const bb = exhaleBubbles[exhaleCursor % exhaleCount];
           exhaleCursor++;
@@ -3128,13 +3205,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
       passingInst.instanceMatrix.needsUpdate = true;
 
-      // Animate wave-swept seabed sand wisps
+      // Proposal 5 (Round 2): Animate wave-swept seabed sand wisps with 4s back-and-forth ocean surge
+      const surgeWave = Math.sin(t * 1.55) * 0.025;
       const swAttr = sandWispGeo.getAttribute('position') as THREE.BufferAttribute;
       const swArr = swAttr.array as Float32Array;
       for (let i = 0; i < sandWispCount; i++) {
-        swArr[i * 3] += Math.sin(t * 1.2 + i) * 0.018;
+        swArr[i * 3] += surgeWave + Math.sin(t * 1.2 + i) * 0.012;
         swArr[i * 3 + 1] = sandWispBaseY[i] + Math.abs(Math.sin(t * 1.6 + i * 0.7)) * 0.55;
-        swArr[i * 3 + 2] += Math.cos(t * 1.1 + i) * 0.018;
+        swArr[i * 3 + 2] += Math.cos(t * 1.1 + i) * 0.014;
       }
       swAttr.needsUpdate = true;
 
@@ -3289,6 +3367,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       if (capturePhotoRequestRef.current) {
         const cb = capturePhotoRequestRef.current;
         capturePhotoRequestRef.current = null;
+        // Proposal 3: Fire Dual Underwater Strobe Flash for crisp shot illumination
+        strobeFramesLeft = 8;
+        strobeLight.position.copy(camera.position);
+        strobeLight.intensity = 45;
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
         try {
           let dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.92);
           // Apply Pro Photo filter + PolarBearDiving Watermark stamp
