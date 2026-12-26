@@ -1,11 +1,12 @@
 {
-  "version": "2.6.1",
-  "buildId": "2026.12.26.1020",
-  "updatedAt": "2026-12-26T01:20:36.115Z",
+  "version": "2.6.2",
+  "buildId": "2026.12.26.1027",
+  "updatedAt": "2026-12-26T01:27:47.292Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.1/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.2/PolarBearDiving.apk",
   "changelog": [
-    "畫質與擬真全面進化（10 項視覺升級）：生物與軟珊瑚次表面散射(SSS)、Snell 雙層波紋與色散邊緣、體積天使光束、三層景深懸浮微粒、海床雙層焦散與高法線細節",
-    "手電筒 3800K 紅光還原光錐、自適應 ACES Filmic 曝光與紅鏡分級、礁岩/沈船/珊瑚洞穴 AO 陰影加深、魚群驚嚇散開動態與出水鏡面水滴／寒帶起霧特效"
+    "Blender 5.3 全新 bmesh 解剖學雕刻 12 款真人比例潛水員（連續流線身形、雙鏡片面鏡與頭帶、二級頭與高壓/中壓軟管、背飛式 BCD 與充排氣蛇管、腕式潛水電腦錶、護膝與導流蛙鞋）",
+    "修正第三人稱視角：潛水員恆定維持於畫面正中心，手電筒改由潛水員身體下方往前照射（不再照亮身體上方與背部）",
+    "重整潛水介面版面：將所有警告／耳壓／溫度／發現提示移至畫面正中央，並重新調整左上角工具列與直橫式按鈕間距，完全不遮擋 HUD 數據"
   ]
 }

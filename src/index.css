@@ -861,20 +861,25 @@ input[type='range'] {
   font-weight: 600;
 }
 
-/* TOAST & HINT */
+/* TOAST & HINT (Centered so it never covers top HUD or bottom controls) */
 .discovery-toast {
-  position: absolute;
-  top: 86px;
+  position: fixed;
+  top: 38%;
   left: 50%;
-  transform: translateX(-50%);
-  background: rgba(16, 185, 129, 0.9);
-  color: #022c22;
-  font-weight: 700;
-  font-size: 0.85rem;
-  padding: 8px 16px;
+  transform: translate(-50%, -50%);
+  max-width: min(86vw, 440px);
+  text-align: center;
+  background: rgba(6, 78, 59, 0.92);
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  color: #ecfdf5;
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 9px 18px;
   border-radius: 999px;
-  z-index: 18;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  z-index: 24;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
 .desktop-hint {
@@ -1629,22 +1634,29 @@ input[type='range'] {
 }
 
 .compact-alert-stack {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88vw, 440px);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  z-index: 22;
   pointer-events: none;
 }
 
 /* TOP-LEFT CAMERA & FLASHLIGHT TOOLS */
 .top-left-tools {
   position: absolute;
-  top: max(66px, calc(env(safe-area-inset-top) + 60px));
+  top: max(76px, calc(env(safe-area-inset-top) + 68px));
   left: max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 11;
+  z-index: 14;
   pointer-events: auto;
 }
 
@@ -1791,9 +1803,10 @@ input[type='range'] {
     border-radius: 12px;
   }
   .top-left-tools {
-    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    top: max(112px, calc(env(safe-area-inset-top) + 104px));
     left: max(8px, env(safe-area-inset-left));
     flex-direction: row;
+    gap: 6px;
   }
 }
 

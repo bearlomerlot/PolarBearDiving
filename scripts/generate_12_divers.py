@@ -1,6 +1,8 @@
 import bpy
+import bmesh
 import math
 import os
+from mathutils import Vector, Matrix
 
 OUT_DIR = r"C:\Users\海外営業１\.gemini\antigravity\scratch\scuba-360-sim\src\assets\models\divers"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -24,234 +26,480 @@ def make_mat(name, color, roughness=0.55, metallic=0.0, alpha=1.0):
     return mat
 
 
-def smooth_and_subdiv(obj, levels=1):
+def set_smooth(obj, subsurf_levels=1):
     if obj.type == "MESH" and obj.data:
         for poly in obj.data.polygons:
             poly.use_smooth = True
-        if levels > 0:
+        if subsurf_levels > 0:
             mod = obj.modifiers.new(name="Subsurf", type="SUBSURF")
-            mod.levels = levels
-            mod.render_levels = levels
+            mod.levels = subsurf_levels
+            mod.render_levels = subsurf_levels
 
 
-def add_limb(name, p1, p2, r1, r2, mat, parent, segs=14):
-    """Creates a smooth tapered organic capsule/frustum between two 3D points."""
-    dx, dy, dz = p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]
-    length = math.sqrt(dx * dx + dy * dy + dz * dz)
-    if length < 1e-4:
-        return None
-    mx, my, mz = (p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5, (p1[2] + p2[2]) * 0.5
-    bpy.ops.mesh.primitive_cone_add(vertices=segs, radius1=r1, radius2=r2, depth=length, location=(mx, my, mz))
-    obj = bpy.context.active_object
-    obj.name = name
-    # Align +Z to (dx, dy, dz)
-    from mathutils import Vector
-    vec = Vector((dx, dy, dz)).normalized()
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(vec)
+def create_loft_mesh(name, rings, mat, parent, segs=20, cap_start=True, cap_end=True, subsurf=1):
+    """
+    Creates a smooth, continuous, anatomically sculpted mesh by lofting elliptical/super-elliptical
+    cross-sections. Each ring is (cx, cy, cz, rx, rz, tilt_x_rad, pinch_front).
+    """
+    bm = bmesh.new()
+    ring_verts = []
+    for (cx, cy, cz, rx, rz, tilt_x, pinch_front) in rings:
+        verts = []
+        ct, st = math.cos(tilt_x), math.sin(tilt_x)
+        for i in range(segs):
+            ang = (i / segs) * math.pi * 2.0
+            ca, sa = math.cos(ang), math.sin(ang)
+            # Subtle anatomical shaping: flatten back slightly, contour chest/sternum/spine
+            x_loc = ca * rx
+            z_loc = sa * rz
+            if sa < 0 and pinch_front != 0.0:
+                # Front chest/abs contour (-Z is front)
+                z_loc *= 1.0 + pinch_front * (-sa)
+            # Apply ring pitch tilt around X
+            y_rot = -z_loc * st
+            z_rot = z_loc * ct
+            v = bm.verts.new((cx + x_loc, cy + y_rot, cz + z_rot))
+            verts.append(v)
+        ring_verts.append(verts)
+
+    for r_idx in range(len(ring_verts) - 1):
+        r0 = ring_verts[r_idx]
+        r1 = ring_verts[r_idx + 1]
+        for i in range(segs):
+            ni = (i + 1) % segs
+            bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
+
+    if cap_start and len(ring_verts) > 0:
+        bm.faces.new(list(reversed(ring_verts[0])))
+    if cap_end and len(ring_verts) > 0:
+        bm.faces.new(ring_verts[-1])
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
     obj.data.materials.append(mat)
-    smooth_and_subdiv(obj, 1)
+    set_smooth(obj, subsurf)
     obj.parent = parent
-    # Joint cap spheres for seamless silhouette
-    for pt, r in ((p1, r1 * 0.96), (p2, r2 * 0.96)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=r, location=pt)
-        cap = bpy.context.active_object
-        cap.data.materials.append(mat)
-        smooth_and_subdiv(cap, 0)
-        cap.parent = parent
     return obj
+
+
+def create_tube_along_points(name, points, radii, mat, parent, segs=12, subsurf=1):
+    """Creates a smooth curved tube (for hoses, straps, sculpted limbs) along 3D points."""
+    bm = bmesh.new()
+    pts = [Vector(p) for p in points]
+    ring_verts = []
+    prev_up = Vector((0, 0, 1))
+
+    for idx, p in enumerate(pts):
+        if idx == 0:
+            tangent = (pts[1] - pts[0]).normalized()
+        elif idx == len(pts) - 1:
+            tangent = (pts[-1] - pts[-2]).normalized()
+        else:
+            tangent = (pts[idx + 1] - pts[idx - 1]).normalized()
+
+        if abs(tangent.dot(prev_up)) > 0.94:
+            prev_up = Vector((1, 0, 0))
+        side = tangent.cross(prev_up).normalized()
+        up = side.cross(tangent).normalized()
+        prev_up = up
+
+        r = radii[idx]
+        verts = []
+        for i in range(segs):
+            ang = (i / segs) * math.pi * 2.0
+            offset = side * (math.cos(ang) * r) + up * (math.sin(ang) * r)
+            verts.append(bm.verts.new(p + offset))
+        ring_verts.append(verts)
+
+    for r_idx in range(len(ring_verts) - 1):
+        r0 = ring_verts[r_idx]
+        r1 = ring_verts[r_idx + 1]
+        for i in range(segs):
+            ni = (i + 1) % segs
+            bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
+
+    bm.faces.new(list(reversed(ring_verts[0])))
+    bm.faces.new(ring_verts[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    set_smooth(obj, subsurf)
+    obj.parent = parent
+    return obj
+
+
+def build_realistic_fin(name, fin_mat, bcd_mat, parent, h_sc):
+    """Builds a sculpted open-heel scuba fin with foot pocket, heel strap, side rails & center ribs."""
+    # 1. Ergonomic Bootie / Foot Pocket
+    pocket_rings = [
+        (0.0,  0.04 * h_sc,  0.01, 0.050, 0.052, 0.0, 0.0),
+        (0.0, -0.02 * h_sc,  0.00, 0.056, 0.054, 0.0, 0.0),
+        (0.0, -0.11 * h_sc, -0.02, 0.058, 0.042, 0.0, 0.0),
+        (0.0, -0.17 * h_sc, -0.03, 0.052, 0.024, 0.0, 0.0),
+    ]
+    create_loft_mesh(f"{name}_Pocket", pocket_rings, bcd_mat, parent, segs=16, subsurf=1)
+
+    # Heel strap
+    create_tube_along_points(
+        f"{name}_HeelStrap",
+        [(-0.056, -0.02 * h_sc, 0.00), (-0.048, 0.055 * h_sc, 0.045), (0.0, 0.072 * h_sc, 0.055), (0.048, 0.055 * h_sc, 0.045), (0.056, -0.02 * h_sc, 0.00)],
+        [0.010, 0.011, 0.012, 0.011, 0.010],
+        bcd_mat,
+        parent,
+        segs=8,
+        subsurf=1,
+    )
+
+    # 2. Tapered Flexible Fin Blade (bmesh sculpted profile with center channel)
+    bm = bmesh.new()
+    blade_rows = []
+    specs = [
+        (-0.14 * h_sc, -0.028, 0.056, 0.013),
+        (-0.24 * h_sc, -0.024, 0.088, 0.010),
+        (-0.38 * h_sc, -0.018, 0.102, 0.008),
+        (-0.50 * h_sc, -0.012, 0.098, 0.006),
+        (-0.56 * h_sc, -0.008, 0.082, 0.004),
+    ]
+    for y_pos, z_off, half_w, half_t in specs:
+        row_top = []
+        row_bot = []
+        for ix in range(7):
+            u = (ix / 6.0) * 2.0 - 1.0  # -1 .. +1
+            x = u * half_w
+            # Slight concave V-channel & thicker edges
+            arch = (1.0 - u * u) * 0.005
+            edge_thick = half_t * (1.0 + 0.55 * (u * u))
+            row_top.append(bm.verts.new((x, y_pos, z_off + edge_thick - arch)))
+            row_bot.append(bm.verts.new((x, y_pos, z_off - edge_thick - arch)))
+        blade_rows.append((row_top, row_bot))
+
+    for r in range(len(blade_rows) - 1):
+        t0, b0 = blade_rows[r]
+        t1, b1 = blade_rows[r + 1]
+        for ix in range(6):
+            bm.faces.new((t0[ix], t0[ix + 1], t1[ix + 1], t1[ix]))
+            bm.faces.new((b0[ix + 1], b0[ix], b1[ix], b1[ix + 1]))
+        bm.faces.new((b0[0], t0[0], t1[0], b1[0]))
+        bm.faces.new((t0[-1], b0[-1], b1[-1], t1[-1]))
+
+    # Cap tip and root
+    for ix in range(6):
+        bm.faces.new((blade_rows[0][1][ix], blade_rows[0][1][ix + 1], blade_rows[0][0][ix + 1], blade_rows[0][0][ix]))
+        bm.faces.new((blade_rows[-1][0][ix], blade_rows[-1][0][ix + 1], blade_rows[-1][1][ix + 1], blade_rows[-1][1][ix]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(f"{name}_Blade")
+    bm.to_mesh(mesh)
+    bm.free()
+    blade_obj = bpy.data.objects.new(f"{name}_Blade", mesh)
+    bpy.context.collection.objects.link(blade_obj)
+    blade_obj.data.materials.append(fin_mat)
+    set_smooth(blade_obj, 1)
+    blade_obj.parent = parent
+
+    # Raised side rails
+    for side in (-1, 1):
+        create_tube_along_points(
+            f"{name}_Rail_{side}",
+            [(side * 0.056, -0.14 * h_sc, -0.025), (side * 0.090, -0.25 * h_sc, -0.022), (side * 0.104, -0.40 * h_sc, -0.016), (side * 0.092, -0.53 * h_sc, -0.010)],
+            [0.014, 0.013, 0.011, 0.008],
+            bcd_mat,
+            parent,
+            segs=8,
+            subsurf=1,
+        )
 
 
 # 12 realistic variants: (id, gender, height_scale, width_scale, is_drysuit, suit_rgb, fin_rgb)
 VARIANTS = [
-    ("diver_01", "male",   1.08, 0.92, False, (0.06, 0.10, 0.18), (0.98, 0.80, 0.08)),
+    ("diver_01", "male",   1.06, 0.94, False, (0.06, 0.10, 0.18), (0.98, 0.80, 0.08)),
     ("diver_02", "female", 0.94, 0.88, False, (0.08, 0.16, 0.28), (0.96, 0.45, 0.65)),
-    ("diver_03", "male",   1.00, 1.15, False, (0.12, 0.14, 0.18), (0.22, 0.74, 0.97)),
-    ("diver_04", "female", 1.04, 0.95, False, (0.05, 0.20, 0.24), (0.20, 0.83, 0.60)),
-    ("diver_05", "male",   0.92, 1.08, False, (0.18, 0.10, 0.14), (0.98, 0.45, 0.10)),
-    ("diver_06", "female", 0.90, 1.10, False, (0.12, 0.12, 0.26), (0.66, 0.33, 0.97)),
-    ("diver_07", "male",   1.10, 1.04, True,  (0.14, 0.16, 0.20), (0.98, 0.80, 0.08)),
+    ("diver_03", "male",   1.00, 1.12, False, (0.12, 0.14, 0.18), (0.22, 0.74, 0.97)),
+    ("diver_04", "female", 1.03, 0.95, False, (0.05, 0.20, 0.24), (0.20, 0.83, 0.60)),
+    ("diver_05", "male",   0.93, 1.05, False, (0.18, 0.10, 0.14), (0.98, 0.45, 0.10)),
+    ("diver_06", "female", 0.91, 1.06, False, (0.12, 0.12, 0.26), (0.66, 0.33, 0.97)),
+    ("diver_07", "male",   1.08, 1.02, True,  (0.14, 0.16, 0.20), (0.98, 0.80, 0.08)),
     ("diver_08", "female", 0.96, 0.96, True,  (0.22, 0.12, 0.14), (0.22, 0.74, 0.97)),
-    ("diver_09", "male",   1.02, 1.20, True,  (0.08, 0.14, 0.12), (0.98, 0.45, 0.10)),
-    ("diver_10", "female", 1.06, 0.90, True,  (0.10, 0.15, 0.24), (0.20, 0.83, 0.60)),
-    ("diver_11", "male",   0.93, 0.94, True,  (0.20, 0.18, 0.12), (0.96, 0.45, 0.65)),
-    ("diver_12", "female", 0.92, 1.14, True,  (0.16, 0.10, 0.22), (0.98, 0.80, 0.08)),
+    ("diver_09", "male",   1.02, 1.16, True,  (0.08, 0.14, 0.12), (0.98, 0.45, 0.10)),
+    ("diver_10", "female", 1.05, 0.91, True,  (0.10, 0.15, 0.24), (0.20, 0.83, 0.60)),
+    ("diver_11", "male",   0.94, 0.95, True,  (0.20, 0.18, 0.12), (0.96, 0.45, 0.65)),
+    ("diver_12", "female", 0.93, 1.10, True,  (0.16, 0.10, 0.22), (0.98, 0.80, 0.08)),
 ]
 
 
 def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rgb):
     clear_scene()
-    suit_mat = make_mat("WetsuitMat", suit_rgb, roughness=0.66 if is_drysuit else 0.52)
-    fin_mat = make_mat("FinMat", fin_rgb, roughness=0.35)
-    bcd_mat = make_mat("BcdMat", (0.05, 0.07, 0.10), roughness=0.72)
-    accent_mat = make_mat("GearAccent", (0.12, 0.68, 0.92), roughness=0.35)
-    skin_mat = make_mat("SkinMat", (0.86, 0.68, 0.56), roughness=0.58)
-    tank_mat = make_mat("TankMat", (0.76, 0.81, 0.86), roughness=0.26, metallic=0.82)
-    mask_mat = make_mat("MaskGlassMat", (0.35, 0.88, 0.98), roughness=0.12, metallic=0.1, alpha=0.85)
+    suit_mat = make_mat("WetsuitMat", suit_rgb, roughness=0.64 if is_drysuit else 0.48)
+    fin_mat = make_mat("FinMat", fin_rgb, roughness=0.34)
+    bcd_mat = make_mat("BcdMat", (0.04, 0.06, 0.09), roughness=0.68)
+    accent_mat = make_mat("GearAccent", (0.12, 0.68, 0.92), roughness=0.32)
+    skin_mat = make_mat("SkinMat", (0.85, 0.66, 0.54), roughness=0.55)
+    tank_mat = make_mat("TankMat", (0.78, 0.83, 0.88), roughness=0.22, metallic=0.85)
+    mask_mat = make_mat("MaskGlassMat", (0.38, 0.88, 0.98), roughness=0.08, metallic=0.15, alpha=0.82)
 
     root = bpy.data.objects.new("DiverRoot", None)
     bpy.context.collection.objects.link(root)
 
-    bulk = w_sc * (1.12 if is_drysuit else 1.0)
-    sh_w = bulk * (1.10 if gender == "male" else 0.90)
-    waist_w = bulk * (0.92 if gender == "male" else 0.80)
-    hip_w = bulk * (0.94 if gender == "male" else 1.10)
+    bulk = w_sc * (1.10 if is_drysuit else 1.0)
+    sh_w = bulk * (1.08 if gender == "male" else 0.88)
+    waist_w = bulk * (0.90 if gender == "male" else 0.78)
+    hip_w = bulk * (0.94 if gender == "male" else 1.08)
 
-    # 1. Realistic Anatomically Tapered Torso (Ribcage + Waist + Pelvis)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.18, location=(0, 0.24 * h_sc, 0.01))
-    chest = bpy.context.active_object
-    chest.scale = (1.12 * sh_w, 1.15 * h_sc, 0.72 * bulk)
-    chest.data.materials.append(suit_mat)
-    smooth_and_subdiv(chest, 1)
-    chest.parent = root
+    # 1. Continuous Anatomical Torso -> Neck -> Hooded Cranium Loft
+    # Note: +Y is head-forward along swim axis, -Z is chest/face (facing seabed in horizontal trim), +Z is back/tank.
+    body_rings = [
+        (0.0, -0.27 * h_sc,  0.00, 0.145 * hip_w,   0.095 * bulk, 0.0,  0.05),  # Pelvis base
+        (0.0, -0.18 * h_sc,  0.00, 0.165 * hip_w,   0.108 * bulk, 0.0,  0.04),  # Hips
+        (0.0, -0.05 * h_sc,  0.00, 0.148 * waist_w, 0.102 * bulk, 0.0,  0.08),  # Waist
+        (0.0,  0.10 * h_sc,  0.00, 0.166 * sh_w,    0.114 * bulk, 0.0,  0.10),  # Lower ribcage
+        (0.0,  0.24 * h_sc, -0.01, 0.188 * sh_w,    0.122 * bulk, 0.0,  0.14 if gender == "female" else 0.10),  # Chest
+        (0.0,  0.34 * h_sc, -0.01, 0.175 * sh_w,    0.105 * bulk, 0.0,  0.04),  # Upper shoulders / trapezius
+        (0.0,  0.41 * h_sc, -0.01, 0.072 * bulk,    0.070 * bulk, 0.0,  0.00),  # Neck base
+        (0.0,  0.49 * h_sc, -0.01, 0.062 * bulk,    0.064 * bulk, 0.0,  0.00),  # Upper neck
+        (0.0,  0.53 * h_sc,  0.00, 0.086,           0.096,        0.05, 0.02),  # Jaw / hood collar
+        (0.0,  0.60 * h_sc,  0.00, 0.098,           0.112,        0.0,  0.00),  # Mid cranium
+        (0.0,  0.67 * h_sc,  0.01, 0.086,           0.098,       -0.05, 0.00),  # Upper cranium
+        (0.0,  0.71 * h_sc,  0.02, 0.036,           0.042,        0.0,  0.00),  # Crown
+    ]
+    create_loft_mesh("DiverBody", body_rings, suit_mat, root, segs=22, subsurf=1)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.15, location=(0, 0.02 * h_sc, 0.0))
-    abdomen = bpy.context.active_object
-    abdomen.scale = (0.96 * waist_w, 1.10 * h_sc, 0.68 * bulk)
-    abdomen.data.materials.append(suit_mat)
-    smooth_and_subdiv(abdomen, 1)
-    abdomen.parent = root
+    # 2. Sculpted Exposed Face (Nose, Cheeks, Jawline) + Dual-Lens Mask + Strap + 2nd Stage Regulator
+    face_rings = [
+        (0.0, 0.515 * h_sc, -0.068, 0.052, 0.032, 0.0, 0.15),
+        (0.0, 0.560 * h_sc, -0.082, 0.064, 0.036, 0.0, 0.10),
+        (0.0, 0.610 * h_sc, -0.084, 0.062, 0.030, 0.0, 0.05),
+    ]
+    create_loft_mesh("DiverFace", face_rings, skin_mat, root, segs=14, subsurf=1)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.17, location=(0, -0.20 * h_sc, 0.0))
-    pelvis = bpy.context.active_object
-    pelvis.scale = (1.02 * hip_w, 0.92 * h_sc, 0.72 * bulk)
-    pelvis.data.materials.append(suit_mat)
-    smooth_and_subdiv(pelvis, 1)
-    pelvis.parent = root
+    # Dual-lens scuba mask frame + angled lenses + rear strap
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.032, depth=0.028, location=(side * 0.036, 0.605 * h_sc, -0.106))
+        skirt = bpy.context.active_object
+        skirt.scale = (1.15, 0.85, 1.0)
+        skirt.rotation_euler = (0.0, side * 0.16, 0.0)
+        skirt.data.materials.append(bcd_mat)
+        set_smooth(skirt, 1)
+        skirt.parent = root
 
-    # 2. BCD Harness, Shoulder Straps & Weight Belt
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.19, location=(0, 0.14 * h_sc, 0.06 * bulk))
-    bcd_wing = bpy.context.active_object
-    bcd_wing.scale = (1.18 * sh_w, 1.45 * h_sc, 0.42 * bulk)
-    bcd_wing.data.materials.append(bcd_mat)
-    smooth_and_subdiv(bcd_wing, 1)
-    bcd_wing.parent = root
+        bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.026, depth=0.014, location=(side * 0.036, 0.605 * h_sc, -0.118))
+        lens = bpy.context.active_object
+        lens.scale = (1.12, 0.82, 1.0)
+        lens.rotation_euler = (0.0, side * 0.16, 0.0)
+        lens.data.materials.append(mask_mat)
+        lens.parent = root
+
+    # Nose bridge pocket
+    bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.016, radius2=0.008, depth=0.032, location=(0, 0.585 * h_sc, -0.112))
+    nose_p = bpy.context.active_object
+    nose_p.rotation_euler = (-0.4, 0, 0)
+    nose_p.data.materials.append(bcd_mat)
+    nose_p.parent = root
+
+    # Mask strap wrapping around hood
+    create_tube_along_points(
+        "MaskStrap",
+        [(-0.078, 0.605 * h_sc, -0.07), (-0.102, 0.605 * h_sc, 0.0), (-0.072, 0.60 * h_sc, 0.095), (0.0, 0.595 * h_sc, 0.115), (0.072, 0.60 * h_sc, 0.095), (0.102, 0.605 * h_sc, 0.0), (0.078, 0.605 * h_sc, -0.07)],
+        [0.011] * 7,
+        bcd_mat,
+        root,
+        segs=8,
+        subsurf=1,
+    )
+
+    # Regulator 2nd-stage + exhaust tee + curved LP hose over right shoulder to tank valve
+    bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.030, depth=0.034, location=(0, 0.525 * h_sc, -0.118))
+    reg_body = bpy.context.active_object
+    reg_body.data.materials.append(bcd_mat)
+    set_smooth(reg_body, 1)
+    reg_body.parent = root
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.022, depth=0.012, location=(0, 0.525 * h_sc, -0.134))
+    reg_purge = bpy.context.active_object
+    reg_purge.data.materials.append(accent_mat)
+    reg_purge.parent = root
+
+    create_tube_along_points(
+        "RegulatorHose",
+        [(0.026, 0.525 * h_sc, -0.116), (0.115, 0.46 * h_sc, -0.08), (0.165, 0.39 * h_sc, 0.02), (0.125, 0.42 * h_sc, 0.15 * bulk), (0.04, 0.45 * h_sc, 0.21 * bulk)],
+        [0.011, 0.011, 0.011, 0.011, 0.011],
+        bcd_mat,
+        root,
+        segs=8,
+        subsurf=1,
+    )
+
+    # 3. Backplate/Wing BCD Bladder + Harness Straps + Waist Weight Belt + Corrugated Inflator Hose
+    wing_rings = [
+        (0.0, -0.14 * h_sc, 0.105 * bulk, 0.155 * sh_w, 0.040 * bulk, 0.0, 0.0),
+        (0.0,  0.04 * h_sc, 0.115 * bulk, 0.185 * sh_w, 0.048 * bulk, 0.0, 0.0),
+        (0.0,  0.24 * h_sc, 0.110 * bulk, 0.170 * sh_w, 0.042 * bulk, 0.0, 0.0),
+        (0.0,  0.34 * h_sc, 0.095 * bulk, 0.110 * sh_w, 0.028 * bulk, 0.0, 0.0),
+    ]
+    create_loft_mesh("BCD_Wing", wing_rings, bcd_mat, root, segs=18, subsurf=1)
 
     for side in (-1, 1):
-        add_limb(f"Strap_{side}", (side * 0.12 * sh_w, 0.36 * h_sc, -0.09 * bulk), (side * 0.14 * sh_w, -0.04 * h_sc, -0.12 * bulk), 0.028, 0.026, bcd_mat, root, 8)
+        create_tube_along_points(
+            f"HarnessStrap_{side}",
+            [(side * 0.10 * sh_w, 0.36 * h_sc, 0.07 * bulk), (side * 0.12 * sh_w, 0.35 * h_sc, -0.07 * bulk), (side * 0.13 * sh_w, 0.18 * h_sc, -0.125 * bulk), (side * 0.14 * sh_w, -0.06 * h_sc, -0.115 * bulk), (side * 0.15 * hip_w, -0.12 * h_sc, 0.05 * bulk)],
+            [0.024, 0.024, 0.024, 0.024, 0.024],
+            bcd_mat,
+            root,
+            segs=8,
+            subsurf=1,
+        )
 
-    # 3. Scuba Tank + Valve + Regulator First Stage
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.092, depth=0.62 * h_sc, location=(0, 0.08 * h_sc, 0.21 * bulk))
-    tank = bpy.context.active_object
-    tank.rotation_euler = (math.pi / 2, 0, 0)
-    tank.data.materials.append(tank_mat)
-    smooth_and_subdiv(tank, 1)
-    tank.parent = root
+    # Waist belt & quick-release buckle
+    create_tube_along_points(
+        "WaistBelt",
+        [(0.0, -0.09 * h_sc, -0.118 * bulk), (0.14 * waist_w, -0.09 * h_sc, -0.07 * bulk), (0.16 * waist_w, -0.09 * h_sc, 0.03 * bulk), (0.0, -0.09 * h_sc, 0.11 * bulk), (-0.16 * waist_w, -0.09 * h_sc, 0.03 * bulk), (-0.14 * waist_w, -0.09 * h_sc, -0.07 * bulk), (0.0, -0.09 * h_sc, -0.118 * bulk)],
+        [0.022] * 7,
+        bcd_mat,
+        root,
+        segs=8,
+        subsurf=1,
+    )
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.092, location=(0, 0.39 * h_sc, 0.21 * bulk))
-    tank_dome = bpy.context.active_object
-    tank_dome.data.materials.append(tank_mat)
-    smooth_and_subdiv(tank_dome, 0)
-    tank_dome.parent = root
+    # Corrugated BCD power inflator hose over left shoulder
+    create_tube_along_points(
+        "CorrugatedInflator",
+        [(-0.07, 0.33 * h_sc, 0.12 * bulk), (-0.13 * sh_w, 0.38 * h_sc, 0.02), (-0.15 * sh_w, 0.28 * h_sc, -0.115 * bulk), (-0.12 * sh_w, 0.14 * h_sc, -0.155 * bulk)],
+        [0.018, 0.018, 0.018, 0.016],
+        bcd_mat,
+        root,
+        segs=10,
+        subsurf=1,
+    )
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.026, depth=0.09, location=(0, 0.48 * h_sc, 0.21 * bulk))
+    # 4. Sculpted Scuba Cylinder (AL80/HP100 profile) + Cam Bands + Valve + Handwheel
+    tank_z = 0.205 * bulk
+    tank_rings = [
+        (0.0, -0.22 * h_sc, tank_z, 0.076, 0.076, 0.0, 0.0),
+        (0.0, -0.18 * h_sc, tank_z, 0.091, 0.091, 0.0, 0.0),
+        (0.0,  0.30 * h_sc, tank_z, 0.091, 0.091, 0.0, 0.0),
+        (0.0,  0.39 * h_sc, tank_z, 0.072, 0.072, 0.0, 0.0),
+        (0.0,  0.43 * h_sc, tank_z, 0.032, 0.032, 0.0, 0.0),
+    ]
+    create_loft_mesh("ScubaTank", tank_rings, tank_mat, root, segs=22, subsurf=1)
+
+    for band_y in (-0.02 * h_sc, 0.20 * h_sc):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.095, depth=0.042, location=(0, band_y, tank_z))
+        band = bpy.context.active_object
+        band.rotation_euler = (math.pi / 2, 0, 0)
+        band.data.materials.append(bcd_mat)
+        band.parent = root
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.024, depth=0.07, location=(0, 0.465 * h_sc, tank_z))
     valve = bpy.context.active_object
     valve.rotation_euler = (math.pi / 2, 0, 0)
-    valve.data.materials.append(bcd_mat)
+    valve.data.materials.append(tank_mat)
     valve.parent = root
 
-    # 4. Neck, Hooded Head, Face, Tempered Glass Mask & Regulator Mouthpiece
-    add_limb("Neck", (0, 0.38 * h_sc, 0.0), (0, 0.48 * h_sc, 0.01), 0.068, 0.062, suit_mat, root, 12)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.022, depth=0.016, location=(0.042, 0.47 * h_sc, tank_z))
+    knob = bpy.context.active_object
+    knob.rotation_euler = (0, math.pi / 2, 0)
+    knob.data.materials.append(bcd_mat)
+    knob.parent = root
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=14, radius=0.118, location=(0, 0.57 * h_sc, 0.01))
-    head = bpy.context.active_object
-    head.scale = (0.90, 1.08, 0.96)
-    head.data.materials.append(suit_mat)
-    smooth_and_subdiv(head, 1)
-    head.parent = root
-
-    # Exposed lower face
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=10, radius=0.072, location=(0, 0.56 * h_sc, -0.065))
-    face = bpy.context.active_object
-    face.scale = (0.88, 1.05, 0.65)
-    face.data.materials.append(skin_mat)
-    smooth_and_subdiv(face, 0)
-    face.parent = root
-
-    # Dive Mask Frame + Lens
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.60 * h_sc, -0.092))
-    mask_frame = bpy.context.active_object
-    mask_frame.scale = (0.145, 0.065, 0.042)
-    mask_frame.data.materials.append(bcd_mat)
-    smooth_and_subdiv(mask_frame, 1)
-    mask_frame.parent = root
-
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.60 * h_sc, -0.104))
-    mask_lens = bpy.context.active_object
-    mask_lens.scale = (0.125, 0.048, 0.022)
-    mask_lens.data.materials.append(mask_mat)
-    mask_lens.parent = root
-
-    # Regulator 2nd stage + LP Hose
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.032, depth=0.038, location=(0, 0.51 * h_sc, -0.115))
-    reg = bpy.context.active_object
-    reg.data.materials.append(accent_mat)
-    reg.parent = root
-    add_limb("RegHose", (0.02, 0.51 * h_sc, -0.10), (0.09, 0.46 * h_sc, 0.14 * bulk), 0.012, 0.012, bcd_mat, root, 8)
-
-    # 5. Relaxed Streamlined Arms & Hands (folded cleanly in front of chest)
+    # 5. Sculpted Arms, Forearms, Wrist Dive Computer & Hands (in relaxed horizontal trim clasp)
     for side in (-1, 1):
-        sh_pt = (side * 0.21 * sh_w, 0.32 * h_sc, -0.01)
-        el_pt = (side * 0.25 * sh_w, 0.14 * h_sc, -0.12)
-        hd_pt = (side * 0.08 * sh_w, 0.26 * h_sc, -0.19)
-        add_limb(f"UpperArm_{side}", sh_pt, el_pt, 0.056 * bulk, 0.046 * bulk, suit_mat, root, 12)
-        add_limb(f"Forearm_{side}", el_pt, hd_pt, 0.044 * bulk, 0.034 * bulk, suit_mat, root, 12)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.036, location=hd_pt)
-        hand = bpy.context.active_object
-        hand.scale = (0.85, 1.3, 0.55)
-        hand.data.materials.append(bcd_mat if is_drysuit else skin_mat)
-        hand.parent = root
+        sh_pt = Vector((side * 0.19 * sh_w, 0.30 * h_sc, -0.01))
+        el_pt = Vector((side * 0.24 * sh_w, 0.14 * h_sc, -0.11))
+        wr_pt = Vector((side * 0.10 * sh_w, 0.23 * h_sc, -0.195))
+        hd_pt = Vector((side * 0.05 * sh_w, 0.27 * h_sc, -0.205))
+        create_tube_along_points(
+            f"Arm_{side}",
+            [sh_pt, (sh_pt + el_pt) * 0.5, el_pt, (el_pt + wr_pt) * 0.5, wr_pt],
+            [0.062 * bulk, 0.053 * bulk, 0.046 * bulk, 0.042 * bulk, 0.032 * bulk],
+            suit_mat,
+            root,
+            segs=14,
+            subsurf=1,
+        )
+        # Sculpted Hand (palm + thumb)
+        hand_mat = bcd_mat if is_drysuit else skin_mat
+        create_tube_along_points(
+            f"Hand_{side}",
+            [wr_pt, hd_pt, hd_pt + Vector((-side * 0.02, 0.045, 0.0))],
+            [0.030, 0.032, 0.018],
+            hand_mat,
+            root,
+            segs=10,
+            subsurf=1,
+        )
+        # Wrist dive computer on left forearm
+        if side == -1:
+            comp_pt = (el_pt + wr_pt) * 0.55 + wr_pt * 0.45
+            bpy.ops.mesh.primitive_cube_add(size=1.0, location=comp_pt + Vector((0, 0, -0.035)))
+            comp = bpy.context.active_object
+            comp.scale = (0.048, 0.056, 0.016)
+            comp.data.materials.append(accent_mat)
+            set_smooth(comp, 1)
+            comp.parent = root
 
-    # Drysuit chest inflator + left-arm dump valve
     if is_drysuit:
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.028, depth=0.036, location=(0, 0.22 * h_sc, -0.14 * bulk))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.026, depth=0.032, location=(0, 0.22 * h_sc, -0.145 * bulk))
         cvalve = bpy.context.active_object
         cvalve.data.materials.append(accent_mat)
         cvalve.parent = root
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.022, depth=0.026, location=(-0.23 * sh_w, 0.19 * h_sc, -0.08))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.020, depth=0.024, location=(-0.22 * sh_w, 0.18 * h_sc, -0.08))
         lvalve = bpy.context.active_object
         lvalve.data.materials.append(bcd_mat)
         lvalve.parent = root
 
-    # 6. Articulated Legs (Thigh -> Knee_L/R -> Calf -> Bootie -> Fin_L/R with side rails)
+    # 6. Sculpted Anatomical Legs (Thigh -> Knee_L/R + Knee Pads -> Calf -> Fin_L/R)
     knees = {}
     for side_label, s in (("L", -1), ("R", 1)):
-        hip_pt = (s * 0.105 * hip_w, -0.26 * h_sc, 0.0)
-        knee_pt = (s * 0.115 * hip_w, -0.68 * h_sc, 0.04)
-        add_limb(f"Thigh_{side_label}", hip_pt, knee_pt, 0.088 * hip_w, 0.064 * hip_w, suit_mat, root, 14)
+        hip_x = s * 0.098 * hip_w
+        knee_x = s * 0.108 * hip_w
+        knee_y = -0.68 * h_sc
+        knee_z = 0.035
+
+        thigh_rings = [
+            (hip_x, -0.23 * h_sc, 0.00, 0.090 * hip_w, 0.088 * bulk, 0.0, 0.0),
+            ((hip_x + knee_x) * 0.5, -0.45 * h_sc, 0.015, 0.078 * hip_w, 0.076 * bulk, 0.0, 0.05),
+            (knee_x, knee_y, knee_z, 0.060 * hip_w, 0.060 * bulk, 0.0, 0.0),
+        ]
+        create_loft_mesh(f"Thigh_{side_label}", thigh_rings, suit_mat, root, segs=18, subsurf=1)
 
         knee = bpy.data.objects.new(f"Knee_{side_label}", None)
-        knee.location = knee_pt
+        knee.location = (knee_x, knee_y, knee_z)
         bpy.context.collection.objects.link(knee)
         knee.parent = root
         knees[side_label] = knee
 
-        ankle_local = (0, -0.40 * h_sc, 0.06)
-        add_limb(f"Calf_{side_label}", (0, 0, 0), ankle_local, 0.062 * hip_w, 0.042 * hip_w, suit_mat, knee, 14)
+        # Sculpted knee pad
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.052, location=(0, -0.01, -0.038 * bulk))
+        kpad = bpy.context.active_object
+        kpad.scale = (1.05, 1.45, 0.45)
+        kpad.data.materials.append(bcd_mat)
+        set_smooth(kpad, 1)
+        kpad.parent = knee
+
+        ankle_local = (0.0, -0.41 * h_sc, 0.055)
+        calf_rings = [
+            (0.0,  0.00,        0.000, 0.059 * hip_w, 0.059 * bulk, 0.0, 0.0),
+            (0.0, -0.15 * h_sc, 0.020, 0.062 * hip_w, 0.064 * bulk, 0.0, 0.0),
+            (0.0, -0.32 * h_sc, 0.045, 0.044 * hip_w, 0.045 * bulk, 0.0, 0.0),
+            (0.0, -0.41 * h_sc, 0.055, 0.039 * hip_w, 0.041 * bulk, 0.0, 0.0),
+        ]
+        create_loft_mesh(f"Calf_{side_label}", calf_rings, suit_mat, knee, segs=18, subsurf=1)
 
         fin = bpy.data.objects.new(f"Fin_{side_label}", None)
         fin.location = ankle_local
         bpy.context.collection.objects.link(fin)
         fin.parent = knee
-
-        # Bootie / Fin foot pocket
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.058, location=(0, -0.06 * h_sc, 0.0))
-        pocket = bpy.context.active_object
-        pocket.scale = (1.15, 1.8, 0.72)
-        pocket.data.materials.append(bcd_mat)
-        smooth_and_subdiv(pocket, 1)
-        pocket.parent = fin
-
-        # Fin blade + side rails
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.28 * h_sc, 0.0))
-        blade = bpy.context.active_object
-        blade.scale = (0.175, 0.44 * h_sc, 0.014)
-        blade.data.materials.append(fin_mat)
-        smooth_and_subdiv(blade, 1)
-        blade.parent = fin
-
-        for rail_s in (-1, 1):
-            add_limb(f"FinRail_{side_label}_{rail_s}", (rail_s * 0.088, -0.06 * h_sc, 0.0), (rail_s * 0.092, -0.50 * h_sc, 0.0), 0.014, 0.010, bcd_mat, fin, 8)
+        build_realistic_fin(f"Fin_{side_label}", fin_mat, bcd_mat, fin, h_sc)
 
     # Bake FlutterKick animation clip
     bpy.context.scene.frame_start = 1
@@ -276,7 +524,7 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
 def main():
     for v in VARIANTS:
         build_realistic_diver(*v)
-    print("ALL 12 REALISTIC DIVER GLBs GENERATED!")
+    print("ALL 12 REALISTIC SCULPTED DIVER GLBs GENERATED!")
 
 
 if __name__ == "__main__":

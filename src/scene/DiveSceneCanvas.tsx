@@ -1544,16 +1544,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       scene.add(loaded.model);
     });
 
-    // High-CRI warm underwater dive flashlight + wide fill light
+    // High-CRI warm underwater dive flashlight + wide fill light (world-space so 3P shines from under diver)
     const flashlight = new THREE.SpotLight('#fde68a', 0, 105, Math.PI / 2.6, 0.72, 0.95);
-    flashlight.position.set(0.22, -0.18, 0);
     const flashlightTarget = new THREE.Object3D();
-    flashlightTarget.position.set(0, 0, -12);
     const torchFillLight = new THREE.PointLight('#fde68a', 0, 36, 1.05);
-    torchFillLight.position.set(0.18, -0.1, -3.5);
-    camera.add(flashlight);
-    camera.add(flashlightTarget);
-    camera.add(torchFillLight);
+    scene.add(flashlight);
+    scene.add(flashlightTarget);
+    scene.add(torchFillLight);
     flashlight.target = flashlightTarget;
 
     // Volumetric Flashlight Beam Cone (larger & clearer)
@@ -1562,11 +1559,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       new THREE.CylinderGeometry(0.18, 3.8, 22, 18, 1, true),
       beamConeMat
     );
-    beamConeMesh.rotation.x = Math.PI / 2;
-    beamConeMesh.position.set(0.22, -0.18, -11.2);
     beamConeMesh.visible = false;
-    camera.add(beamConeMesh);
+    scene.add(beamConeMesh);
     scene.add(camera);
+    const _torchPos = new THREE.Vector3();
+    const _torchDir = new THREE.Vector3(0, 0, -1);
+    const _torchRight = new THREE.Vector3(1, 0, 0);
+    const _torchUp = new THREE.Vector3(0, 1, 0);
+    const _coneAxis = new THREE.Vector3(0, -1, 0);
 
     // 2B. Dynamic Flowing Angel Light / Volumetric God-Ray Curtains (水中流光)
     const angelShafts: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; baseX: number; baseZ: number; phase: number }[] = [];
@@ -2563,12 +2563,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const hoverFactor = Math.abs(phys.verticalVelocityMs) < 0.4 ? 0.14 : 0.05;
       const breathBobY = Math.sin(phys.breathPhaseRad) * hoverFactor;
 
+      let currentDiverY = -phys.depthM + breathBobY;
       if (thirdPersonRef.current && playerDiverHandle) {
         playerDiverHandle.group.visible = true;
         // 1s Entry Cutscene offset (boat giant stride / shore wade-in)
         const entryT = Math.min(1, phys.elapsedSeconds / 1.0);
         const entryDropY = entryMethod === 'boat' && entryT < 1 ? (1 - entryT) * 1.8 : 0;
-        playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY + entryDropY, phys.posZ);
+        currentDiverY = -phys.depthM + breathBobY + entryDropY;
+        playerDiverHandle.group.position.set(phys.posX, currentDiverY, phys.posZ);
         // Align 3rd-person diver facing forward along camera travel direction
         playerDiverHandle.group.rotation.y = yaw;
         // Vertical head-up posture when returning to the surface (<= 1.3m), or Trim drift tilt
@@ -2579,11 +2581,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
         if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
         if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
-        const camBackX = Math.sin(yaw) * 2.4;
-        const camBackZ = Math.cos(yaw) * 2.4;
-        // Keep 3rd-person camera strictly below water surface to avoid surface glare
-        const camY = Math.min(-0.45, -phys.depthM + 4.2 + breathBobY * 0.4);
-        camera.position.set(phys.posX + camBackX, camY, phys.posZ + camBackZ);
+
+        // Keep diver locked at exact center of viewport on orbit sphere
+        const orbitDist = 4.6;
+        const elev = THREE.MathUtils.clamp(0.42 - pitch * 0.72, 0.08, 1.15);
+        const camY = Math.min(-0.45, currentDiverY + Math.sin(elev) * orbitDist);
+        const horizDist = Math.cos(elev) * orbitDist;
+        camera.position.set(
+          phys.posX + Math.sin(yaw) * horizDist,
+          camY,
+          phys.posZ + Math.cos(yaw) * horizDist
+        );
+        camera.lookAt(phys.posX, currentDiverY, phys.posZ);
       } else {
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
         camera.position.set(phys.posX, Math.min(-0.35, -phys.depthM + breathBobY), phys.posZ);
@@ -2615,14 +2624,32 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      camera.rotation.y = yaw;
-      camera.rotation.z = thirdPersonRef.current ? 0 : trimTiltRef.current * 0.18;
-      camera.rotation.x = thirdPersonRef.current
-        ? Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pitch - 0.78))
-        : pitch;
+      if (!thirdPersonRef.current) {
+        camera.rotation.y = yaw;
+        camera.rotation.z = trimTiltRef.current * 0.18;
+        camera.rotation.x = pitch;
+      }
       headingRef.current = -yaw;
       pitchRef.current = pitch;
       panoSphere.position.copy(camera.position);
+
+      // Position flashlight: in 3rd-person shine from underneath diver's chest forward (never illuminating top/back)
+      if (thirdPersonRef.current && playerDiverHandle) {
+        const fwdX = -Math.sin(yaw);
+        const fwdZ = -Math.cos(yaw);
+        _torchPos.set(phys.posX + fwdX * 0.48, currentDiverY - 0.38, phys.posZ + fwdZ * 0.48);
+        _torchDir.set(fwdX, Math.sin(pitch) * 0.45 - 0.12, fwdZ).normalize();
+      } else {
+        camera.getWorldDirection(_torchDir);
+        _torchRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        _torchUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+        _torchPos.copy(camera.position).addScaledVector(_torchRight, 0.22).addScaledVector(_torchUp, -0.18);
+      }
+      flashlight.position.copy(_torchPos);
+      flashlightTarget.position.copy(_torchPos).addScaledVector(_torchDir, 12);
+      torchFillLight.position.copy(_torchPos).addScaledVector(_torchDir, 3.2);
+      beamConeMesh.position.copy(_torchPos).addScaledVector(_torchDir, 11.2);
+      beamConeMesh.quaternion.setFromUnitVectors(_coneAxis, _torchDir);
 
       if (nowMs - lastPanoDraw > qCfg.causticUpdateIntervalMs) {
         lastPanoDraw = nowMs;
@@ -2996,11 +3023,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         },
       ];
       // Update Beer-Lambert underwater optics & flashlight warm-color restoration uniforms
-      _camForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      _camForward.copy(_torchDir);
       uwUniforms.uTime.value = t;
       uwUniforms.uCamPos.value.copy(camera.position);
-      uwUniforms.uFlashlightPos.value.copy(camera.position);
-      uwUniforms.uFlashlightDir.value.copy(_camForward);
+      uwUniforms.uFlashlightPos.value.copy(_torchPos);
+      uwUniforms.uFlashlightDir.value.copy(_torchDir);
       uwUniforms.uFlashlightPower.value =
         ctrl.flashlightMode === 'off' ? 0 : ctrl.flashlightMode === 'low' ? 0.55 : 1.0;
       uwUniforms.uNightMode.value = phys.isNightDive ? 1.0 : 0.0;
