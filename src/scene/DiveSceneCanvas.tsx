@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -147,12 +147,12 @@ function buildOceanEnvironmentGroup(
   const seabedMat = new THREE.MeshStandardMaterial({
     map: sandPbr.map,
     normalMap: sandPbr.normalMap,
-    normalScale: new THREE.Vector2(0.85, 0.85),
+    normalScale: new THREE.Vector2(1.18, 1.18),
     roughnessMap: sandPbr.roughnessMap,
     roughness: 0.9,
     metalness: 0.02,
   });
-  if (uwUniforms) applyBeerLambertUnderwaterShader(seabedMat, uwUniforms, 0.36);
+  if (uwUniforms) applyBeerLambertUnderwaterShader(seabedMat, uwUniforms, 0.44);
     const seabed = new THREE.Mesh(geo, seabedMat);
     seabed.position.y = floorDepth;
     seabed.receiveShadow = true;
@@ -349,7 +349,7 @@ function buildOceanEnvironmentGroup(
       side: THREE.DoubleSide,
       roughness: 0.72,
     });
-    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.14, coralSwayAmps[idx]);
+    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.16, coralSwayAmps[idx], 0.36);
     return mat;
   });
 
@@ -1365,6 +1365,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
 
+  const [maskColdFog, setMaskColdFog] = useState(false);
+  const [dropletWaveKey, setDropletWaveKey] = useState(0);
+  const wasDeepForMaskRef = useRef(false);
+  const maskColdFogRef = useRef(false);
+
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -1944,10 +1949,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     speciesListRef.current.forEach((inst, i) => {
       const { group: spGroup, bodyMat, animParts, mixerHolder } = buildSpecies3DMesh(inst, site);
-      if (bodyMat instanceof THREE.MeshStandardMaterial) {
-        bodyMat.roughness = Math.min(bodyMat.roughness, 0.44);
-        applyBeerLambertUnderwaterShader(bodyMat, uwUniforms, 0.26, 0.0, 0.24);
-      }
+      spGroup.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const m = (child as THREE.Mesh).material;
+          if (m instanceof THREE.MeshStandardMaterial) {
+            m.roughness = Math.min(m.roughness, 0.44);
+            applyBeerLambertUnderwaterShader(m, uwUniforms, 0.26, 0.0, 0.42);
+          }
+        }
+      });
       spGroup.position.set(...inst.position);
       spGroup.userData = { type: 'species', instance: inst };
       scene.add(spGroup);
@@ -1965,7 +1975,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
                 const m = (child as THREE.Mesh).material;
                 if (m instanceof THREE.MeshStandardMaterial) {
                   m.roughness = Math.min(m.roughness, 0.42);
-                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3, 0.0, 0.28);
+                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3, 0.0, 0.45);
                 }
               }
             });
@@ -2581,6 +2591,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       dpvGroup.visible = !thirdPersonRef.current && ctrl.dpvEnabled && phys.dpvBattery > 0;
       snellDisc.position.set(phys.posX, -0.18, phys.posZ);
       snellDisc.visible = !phys.isNightDive && phys.depthM < 28;
+      const snellScale = Math.max(0.65, Math.min(2.2, 0.72 + phys.depthM * 0.075));
+      snellDisc.scale.setScalar(snellScale);
       snellMat.uniforms.uTime.value = t;
       snellMat.uniforms.uAmbientLight.value = phys.ambientLight;
       trashPickups.forEach((tp) => {
@@ -2619,7 +2631,29 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       causticPlane.visible = !phys.isNightDive && phys.depthM < 24;
       const causticDepthFade = Math.max(0.01, (22 - phys.depthM) / 22);
       (causticPlane.material as THREE.MeshBasicMaterial).opacity =
-        Math.max(0.01, phys.ambientLight * causticDepthFade * 0.16);
+        Math.max(0.01, phys.ambientLight * causticDepthFade * 0.11);
+
+      // Proposal 7: Adaptive ACES Filmic exposure by depth & photo filter
+      const baseExp = Math.max(1.06, Math.min(1.24, 1.24 - phys.depthM * 0.006));
+      renderer.toneMappingExposure =
+        photoFilterRef.current === 'red-filter'
+          ? baseExp + 0.08
+          : photoFilterRef.current === 'vivid'
+            ? baseExp + 0.05
+            : baseExp;
+
+      // Proposal 10: Cold-water mask condensation & surfacing water droplets
+      const isCold = phys.waterTempC < 18;
+      if (isCold !== maskColdFogRef.current) {
+        maskColdFogRef.current = isCold;
+        setMaskColdFog(isCold);
+      }
+      if (phys.depthM > 2.6) {
+        wasDeepForMaskRef.current = true;
+      } else if (phys.depthM <= 1.2 && wasDeepForMaskRef.current) {
+        wasDeepForMaskRef.current = false;
+        setDropletWaveKey((k) => k + 1);
+      }
 
       // Item 19: Dim ambient light inside sea caves (except glowing Okinawa Blue Cave)
       const caveDist = Math.hypot(phys.posX - 12, phys.posZ + 20);
@@ -3039,9 +3073,22 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             r = f.radius * bc.pulse;
           }
 
-          const nx = centerX + Math.cos(f.angle) * r;
-          const nz = centerZ + Math.sin(f.angle) * r;
+          const nx0 = centerX + Math.cos(f.angle) * r;
+          const nz0 = centerZ + Math.sin(f.angle) * r;
           const ny = baseY + Math.sin(t * 3.1 + f.phase) * (f.mode === 'baitball' ? 0.65 : 0.45);
+          // Proposal 9: Fish school scatter impulse when diver or high-beam sweeps close
+          const dxDiv = nx0 - phys.posX;
+          const dzDiv = nz0 - phys.posZ;
+          const dDiv = Math.hypot(dxDiv, dzDiv, ny + phys.depthM);
+          const scatterRadius = ctrl.flashlightMode === 'high' ? 6.2 : 4.2;
+          let nx = nx0;
+          let nz = nz0;
+          if (dDiv < scatterRadius && dDiv > 0.05) {
+            const push = ((scatterRadius - dDiv) / scatterRadius) * 2.1;
+            nx += (dxDiv / dDiv) * push;
+            nz += (dzDiv / dDiv) * push;
+            f.angle += 0.04;
+          }
           const tx = -Math.sin(f.angle);
           const tz = Math.cos(f.angle);
 
@@ -3289,19 +3336,39 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         style={{ filter: liveCssFilter, transition: 'filter 0.25s ease' }}
         aria-label="360 degree underwater diving view"
       />
-      {/* Underwater Mask Lens Vignette & Subtle Chromatic Edge */}
+      {/* Underwater Mask Lens Vignette, Cold Condensation & Surfacing Droplets */}
       <div
         aria-hidden="true"
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
-          background:
-            'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(2,12,27,0.34) 88%, rgba(1,6,18,0.62) 100%)',
-          boxShadow:
-            'inset 0 0 38px rgba(56, 189, 248, 0.14), inset 0 0 14px rgba(244, 63, 94, 0.06)',
+          background: maskColdFog
+            ? 'radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(186,230,253,0.18) 80%, rgba(1,6,18,0.68) 100%)'
+            : 'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(2,12,27,0.34) 88%, rgba(1,6,18,0.62) 100%)',
+          boxShadow: maskColdFog
+            ? 'inset 0 0 58px rgba(186, 230, 253, 0.24)'
+            : 'inset 0 0 38px rgba(56, 189, 248, 0.14), inset 0 0 14px rgba(244, 63, 94, 0.06)',
+          transition: 'background 0.6s ease, box-shadow 0.6s ease',
+          overflow: 'hidden',
         }}
-      />
+      >
+        {dropletWaveKey > 0 && (
+          <div key={dropletWaveKey} style={{ position: 'absolute', inset: 0 }}>
+            {[12, 24, 38, 52, 67, 79, 88].map((leftPct, idx) => (
+              <span
+                key={leftPct}
+                className="mask-droplet"
+                style={{
+                  left: `${leftPct}%`,
+                  top: `${(idx % 3) * 8}%`,
+                  animationDelay: `${idx * 0.11}s`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

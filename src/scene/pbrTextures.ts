@@ -107,8 +107,10 @@ export function createProceduralPbrSet(
       const g = THREE.MathUtils.lerp(baseCol.g, accCol.g, Math.min(1, mixAccent));
       const b = THREE.MathUtils.lerp(baseCol.b, accCol.b, Math.min(1, mixAccent));
 
-      // Deeper crevice AO darkening (Step 3 porous rock & coral contact shading)
-      const ao = 0.60 + height * 0.40;
+      // Deeper crevice AO darkening (Step 3 + Proposal 8: sculpted rock, wreck & coral cavity AO)
+      const ao = kind === 'rock' || kind === 'rust-steel' || kind === 'coral'
+        ? 0.46 + Math.pow(height, 1.15) * 0.54
+        : 0.60 + height * 0.40;
       heights[y * size + x] = height;
 
       cImg.data[idx] = Math.round(r * ao * 255);
@@ -131,7 +133,7 @@ export function createProceduralPbrSet(
   }
 
   // Compute seamless tangent-space Normal Map via Sobel gradient from heightfield
-  const strength = kind === 'rock' || kind === 'coral' ? 3.2 : 2.1;
+  const strength = kind === 'rock' || kind === 'coral' || kind === 'rust-steel' ? 3.8 : 2.35;
   for (let y = 0; y < size; y++) {
     const ym = (y - 1 + size) % size;
     const yp = (y + 1) % size;

@@ -281,14 +281,14 @@ export function createSwimmingFishShaderMaterial(
         float opticalPath = dist * 0.65 + depth * 0.3;
         vec3 beer = exp(-opticalPath * vec3(0.085, 0.025, 0.009));
 
-        // Flashlight warm color restoration on nearby fish
+        // Flashlight warm color restoration on nearby fish (Proposal 6: 3800K red-restore cone)
         vec3 toFish = vWorldPos - uFlashlightPos;
         float tDist = length(toFish);
-        float cone = smoothstep(0.76, 0.95, dot(toFish / max(tDist, 0.001), normalize(uFlashlightDir)));
-        float torch = uFlashlightPower * cone * exp(-tDist * 0.09);
+        float cone = smoothstep(0.74, 0.95, dot(toFish / max(tDist, 0.001), normalize(uFlashlightDir)));
+        float torch = pow(clamp(uFlashlightPower * cone * exp(-tDist * 0.078), 0.0, 1.0), 0.72);
 
         vec3 absorbed = baseLit * mix(vec3(1.0), beer, 0.72);
-        vec3 lit = mix(absorbed, baseLit * vec3(1.18, 1.08, 0.95), clamp(torch, 0.0, 1.0));
+        vec3 lit = mix(absorbed, baseLit * vec3(1.24, 1.08, 0.92), torch);
 
         float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
         vec3 finalCol = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
@@ -428,15 +428,17 @@ export function applyBeerLambertUnderwaterShader(
 
         vec3 toFrag = vUwWorldPos - uUwFlashPos;
         float tDist = length(toFrag);
-        float cone = smoothstep(0.75, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
-        float torch = uUwFlashPower * cone * exp(-tDist * 0.082);
+        float cone = smoothstep(0.73, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
+        float torch = pow(clamp(uUwFlashPower * cone * exp(-tDist * 0.075), 0.0, 1.0), 0.74);
 
-        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.62);
-        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.16, 1.06, 0.94), clamp(torch * 1.15, 0.0, 1.0));
+        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.64);
+        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.24, 1.08, 0.92), torch);
         if (uUwRim > 0.01) {
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
-          float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.4);
-          gl_FragColor.rgb += vec3(0.32, 0.78, 0.98) * uwRim * uUwRim * uUwAmbient * (1.0 - uUwNight * 0.7);
+          float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.2);
+          float uwBacklit = pow(clamp(dot(uwViewDir, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+          vec3 sssTint = mix(vec3(0.32, 0.78, 0.98), vec3(0.85, 0.62, 0.48), uwBacklit * 0.35);
+          gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.65 + 0.55 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.7);
         }
 
         #include <fog_fragment>`
@@ -480,20 +482,23 @@ export function createSnellsWindowShaderMaterial(surfaceHex: string): THREE.Shad
         float r = length(p);
         if (r > 1.0) discard;
 
-        // Animated water surface ripple distortion + wave-crest caustic rim
+        // Animated dual-layer water surface ripple distortion + Snell critical rim dispersion
         float w1 = sin(p.x * 14.0 + uTime * 1.6 + sin(p.y * 10.0 - uTime * 1.1));
         float w2 = cos(p.y * 18.0 - uTime * 1.4 + cos(p.x * 12.0 + uTime * 0.9));
         float w3 = sin((p.x - p.y) * 24.0 + uTime * 2.1);
-        float ripple = (w1 * 0.5 + w2 * 0.35 + w3 * 0.15) * 0.085;
+        float w4 = cos((p.x + p.y) * 32.0 - uTime * 2.6);
+        float ripple = (w1 * 0.42 + w2 * 0.3 + w3 * 0.16 + w4 * 0.12) * 0.095;
 
         // Snell's critical angle inner core + feathered caustic rim
         float core = 1.0 - smoothstep(0.08, 0.70 + ripple, r);
         float rimRing = exp(-pow((r - (0.68 + ripple * 0.6)) * 9.0, 2.0)) * (0.55 + 0.45 * w3);
+        float dispersionRim = exp(-pow((r - (0.72 + ripple * 0.5)) * 12.0, 2.0)) * (0.4 + 0.6 * abs(w4));
         float halo = 1.0 - smoothstep(0.35, 0.98, r);
         float glint = pow(max(0.0, w1 * w2), 2.0) * (1.0 - r) * 0.55;
 
         vec3 col = mix(uSurfaceColor, vec3(0.94, 0.99, 1.0), clamp(core * 0.72 + glint + rimRing * 0.5, 0.0, 1.0));
-        float alpha = clamp((core * 0.55 + halo * 0.22 + rimRing * 0.28 + glint) * uAmbientLight, 0.0, 0.9);
+        col += vec3(0.18, 0.42, 0.55) * dispersionRim;
+        float alpha = clamp((core * 0.55 + halo * 0.22 + rimRing * 0.28 + dispersionRim * 0.18 + glint) * uAmbientLight, 0.0, 0.92);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -600,8 +605,9 @@ export function createBackscatterParticleShaderMaterial(
         vDist = max(0.8, -mvPosition.z);
         vDepthFade = exp(-max(0.0, -worldPos.y) * 0.035);
 
-        float sizeMult = 0.7 + fract(aSeed * 7.13) * 0.85;
-        gl_PointSize = clamp((1.0 + vTorchHit * 1.45) * sizeMult * (90.0 / vDist) * uPixelRatio, 1.5, 22.0);
+        float tier = fract(aSeed * 7.13);
+        float sizeMult = tier > 0.78 ? 1.55 : tier > 0.35 ? 0.95 : 0.58;
+        gl_PointSize = clamp((1.0 + vTorchHit * 1.55) * sizeMult * (96.0 / vDist) * uPixelRatio, 1.4, 24.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
