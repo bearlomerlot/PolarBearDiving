@@ -42,6 +42,9 @@ interface DiveHUDProps {
   equalizeNeeded: boolean;
   equalizeUrgent?: boolean;
   thermalWarning?: 'ok' | 'cold' | 'hot';
+  trimLost?: boolean;
+  drysuitLegGasHigh?: boolean;
+  onRestoreTrim?: () => void;
   colorblindMode?: boolean;
   missions: DiveMission[];
   multiplayer: MultiplayerSnapshot;
@@ -83,6 +86,9 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   equalizeNeeded,
   equalizeUrgent = false,
   thermalWarning = 'ok',
+  trimLost = false,
+  drysuitLegGasHigh = false,
+  onRestoreTrim,
   colorblindMode = false,
   missions: _missions,
   multiplayer,
@@ -420,6 +426,28 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 : '🥵 中暑／過熱警告！水溫過高，防寒衣過厚'}
             </span>
           </div>
+        )}
+        {(trimLost || drysuitLegGasHigh) && onRestoreTrim && (
+          <button
+            type="button"
+            onClick={onRestoreTrim}
+            className="alert-pulse"
+            style={{
+              padding: '6px 14px',
+              borderRadius: 999,
+              border: '1.5px solid #fde047',
+              background: drysuitLegGasHigh ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
+              color: drysuitLegGasHigh ? '#ffffff' : '#0f172a',
+              fontWeight: 900,
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              pointerEvents: 'auto',
+            }}
+          >
+            {drysuitLegGasHigh
+              ? '🦵 乾衣氣體累積下半身！點擊「恢復 Trim 姿勢」並左手洩壓'
+              : '⚖️ 失去水平 Trim 姿勢！點擊「恢復 Trim 姿勢」'}
+          </button>
         )}
         {!proViewMode && buddyDistanceM < 8.5 && (
           <button

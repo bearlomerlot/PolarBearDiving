@@ -84,6 +84,9 @@ interface DiveSceneCanvasProps {
   gyroEnabled: boolean;
   batterySaver?: boolean;
   thirdPerson?: boolean;
+  wetsuitColorHex?: string;
+  finColorHex?: string;
+  trimTiltRatio?: number;
   onBuddyDistanceUpdate?: (distM: number) => void;
   onTurtleTouch?: () => void;
   onTrashCollected?: () => void;
@@ -1324,6 +1327,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   gyroEnabled,
   batterySaver = false,
   thirdPerson = false,
+  wetsuitColorHex = '#0f172a',
+  finColorHex = '#facc15',
+  trimTiltRatio = 0,
   onBuddyDistanceUpdate,
   onTurtleTouch,
   onTrashCollected,
@@ -1342,6 +1348,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   rescueBeaconRef.current = rescueVictimPos;
   const thirdPersonRef = useRef<boolean>(thirdPerson);
   thirdPersonRef.current = thirdPerson;
+  const trimTiltRef = useRef<number>(trimTiltRatio);
+  trimTiltRef.current = trimTiltRatio;
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
 
@@ -2480,9 +2488,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY + entryDropY, phys.posZ);
         // Rotated 90° CCW so head points forward and fins point backward
         playerDiverHandle.group.rotation.y = yaw + Math.PI;
-        // Vertical head-up posture when returning to the surface (<= 1.3m)
-        const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : 0;
+        // Vertical head-up posture when returning to the surface (<= 1.3m), or Trim drift tilt
+        const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : trimTiltRef.current * 0.48;
         playerDiverHandle.group.rotation.x += (targetSurfPitch - playerDiverHandle.group.rotation.x) * 0.12;
+        playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34;
         playerDiverHandle.mixer?.update(ctrl.moveForward || ctrl.moveBackward ? 0.022 : 0.008);
         const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
         if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
@@ -2512,6 +2521,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       });
 
       camera.rotation.y = yaw;
+      camera.rotation.z = thirdPersonRef.current ? 0 : trimTiltRef.current * 0.18;
       camera.rotation.x = thirdPersonRef.current
         ? Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pitch - 0.78))
         : pitch;
@@ -2669,9 +2679,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      // Update 3D .glb Buddy Divers gliding calmly + emitting bubbles_2 exhale streams
+      // Slow, realistic buddy swim speed (always slower than DPV!)
       buddies.forEach((b, idx) => {
-        if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.25) {
+        if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.22) {
           const bb = exhaleBubbles[exhaleCursor % exhaleCount];
           exhaleCursor++;
           bb.life = 1.0;
@@ -2685,15 +2695,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           bb.vy = 0.035 + Math.random() * 0.02;
           bb.vz = (Math.random() - 0.5) * 0.008;
         }
-        b.wanderAngle += b.wanderSpeed * 0.0055 + Math.sin(t * 0.12 + b.phase) * 0.0012;
+        b.wanderAngle += b.wanderSpeed * 0.0018 + Math.sin(t * 0.12 + b.phase) * 0.0004;
         const targetX =
           phys.posX +
           Math.cos(b.wanderAngle) * b.wanderRadius +
-          Math.sin(t * 0.14 + b.phase) * 1.1;
+          Math.sin(t * 0.1 + b.phase) * 0.8;
         const targetZ =
           phys.posZ +
           Math.sin(b.wanderAngle) * b.wanderRadius +
-          Math.cos(t * 0.12 + b.phase) * 1.1 -
+          Math.cos(t * 0.1 + b.phase) * 0.8 -
           2.0;
         const minBuddyY = -site.maxDepthM + 2 + getSeabedHeight(targetX, targetZ, site, entryMethod) + 1.2;
         const targetY = Math.max(
@@ -2702,51 +2712,53 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         );
 
         const dx = targetX - b.group.position.x;
+        const dy = targetY - b.group.position.y;
         const dz = targetZ - b.group.position.z;
-        b.group.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.012);
+        // Clamp buddy world speed to max ~0.55 m/s so they never outswim DPV
+        const distToTarget = Math.hypot(dx, dy, dz);
+        if (distToTarget > 0.01) {
+          const maxStep = Math.min(distToTarget * 0.012, 0.0095);
+          const scale = maxStep / distToTarget;
+          b.group.position.x += dx * scale;
+          b.group.position.y += dy * scale;
+          b.group.position.z += dz * scale;
+        }
 
         if (dx * dx + dz * dz > 0.0004) {
           const desiredYaw = Math.atan2(dx, dz);
           let diff = desiredYaw - b.headingYaw;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          b.headingYaw += diff * 0.03;
+          b.headingYaw += diff * 0.025;
         }
         b.group.rotation.y = b.headingYaw;
-        b.group.rotation.x = -0.05 + Math.sin(t * 0.8 + b.phase) * 0.03; // horizontal Trim pitch
+        b.group.rotation.x = -0.05 + Math.sin(t * 0.8 + b.phase) * 0.03;
 
-        // Lead buddy (#0) mirrors the player's live Frog/Flutter toggle so kick changes are immediately visible
         const activeKick = idx === 0 ? ctrl.kickStyle : b.kickStyle;
-
-        if (b.mixer) {
-          b.mixer.update(0.016 * (activeKick === 'flutter' ? 0.85 : 0.48));
-        } else if (b.kneeL && b.kneeR) {
+        if (b.kneeL && b.kneeR) {
           if (activeKick === 'frog') {
-            // Frog kick: slower symmetrical knee bend + outward sweep
-            const cycle = t * 2.5 + b.phase;
-            const bend = -0.48 - Math.sin(cycle) * 0.36;
-            const sweep = Math.cos(cycle) * 0.52;
+            const cycle = t * 2.4 + b.phase;
+            const bend = -0.45 - Math.sin(cycle) * 0.32;
+            const sweep = Math.cos(cycle) * 0.48;
             b.kneeL.rotation.set(bend, 0, -sweep);
             b.kneeR.rotation.set(bend, 0, sweep);
             if (b.finL && b.finR) {
-              b.finL.rotation.set(0.22 * Math.sin(cycle), 0, -0.18 * Math.cos(cycle));
-              b.finR.rotation.set(0.22 * Math.sin(cycle), 0, 0.18 * Math.cos(cycle));
+              b.finL.rotation.set(0.2 * Math.sin(cycle), 0, -0.16 * Math.cos(cycle));
+              b.finR.rotation.set(0.2 * Math.sin(cycle), 0, 0.16 * Math.cos(cycle));
             }
             b.group.rotation.z = 0;
           } else {
-            // Flutter kick: pronounced alternating up/down knee + ankle fin kicking
-            const cycle = t * 6.8 + b.phase;
-            b.kneeL.rotation.set(-0.28 + Math.sin(cycle) * 0.58, 0, 0);
-            b.kneeR.rotation.set(-0.28 - Math.sin(cycle) * 0.58, 0, 0);
+            const cycle = t * 6.2 + b.phase;
+            b.kneeL.rotation.set(-0.22 + Math.sin(cycle) * 0.52, 0, 0);
+            b.kneeR.rotation.set(-0.22 - Math.sin(cycle) * 0.52, 0, 0);
             if (b.finL && b.finR) {
-              b.finL.rotation.set(Math.sin(cycle - 0.65) * 0.42, 0, 0);
-              b.finR.rotation.set(-Math.sin(cycle - 0.65) * 0.42, 0, 0);
+              b.finL.rotation.set(Math.sin(cycle - 0.6) * 0.38, 0, 0);
+              b.finR.rotation.set(-Math.sin(cycle - 0.6) * 0.38, 0, 0);
             }
-            b.group.rotation.z = Math.sin(cycle) * 0.05;
+            b.group.rotation.z = Math.sin(cycle) * 0.04;
           }
-        } else if (b.finL && b.finR) {
-          b.finL.rotation.x = Math.sin(t * 5.2 + b.phase) * 0.45;
-          b.finR.rotation.x = -Math.sin(t * 5.2 + b.phase) * 0.45;
+        } else if (b.mixer) {
+          b.mixer.update(0.016 * (activeKick === 'flutter' ? 0.85 : 0.48));
         }
         b.torchLight.intensity = phys.isNightDive ? 18 : 0;
       });
@@ -2780,7 +2792,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           existing.kickStyle = peer.kickStyle;
         } else if (!spawningRemoteIds.has(peer.id)) {
           spawningRemoteIds.add(peer.id);
-          createInlinedDiverInstance(1.75).then((handle: DiverInstanceHandle) => {
+          createInlinedDiverInstance(1.75, 0, { suitColorHex: wetsuitColorHex, finColorHex }).then((handle: DiverInstanceHandle) => {
             spawningRemoteIds.delete(peer.id);
             if (cancelled) return;
             const { tex, mat, sp } = makeNameTag(peer.name);

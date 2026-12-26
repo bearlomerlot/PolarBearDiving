@@ -240,9 +240,69 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
         </div>
 
         {animLabel ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '18px 8px', textAlign: 'center' }}>
-            <strong style={{ fontSize: '1.05rem', color: '#7dd3fc' }}>{animLabel}</strong>
-            <div style={{ width: '100%', height: 12, borderRadius: 999, background: 'rgba(15, 23, 42, 0.85)', overflow: 'hidden', border: '1px solid rgba(56, 189, 248, 0.4)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 8px', textAlign: 'center' }}>
+            {/* Real-time Visual Entry Animation (Boat Giant-Stride / Back-Roll or Shore Surf Wade-In) */}
+            <svg
+              viewBox="0 0 360 170"
+              style={{
+                width: '100%',
+                borderRadius: 14,
+                background: 'linear-gradient(180deg, #0ea5e9 0%, #0ea5e9 34%, #0284c7 35%, #062847 100%)',
+                border: '1px solid rgba(56, 189, 248, 0.45)',
+              }}
+            >
+              {/* Water surface wave */}
+              <path
+                d={`M0,60 Q45,${54 + Math.sin(animProgress * 0.25) * 4} 90,60 T180,60 T270,60 T360,60 L360,170 L0,170 Z`}
+                fill="rgba(3, 105, 161, 0.65)"
+              />
+              {entryMethod === 'boat' ? (
+                <>
+                  {/* Dive Boat Deck */}
+                  <path d="M10,32 L120,32 L138,58 L10,58 Z" fill="#1e293b" stroke="#94a3b8" strokeWidth="1.5" />
+                  <rect x="22" y="16" width="52" height="16" rx="3" fill="#334155" />
+                  {/* Animated Diver Jumping & Splashing Down */}
+                  <g
+                    transform={`translate(${125 + animProgress * 0.75}, ${
+                      animProgress < 40
+                        ? 34 + (animProgress / 40) * 32
+                        : 66 + ((animProgress - 40) / 60) * 68
+                    }) rotate(${animProgress < 45 ? -20 + animProgress * 1.1 : 35})`}
+                  >
+                    <ellipse cx="0" cy="0" rx="14" ry="7" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
+                    <circle cx="14" cy="-2" r="6" fill="#e2e8f0" />
+                    <rect x="-24" y="-3" width="14" height="6" rx="2" fill="#facc15" />
+                  </g>
+                  {/* Splash & Bubbles */}
+                  {animProgress >= 32 && (
+                    <g opacity={Math.max(0.2, 1 - (animProgress - 32) / 68)}>
+                      <ellipse cx={155 + animProgress * 0.4} cy="60" rx={8 + (animProgress - 32) * 0.55} ry="5" fill="none" stroke="#e0f2fe" strokeWidth="2" />
+                      <circle cx={152 + animProgress * 0.5} cy={55 + animProgress * 0.4} r="3" fill="#bae6fd" />
+                      <circle cx={170 + animProgress * 0.5} cy={72 + animProgress * 0.4} r="4" fill="#e0f2fe" />
+                    </g>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Coastal Reef Slope */}
+                  <path d="M0,45 L95,70 L185,112 L360,158 L360,170 L0,170 Z" fill="#475569" opacity="0.85" />
+                  {/* Animated Diver Wading & Swimming Out */}
+                  <g
+                    transform={`translate(${45 + animProgress * 2.1}, ${
+                      46 + (animProgress / 100) * 76
+                    }) rotate(${18 + (animProgress > 40 ? 12 : 0)})`}
+                  >
+                    <ellipse cx="0" cy="0" rx="15" ry="7" fill="#0f172a" stroke="#34d399" strokeWidth="1.5" />
+                    <circle cx="15" cy="-2" r="6" fill="#e2e8f0" />
+                    <rect x="-24" y="-3" width="14" height="6" rx="2" fill="#facc15" />
+                  </g>
+                  <circle cx={50 + animProgress * 1.9} cy={42 + animProgress * 0.65} r="3.5" fill="#e0f2fe" opacity="0.7" />
+                  <circle cx={38 + animProgress * 1.8} cy={50 + animProgress * 0.55} r="2.5" fill="#bae6fd" opacity="0.6" />
+                </>
+              )}
+            </svg>
+            <strong style={{ fontSize: '1.0rem', color: '#7dd3fc' }}>{animLabel}</strong>
+            <div style={{ width: '100%', height: 10, borderRadius: 999, background: 'rgba(15, 23, 42, 0.85)', overflow: 'hidden', border: '1px solid rgba(56, 189, 248, 0.4)' }}>
               <div
                 style={{
                   width: `${animProgress}%`,
@@ -252,7 +312,7 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 }}
               />
             </div>
-            <span style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>{L.animating} ({animProgress}%)</span>
+            <span style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>{L.animating} ({animProgress}%)</span>
           </div>
         ) : entryMethod === 'shore' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>

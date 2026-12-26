@@ -23,6 +23,9 @@ export interface AdminPhysicsOverrides {
   sacScale: number;
   bcdLagSeconds: number;
   swimSpeedScale: number;
+  gearSpeedMult?: number;
+  gearSacMult?: number;
+  gearBatteryDrainMult?: number;
 }
 
 export const DEFAULT_ADMIN_PHYSICS: AdminPhysicsOverrides = {
@@ -90,13 +93,13 @@ export function estimateDiverBodyBuoyancyKg(profile: DiverProfile): number {
   // Higher BMI generally correlates with slightly more positive buoyancy in seawater
   const bmiContribution = (bmi - 22) * 0.18;
 
-  // Typical unclothed human in seawater with normal lungs is ~ +1.0 to +3.5 kg
-  return clamp(1.8 + genderOffset + bmiContribution, 0.2, 5.0);
+  // Typical unclothed human in seawater with normal lungs is ~ +0.4 to +2.2 kg
+  return clamp(0.85 + genderOffset * 0.7 + bmiContribution * 0.8, 0.2, 2.8);
 }
 
 /**
  * Computes recommended ballast weight (kg) to achieve neutral buoyancy at 5m
- * with a near-empty tank (safety stop neutrality).
+ * with a near-empty tank (calibrated to realistic recreational weights).
  */
 export function estimateRecommendedBallastKg(
   profile: DiverProfile,
@@ -112,12 +115,11 @@ export function estimateRecommendedBallastKg(
     suit.surfaceBuoyancyKg * (1 - suit.compressibleFraction) +
     (suit.surfaceBuoyancyKg * suit.compressibleFraction) / pressure5m;
 
-  // Include ~1.5L comfort air in drysuit
-  const drysuitAirB = suit.isDrysuit ? 1.5 * SEAWATER_DENSITY_KG_PER_L : 0;
+  // Include ~1.0L comfort air in drysuit
+  const drysuitAirB = suit.isDrysuit ? 1.0 * SEAWATER_DENSITY_KG_PER_L : 0;
 
-  // Use near-empty cylinder buoyancy so diver can hold a 5m safety stop
-  const totalPositive = bodyB + suitB5m + drysuitAirB + cylinder.emptyBuoyancyKg;
-  return Math.max(0, Math.round(totalPositive * 2) / 2);
+  const totalPositive = bodyB + suitB5m * 0.75 + drysuitAirB + cylinder.emptyBuoyancyKg * 0.65;
+  return Math.max(1.0, Math.round(totalPositive * 2) / 2);
 }
 
 export function computePressureGroup(nitrogenMin: number): string {
@@ -389,18 +391,23 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     coldWaterSacMult *
     ballastDragMult;
   const breathingLitersSurface =
-    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) * prevATA * exertionFactor * (adminOverrides.sacScale || 1.0) * safeDt;
+    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) *
+    prevATA *
+    exertionFactor *
+    (adminOverrides.sacScale || 1.0) *
+    (adminOverrides.gearSacMult || 1.0) *
+    safeDt;
   const totalSurfaceLitersUsed = breathingLitersSurface + gasUsedFromTankLitersSurface;
   const barDrop = totalSurfaceLitersUsed / cylinder.internalVolumeLiters;
   const tankPressureBar = Math.max(0, state.tankPressureBar - barDrop);
 
   // Flashlight battery drain: 30 min (1800s) on low, 15 min (900s) on high
   const batteryDrainPerSec =
-    controls.flashlightMode === 'high'
+    (controls.flashlightMode === 'high'
       ? 1 / 900
       : controls.flashlightMode === 'low'
         ? 1 / 1800
-        : 0;
+        : 0) * (adminOverrides.gearBatteryDrainMult || 1.0);
   const flashlightBattery = Math.max(0, state.flashlightBattery - batteryDrainPerSec * safeDt);
 
   // DPV (Underwater Scooter) battery drain & thrust boost
@@ -454,7 +461,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
 
   // Flutter kick cannot move backward; only Frog kick (or DPV) allows backward movement
   const allowBackward = controls.kickStyle === 'frog' || dpvActive;
-  const speedScale = adminOverrides.swimSpeedScale || 1.0;
+  const speedScale = (adminOverrides.swimSpeedScale || 1.0) * (adminOverrides.gearSpeedMult || 1.0);
   const swimThrustPre = controls.moveForward
     ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult * speedScale
     : controls.moveBackward && allowBackward

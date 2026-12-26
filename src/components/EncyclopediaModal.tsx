@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Search, X } from 'lucide-react';
 import { ENCYCLOPEDIA_ENTRIES, EncyclopediaEntry } from '../data/encyclopediaData';
+import { SpeciesPortrait } from './SpeciesPortrait';
 
 interface EncyclopediaModalProps {
   open: boolean;
@@ -76,10 +77,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
             <BookOpen size={20} color="#38bdf8" />
             <div>
               <h2 style={{ margin: 0, fontSize: '1.08rem', color: '#f0f9ff' }}>
-                🌊 台日水中生物百科全書（100 種動物 ＋ 50 種植物）
+                🌊 水中生物百科全書（100 種動物 ＋ 50 種植物）
               </h2>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                收錄台灣與日本常見脊椎／無脊椎海洋動物與海洋藻類・含學名、習性、棲息地與故事
+                收錄常見脊椎／無脊椎海洋動物與海洋藻類・含學名、習性、棲息地與故事
               </div>
             </div>
           </div>
@@ -205,20 +206,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
                 ← 返回圖鑑列表 ({filtered.length})
               </button>
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-                <div
-                  style={{
-                    width: 112,
-                    height: 112,
-                    borderRadius: 20,
-                    background: `radial-gradient(circle at 30% 30%, ${selected.colorHex}55, #041322)`,
-                    border: `2px solid ${selected.colorHex}`,
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontSize: '3.4rem',
-                  }}
-                >
-                  {selected.emoji}
-                </div>
+                <SpeciesPortrait entry={selected} size={118} />
                 <div style={{ flex: '1 1 260px' }}>
                   <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 700 }}>
                     {selected.region} ·{' '}
@@ -278,8 +266,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
                     gap: 4,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '1.65rem' }}>{item.emoji}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <SpeciesPortrait entry={item} size={58} />
                     <span
                       style={{
                         fontSize: '0.66rem',

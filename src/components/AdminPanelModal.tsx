@@ -74,6 +74,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   const [coinInput, setCoinInput] = useState('1000');
   const [videoUrl, setVideoUrl] = useState('');
   const [videoFileName, setVideoFileName] = useState('');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoSampleColor, setVideoSampleColor] = useState('#0284c7');
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
@@ -94,55 +95,107 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   };
 
   const handleVideoFile = (file: File | null) => {
+    setVideoFile(file);
     if (!file) return;
-    setVideoFileName(file.name);
-    const url = URL.createObjectURL(file);
-    const vid = document.createElement('video');
-    vid.muted = true;
-    vid.src = url;
-    vid.currentTime = 1.0;
-    vid.onloadeddata = () => {
-      try {
-        const c = document.createElement('canvas');
-        c.width = 32;
-        c.height = 18;
-        const ctx = c.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(vid, 0, 0, 32, 18);
-          const d = ctx.getImageData(0, 0, 32, 18).data;
-          let r = 0, g = 0, b = 0;
-          const n = d.length / 4;
-          for (let i = 0; i < d.length; i += 4) {
-            r += d[i];
-            g += d[i + 1];
-            b += d[i + 2];
-          }
-          const hex = `#${[r / n, g / n, b / n]
-            .map((v) => Math.max(12, Math.min(240, Math.round(v))).toString(16).padStart(2, '0'))
-            .join('')}`;
-          setVideoSampleColor(hex);
-        }
-      } catch {
-        // ignore
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    };
+    setVideoFileName(`${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`);
   };
+
+  const sampleMultiFramesFromVideo = (file: File): Promise<{ hex: string; avgLum: number }> =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const vid = document.createElement('video');
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.src = url;
+      const cleanup = () => URL.revokeObjectURL(url);
+      vid.onerror = () => {
+        cleanup();
+        resolve({ hex: '#0284c7', avgLum: 0.55 });
+      };
+      vid.onloadedmetadata = async () => {
+        const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 4;
+        const pts = [0.1, 0.35, 0.6, 0.85];
+        const c = document.createElement('canvas');
+        c.width = 48;
+        c.height = 27;
+        const ctx = c.getContext('2d');
+        let totalR = 0, totalG = 0, totalB = 0, frames = 0;
+        for (const p of pts) {
+          await new Promise<void>((resSeek) => {
+            const onSeeked = () => {
+              vid.removeEventListener('seeked', onSeeked);
+              if (ctx) {
+                ctx.drawImage(vid, 0, 0, 48, 27);
+                const d = ctx.getImageData(0, 0, 48, 27).data;
+                let r = 0, g = 0, b = 0;
+                const n = d.length / 4;
+                for (let i = 0; i < d.length; i += 4) {
+                  r += d[i];
+                  g += d[i + 1];
+                  b += d[i + 2];
+                }
+                totalR += r / n;
+                totalG += g / n;
+                totalB += b / n;
+                frames++;
+              }
+              resSeek();
+            };
+            vid.addEventListener('seeked', onSeeked);
+            vid.currentTime = dur * p;
+            window.setTimeout(resSeek, 700);
+          });
+        }
+        cleanup();
+        const rAvg = frames ? totalR / frames : 12;
+        const gAvg = frames ? totalG / frames : 132;
+        const bAvg = frames ? totalB / frames : 199;
+        const hex = `#${[rAvg, gAvg, bAvg]
+          .map((v) => Math.max(12, Math.min(240, Math.round(v))).toString(16).padStart(2, '0'))
+          .join('')}`;
+        const avgLum = (0.299 * rAvg + 0.587 * gAvg + 0.114 * bAvg) / 255;
+        resolve({ hex, avgLum });
+      };
+    });
 
   const handleAnalyzeAndGenerateMap = async () => {
     const srcText = (videoUrl.trim() || videoFileName.trim() || 'Ocean Reef Exploration').trim();
     setAnalyzing(true);
-    setGenStatus('正在透過 Gemini / Antigravity 分析水下地形與色調...');
+    let sampledHex = videoSampleColor;
+    let estimatedVis = 22;
+    let resolvedTitle = srcText;
 
-    let siteName = `🎬 AI 影片潛點 (${srcText.slice(0, 22)})`;
+    if (videoFile) {
+      setGenStatus('1/4 正在擷取多段影片影格與水色光譜...');
+      const sampled = await sampleMultiFramesFromVideo(videoFile);
+      sampledHex = sampled.hex;
+      setVideoSampleColor(sampledHex);
+      estimatedVis = Math.round(10 + Math.max(0, Math.min(1, sampled.avgLum)) * 32);
+    } else if (videoUrl.trim()) {
+      setGenStatus('1/4 正在擷取遠端影片資訊與水下特徵...');
+      try {
+        const oembed = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl.trim())}&format=json`);
+        if (oembed.ok) {
+          const meta = await oembed.json();
+          if (meta?.title) resolvedTitle = String(meta.title);
+        }
+      } catch {
+        // ignore CORS / offline
+      }
+      await new Promise((r) => setTimeout(r, 450));
+    }
+
+    setGenStatus('2/4 正在透過 Gemini / Antigravity 分析地形深度與生態...');
+    await new Promise((r) => setTimeout(r, 400));
+
+    let siteName = `🎬 AI 影片潛點 (${resolvedTitle.slice(0, 24)})`;
     let topography: TopographyType = 'coral-reef';
     let maxDepthM = 24;
-    let visibilityM = 22;
-    let desc = `由管理員影片分析生成的專屬 3D 海底地圖（來源：${srcText}）。`;
+    let visibilityM = estimatedVis;
+    let desc = `由管理員影片分析生成的專屬 3D 海底地圖（來源：${resolvedTitle}）。`;
 
-    const lower = srcText.toLowerCase();
-    if (lower.includes('wreck') || lower.includes('ship') || lower.includes('沈船')) {
+    const lower = resolvedTitle.toLowerCase();
+    if (lower.includes('wreck') || lower.includes('ship') || lower.includes('沈船') || lower.includes('沉船')) {
       topography = 'shipwreck';
       maxDepthM = 30;
     } else if (lower.includes('wall') || lower.includes('cave') || lower.includes('洞') || lower.includes('斷層')) {
@@ -154,6 +207,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     }
 
     if (geminiApiKey.trim()) {
+      setGenStatus('3/4 呼叫 Gemini API 進行水下場景語意建構...');
       try {
         const resp = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`,
@@ -165,7 +219,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 {
                   parts: [
                     {
-                      text: `Analyze this scuba diving video reference: "${srcText}". Return JSON only: {"name":"short Chinese+English site name","topography":"coral-reef|steep-wall|shipwreck|kelp-forest|cold-fjord","maxDepthM":18..38,"visibilityM":10..40,"description":"one short Chinese sentence"}`,
+                      text: `Analyze this scuba diving video reference: "${resolvedTitle}". Return JSON only: {"name":"short Chinese+English site name","topography":"coral-reef|steep-wall|shipwreck|kelp-forest|cold-fjord","maxDepthM":18..38,"visibilityM":10..40,"description":"one short Chinese sentence"}`,
                     },
                   ],
                 },
@@ -191,6 +245,9 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       }
     }
 
+    setGenStatus('4/4 正在寫入 3D 潛點地形並套用至潛水選單...');
+    await new Promise((r) => setTimeout(r, 300));
+
     const ytMatch = videoUrl.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     const newSite: DiveSite = {
       id: `ai-video-${Date.now()}`,
@@ -208,13 +265,13 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       baseCurrentSpeedMs: 0.35,
       currentDirectionDeg: 45,
       description: desc,
-      culturalHistory: '由管理員透過影片 AI 解析自動生成的水下 3D 地圖與生態配置。',
+      culturalHistory: '由管理員透過影片影格與 Gemini / Antigravity 解析自動生成的水下 3D 地圖與生態配置。',
       panorama: {
         youtubeVideoId: ytMatch ? ytMatch[1] : undefined,
         youtubeUrl: videoUrl.trim() || undefined,
         palette: {
           surface: '#67e8f9',
-          midwater: videoSampleColor,
+          midwater: sampledHex,
           deep: '#0c4a6e',
           seabed: '#e7d5b5',
           sunbeam: '#e0f2fe',
@@ -225,7 +282,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
     onCreateGeneratedSite(newSite);
     setAnalyzing(false);
-    setGenStatus(`✅ 已生成並套用新海底地圖：「${newSite.name}」`);
+    setGenStatus(`✅ 已生成並套用新海底地圖：「${newSite.name}」（能見度 ${visibilityM}m · ${topography}）`);
   };
 
   return (

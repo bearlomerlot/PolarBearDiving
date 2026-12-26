@@ -87,6 +87,7 @@ import { LanguageCode, TRANSLATIONS, generateRandomFunnyName, getExtraUi } from 
 import { APP_BUILD_ID } from './version';
 import {
   PlayerProgression,
+  computeGearBonuses,
   loadProgression,
   saveProgression,
 } from './engine/progressionStore';
@@ -416,7 +417,26 @@ export const App: React.FC = () => {
   const [missions, setMissions] = useState<DiveMission[]>(() => generateDiveMissions(DIVE_SITES[0]));
   const [logbook, setLogbook] = useState<DiveLogEntry[]>(() => loadDiveLogbook());
   const [adminPhysics, setAdminPhysics] = useState<AdminPhysicsOverrides>(DEFAULT_ADMIN_PHYSICS);
-  const [extraSites, setExtraSites] = useState<DiveSite[]>([]);
+  const [extraSites, setExtraSites] = useState<DiveSite[]>(() => {
+    try {
+      const raw = localStorage.getItem('polarbear_generated_sites_v1');
+      return raw ? (JSON.parse(raw) as DiveSite[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [globalDiveCount, setGlobalDiveCount] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem('polarbear_global_dives_v1');
+      return raw ? Math.max(0, Number(raw)) : 128; // baseline cross-device simulator dives
+    } catch {
+      return 128;
+    }
+  });
+  const [trimLost, setTrimLost] = useState(false);
+  const [drysuitLegGasHigh, setDrysuitLegGasHigh] = useState(false);
+  const trimDriftSecRef = useRef(0);
+  const drysuitLegGasRef = useRef(0);
   const [apkDownloadPct, setApkDownloadPct] = useState<number | null>(null);
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsPedometerSnapshot>({
     status: 'idle',
@@ -700,6 +720,15 @@ export const App: React.FC = () => {
   };
 
   const handleExitDive = () => {
+    setGlobalDiveCount((prev) => {
+      const next = prev + 1;
+      try {
+        localStorage.setItem('polarbear_global_dives_v1', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
     const finalScore = Math.round(scoreRef.current);
     if (finalScore > 0 || rarestCatch.name !== '—') {
       const entry: LeaderboardEntry = {
@@ -944,6 +973,7 @@ export const App: React.FC = () => {
         }
       }
 
+      const gearBonuses = computeGearBonuses(progression);
       const rawNext = stepDivePhysics({
         state: autoPrev,
         profile,
@@ -960,7 +990,12 @@ export const App: React.FC = () => {
         isNightDive,
         lowVisibilityActive,
         surgeVerticalMs: surgeVerticalMs + customVerticalSurge,
-        adminOverrides: adminPhysics,
+        adminOverrides: {
+          ...adminPhysics,
+          gearSpeedMult: gearBonuses.speedMult,
+          gearSacMult: gearBonuses.sacMult,
+          gearBatteryDrainMult: gearBonuses.batteryDrainMult,
+        },
       });
 
       const col = resolveDiverCollisions(
@@ -1037,6 +1072,20 @@ export const App: React.FC = () => {
         setScore(scoreRef.current);
         audioHaptics.triggerHaptic([35, 25, 35]);
         showToast('💨 靠近沙地未維持中性浮力又用自由踢，揚沙扣分！（−15 分）');
+      }
+
+      // Standard mode Trim drift + Drysuit lower-body gas accumulation
+      if (plan.gameMode === 'standard') {
+        trimDriftSecRef.current += dt;
+        if (trimDriftSecRef.current >= 24) {
+          setTrimLost(true);
+        }
+        if (EXPOSURE_SUITS[gear.suitId]?.isDrysuit) {
+          drysuitLegGasRef.current = Math.min(1, drysuitLegGasRef.current + dt * 0.025);
+          if (drysuitLegGasRef.current >= 0.55) {
+            setDrysuitLegGasHigh(true);
+          }
+        }
       }
 
       // Mandatory PADI Ear Equalization check during descent (3.5m / 6.5m / 9.5m)
@@ -1479,7 +1528,18 @@ export const App: React.FC = () => {
           adminPhysics={adminPhysics}
           onChangeAdminPhysics={setAdminPhysics}
           extraSites={extraSites}
-          onAddGeneratedSite={(s) => setExtraSites((prev) => [s, ...prev])}
+          globalDiveCount={globalDiveCount}
+          onAddGeneratedSite={(s) => {
+            setExtraSites((prev) => {
+              const next = [s, ...prev];
+              try {
+                localStorage.setItem('polarbear_generated_sites_v1', JSON.stringify(next));
+              } catch {
+                // ignore
+              }
+              return next;
+            });
+          }}
         />
         <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
 
@@ -1635,6 +1695,9 @@ export const App: React.FC = () => {
           gyroEnabled={gyroEnabled}
           batterySaver={batterySaver}
           thirdPerson={thirdPerson}
+          wetsuitColorHex={progression.wetsuitColorHex}
+          finColorHex={progression.finColorHex}
+          trimTiltRatio={drysuitLegGasHigh ? 1.0 : trimLost ? 0.65 : 0}
           onBuddyDistanceUpdate={setBuddyDistanceM}
           onTurtleTouch={handleTurtleTouch}
           onTrashCollected={() => {
@@ -1668,7 +1731,22 @@ export const App: React.FC = () => {
         buddyDistanceM={buddyDistanceM}
         equalizeNeeded={equalizeNeeded}
         equalizeUrgent={equalizeUrgent}
-        thermalWarning={computeThermalWarning(gear.suitId, physics.waterTempC)}
+        thermalWarning={computeThermalWarning(
+          gear.suitId,
+          physics.waterTempC + computeGearBonuses(progression).coldResistC
+        )}
+        trimLost={trimLost}
+        drysuitLegGasHigh={drysuitLegGasHigh}
+        onRestoreTrim={() => {
+          trimDriftSecRef.current = 0;
+          drysuitLegGasRef.current = 0;
+          setTrimLost(false);
+          setDrysuitLegGasHigh(false);
+          scoreRef.current += 15;
+          setScore(Math.round(scoreRef.current));
+          audioHaptics.playDiscoveryChime();
+          showToast('⚖️ 已恢復水平 Trim 姿勢！(+15 分)');
+        }}
         colorblindMode={colorblindMode}
         missions={missions}
         multiplayer={multiplayer}
@@ -1829,6 +1907,18 @@ export const App: React.FC = () => {
         useJoystick={useJoystick}
         thirdPerson={thirdPerson}
         onToggleThirdPerson={() => setThirdPerson((tp) => !tp)}
+        trimLost={trimLost}
+        drysuitLegGasHigh={drysuitLegGasHigh}
+        onRestoreTrim={() => {
+          trimDriftSecRef.current = 0;
+          drysuitLegGasRef.current = 0;
+          setTrimLost(false);
+          setDrysuitLegGasHigh(false);
+          scoreRef.current += 15;
+          setScore(Math.round(scoreRef.current));
+          audioHaptics.playDiscoveryChime();
+          showToast('⚖️ 已恢復水平 Trim 姿勢！(+15 分)');
+        }}
         onTakePhoto={() => {
           capturePhotoRequestRef.current = (res: LivePhotoResult) => {
             setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);

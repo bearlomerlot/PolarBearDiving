@@ -36,6 +36,9 @@ interface TouchControlsProps {
   onToggleThirdPerson?: () => void;
   onTakePhoto: () => void;
   onUpdateControls: (patch: Partial<ControlInputs>) => void;
+  trimLost?: boolean;
+  drysuitLegGasHigh?: boolean;
+  onRestoreTrim?: () => void;
 }
 
 export const TouchControls: React.FC<TouchControlsProps> = ({
@@ -59,6 +62,9 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onToggleThirdPerson,
   onTakePhoto,
   onUpdateControls,
+  trimLost = false,
+  drysuitLegGasHigh = false,
+  onRestoreTrim,
 }) => {
   const [shutterFlash, setShutterFlash] = useState(false);
   const [joyKnob, setJoyKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -244,17 +250,44 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   type="button"
                   className={`touch-btn mini-btn ${controls.drysuitInflate ? 'pressed inflate' : ''}`}
                   {...bindHold('drysuitInflate', true)}
+                  title="胸口充氣 (Drysuit Chest Inflate)"
                 >
-                  <Wind size={14} /> +
+                  <Wind size={14} /> <span>胸口充氣</span>
                 </button>
                 <button
                   type="button"
                   className={`touch-btn mini-btn ${controls.drysuitDeflate ? 'pressed deflate' : ''}`}
                   {...bindHold('drysuitDeflate', false)}
+                  title="左手洩壓 (Left Arm Dump)"
                 >
-                  <Wind size={14} /> −
+                  <Wind size={14} /> <span>左手洩壓</span>
                 </button>
               </div>
+            )}
+
+            {(trimLost || drysuitLegGasHigh) && onRestoreTrim && (
+              <button
+                type="button"
+                className="touch-btn alert-pulse"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onRestoreTrim();
+                }}
+                style={{
+                  marginTop: 4,
+                  padding: '7px 10px',
+                  borderRadius: 12,
+                  border: '1.5px solid #fde047',
+                  background: drysuitLegGasHigh ? 'rgba(220, 38, 38, 0.92)' : 'rgba(234, 179, 8, 0.92)',
+                  color: drysuitLegGasHigh ? '#ffffff' : '#0f172a',
+                  fontWeight: 900,
+                  fontSize: '0.74rem',
+                  pointerEvents: 'auto',
+                }}
+              >
+                ⚖️ {drysuitLegGasHigh ? '乾衣腳部積氣！恢復 Trim 姿勢' : '恢復 Trim 姿勢'}
+              </button>
             )}
           </div>
         </div>

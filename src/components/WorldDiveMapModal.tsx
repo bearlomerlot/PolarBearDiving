@@ -120,38 +120,102 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
           </button>
         </div>
 
-        {/* Interactive World Map SVG */}
-        <div style={{ padding: '10px 16px 4px', background: 'rgba(2, 16, 30, 0.8)' }}>
+        {/* High-Detail Interactive World Dive Map SVG */}
+        <div style={{ padding: '10px 16px 4px', background: 'rgba(2, 16, 30, 0.85)' }}>
           <svg
             viewBox="0 0 720 320"
             style={{
               width: '100%',
-              maxHeight: 220,
+              maxHeight: 245,
               borderRadius: 12,
-              background: 'radial-gradient(circle at 50% 40%, #0c4a6e 0%, #041b30 100%)',
-              border: '1px solid rgba(56,189,248,0.25)',
+              background: 'radial-gradient(ellipse at 50% 42%, #0c4a6e 0%, #062847 55%, #021224 100%)',
+              border: '1px solid rgba(56,189,248,0.32)',
             }}
           >
-            {/* Equator & Tropics grid */}
-            <line x1="0" y1="160" x2="720" y2="160" stroke="rgba(56,189,248,0.18)" strokeDasharray="4 4" />
-            <line x1="0" y1="118" x2="720" y2="118" stroke="rgba(250,204,21,0.12)" strokeDasharray="3 5" />
-            <line x1="0" y1="202" x2="720" y2="202" stroke="rgba(250,204,21,0.12)" strokeDasharray="3 5" />
-            <line x1="360" y1="0" x2="360" y2="320" stroke="rgba(56,189,248,0.14)" strokeDasharray="4 4" />
+            <defs>
+              <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#334155" stopOpacity="0.82" />
+                <stop offset="100%" stopColor="#1e293b" stopOpacity="0.92" />
+              </linearGradient>
+              <filter id="pinGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
 
-            {/* Stylized Continent Silhouettes */}
-            <g fill="rgba(148, 163, 184, 0.18)" stroke="rgba(148, 163, 184, 0.3)" strokeWidth="0.8">
-              {/* North & Central America */}
-              <path d="M70,40 L185,40 L215,95 L180,145 L155,165 L140,145 L110,120 L75,85 Z" />
+            {/* Longitude & Latitude Graticule */}
+            {[-60, -30, 0, 30, 60].map((latLine) => {
+              const yPos = ((90 - latLine) / 180) * 320;
+              return (
+                <line
+                  key={`lat-${latLine}`}
+                  x1="0"
+                  y1={yPos}
+                  x2="720"
+                  y2={yPos}
+                  stroke={latLine === 0 ? 'rgba(56,189,248,0.28)' : 'rgba(56,189,248,0.1)'}
+                  strokeDasharray={latLine === 0 ? '5 4' : '2 5'}
+                />
+              );
+            })}
+            {[-120, -60, 0, 60, 120].map((lngLine) => {
+              const xPos = ((lngLine + 180) / 360) * 720;
+              return (
+                <line
+                  key={`lng-${lngLine}`}
+                  x1={xPos}
+                  y1="0"
+                  x2={xPos}
+                  y2="320"
+                  stroke="rgba(56,189,248,0.1)"
+                  strokeDasharray="2 5"
+                />
+              );
+            })}
+
+            {/* Bathymetric Ocean Trench Contours */}
+            <path
+              d="M570,70 Q625,100 618,165 Q610,205 635,235 M120,125 Q165,160 185,200 M385,115 L415,155"
+              fill="none"
+              stroke="rgba(14, 165, 233, 0.25)"
+              strokeWidth="2.5"
+              strokeDasharray="3 3"
+            />
+
+            {/* Detailed Multi-Continent & Island Silhouettes */}
+            <g fill="url(#landGrad)" stroke="#64748b" strokeWidth="0.75" strokeLinejoin="round">
+              {/* North America */}
+              <path d="M52,55 L95,42 L150,38 L195,52 L212,72 L198,92 L182,102 L166,118 L158,136 L142,130 L128,118 L112,108 L95,92 L78,78 L52,68 Z" />
+              {/* Greenland */}
+              <path d="M235,24 L276,20 L288,44 L268,66 L242,58 Z" />
+              {/* Central America & Caribbean */}
+              <path d="M158,136 L176,144 L188,156 L196,164 L188,168 L172,154 Z" />
+              <path d="M192,134 L212,136 L216,142 L194,140 Z" />
               {/* South America */}
-              <path d="M185,168 L238,180 L255,225 L220,295 L195,290 L182,225 Z" />
-              {/* Europe */}
-              <path d="M330,45 L410,40 L425,95 L385,112 L340,108 L325,80 Z" />
-              {/* Africa */}
-              <path d="M335,118 L415,118 L445,165 L420,245 L385,260 L360,210 L330,160 Z" />
-              {/* Asia */}
-              <path d="M415,38 L615,45 L645,105 L590,155 L520,165 L455,145 L425,105 Z" />
-              {/* Australia */}
-              <path d="M575,205 L650,200 L665,255 L615,270 L570,245 Z" />
+              <path d="M196,164 L222,162 L252,182 L264,205 L252,235 L234,265 L218,296 L204,298 L202,265 L196,225 L186,192 Z" />
+              {/* UK & Ireland */}
+              <path d="M338,60 L347,58 L349,72 L339,75 Z" />
+              {/* Scandinavia & Continental Europe */}
+              <path d="M352,42 L388,34 L408,42 L396,64 L372,66 L354,58 Z" />
+              <path d="M340,78 L368,68 L412,64 L424,84 L408,104 L388,106 L378,96 L364,104 L344,102 L334,92 Z" />
+              {/* Africa & Madagascar */}
+              <path d="M332,116 L374,114 L404,122 L424,148 L446,160 L438,186 L422,216 L402,252 L384,254 L368,218 L360,186 L336,174 L322,148 Z" />
+              <path d="M446,204 L456,200 L452,226 L442,224 Z" />
+              {/* Middle East & Arabian Peninsula */}
+              <path d="M416,112 L456,112 L472,132 L452,154 L428,150 L414,128 Z" />
+              {/* Asia Mainland, India & SE Asia */}
+              <path d="M412,56 L478,36 L568,38 L642,48 L662,64 L622,78 L602,94 L594,118 L576,142 L552,152 L538,172 L526,158 L512,138 L496,156 L484,142 L470,126 L454,110 L424,104 Z" />
+              {/* Japan, Taiwan, Philippines, Indonesia */}
+              <path d="M622,82 L636,72 L642,88 L628,102 Z" />
+              <path d="M598,118 L604,116 L604,128 L598,128 Z" />
+              <path d="M598,136 L608,138 L610,158 L598,156 Z" />
+              <path d="M542,174 L574,178 L598,186 L588,194 L548,186 Z" />
+              {/* Australia & New Zealand */}
+              <path d="M578,208 L624,196 L654,208 L664,238 L644,258 L614,256 L584,244 L572,226 Z" />
+              <path d="M694,252 L706,244 L702,268 L688,274 Z" />
             </g>
 
             {/* Country Pins */}

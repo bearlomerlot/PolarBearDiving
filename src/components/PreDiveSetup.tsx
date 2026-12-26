@@ -119,6 +119,7 @@ interface PreDiveSetupProps {
   onChangeAdminPhysics?: (next: AdminPhysicsOverrides) => void;
   extraSites?: DiveSite[];
   onAddGeneratedSite?: (site: DiveSite) => void;
+  globalDiveCount?: number;
 }
 
 export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
@@ -168,10 +169,12 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   onChangeAdminPhysics,
   extraSites = [],
   onAddGeneratedSite,
+  globalDiveCount = 0,
 }) => {
   const ex = getExtraUi(lang);
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shopCategory, setShopCategory] = useState<string>('全部');
   const [encyclopediaOpen, setEncyclopediaOpen] = useState(false);
   const [worldMapOpen, setWorldMapOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -269,8 +272,23 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </div>
         </div>
 
-        <h1>PolarBearDiving</h1>
-        <p className="setup-subtitle">{t.appSubtitle}</p>
+        <h1 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.45rem)', letterSpacing: '0.03em' }}>PolarBearDiving</h1>
+        <p className="setup-subtitle" style={{ fontSize: '1.02rem' }}>{t.appSubtitle}</p>
+        <div style={{ marginTop: 8, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span
+            className="chip-btn"
+            style={{
+              padding: '5px 12px',
+              fontSize: '0.82rem',
+              background: 'rgba(14, 116, 144, 0.35)',
+              borderColor: 'rgba(56, 189, 248, 0.45)',
+              color: '#bae6fd',
+              cursor: 'default',
+            }}
+          >
+            🌐 本模擬器總潛水支數：{globalDiveCount + logbook.length}
+          </span>
+        </div>
         <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -469,11 +487,25 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     );
                   })}
 
-                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
-                    🤿 水下裝備商店 (Underwater Gear Shop)
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
+                    🤿 水下裝備商店 ({GEAR_SHOP_CATALOG.length} 項專業裝備)
                   </div>
-                  {GEAR_SHOP_CATALOG.map((item) => {
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {['全部', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`chip-btn ${shopCategory === cat ? 'active' : ''}`}
+                        style={{ fontSize: '0.74rem', padding: '4px 9px' }}
+                        onClick={() => setShopCategory(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                  {GEAR_SHOP_CATALOG.filter((it) => shopCategory === '全部' || it.category === shopCategory).map((item) => {
                     const owned = (progression.unlockedGear || []).includes(item.id);
+                    const equipped = (progression.equippedGear || progression.unlockedGear || []).includes(item.id);
                     return (
                       <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
                         <div>
@@ -482,30 +514,51 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                         </div>
                         <button
                           type="button"
-                          className={`chip-btn ${owned ? 'active' : ''}`}
+                          className={`chip-btn ${equipped ? 'active' : ''}`}
                           onClick={() => {
-                            if (!owned && progression.diveCoins >= item.cost) {
+                            if (owned) {
+                              const curEq = new Set(progression.equippedGear || progression.unlockedGear || []);
+                              if (curEq.has(item.id)) curEq.delete(item.id);
+                              else curEq.add(item.id);
+                              onUpdateProgression({ ...progression, equippedGear: Array.from(curEq) });
+                            } else if (progression.diveCoins >= item.cost) {
                               onUpdateProgression({
                                 ...progression,
                                 diveCoins: progression.diveCoins - item.cost,
                                 unlockedGear: [...(progression.unlockedGear || []), item.id],
+                                equippedGear: [...(progression.equippedGear || progression.unlockedGear || []), item.id],
                               });
                             }
                           }}
                         >
-                          {owned ? '✅ 已擁有' : `🪙 ${item.cost} ${ex.unlock}`}
+                          {equipped ? '✅ 已配戴' : owned ? '裝備' : `🪙 ${item.cost} ${ex.unlock}`}
                         </button>
                       </div>
                     );
                   })}
 
-                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 4 }}>
-                    {ex.gearColorsTitle}
+                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 6 }}>
+                    {ex.gearColorsTitle}（即時套用至 3D 潛水員）
                   </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>防寒衣：</span>
+                    {['#0f172a', '#0369a1', '#be123c', '#047857', '#4338ca'].map((hex) => (
+                      <button
+                        key={`suit-${hex}`}
+                        type="button"
+                        className={`chip-btn ${progression.wetsuitColorHex === hex ? 'active' : ''}`}
+                        style={{ backgroundColor: hex, color: '#ffffff', fontWeight: 800, minWidth: 36, border: progression.wetsuitColorHex === hex ? '2px solid #fde047' : undefined }}
+                        onClick={() => onUpdateProgression({ ...progression, wetsuitColorHex: hex })}
+                      >
+                        🤿
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>蛙鞋：</span>
                     {['#facc15', '#38bdf8', '#fb7185', '#34d399', '#f97316'].map((hex) => (
                       <button
-                        key={hex}
+                        key={`fin-${hex}`}
                         type="button"
                         className={`chip-btn ${progression.finColorHex === hex ? 'active' : ''}`}
                         style={{ backgroundColor: hex, color: '#0f172a', fontWeight: 800, minWidth: 42 }}

@@ -33,8 +33,25 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
   onCancelSafetyStop,
 }) => {
   const [savingPhotos, setSavingPhotos] = useState(false);
+  const [dsmbAnimPct, setDsmbAnimPct] = useState<number | null>(null);
 
   if (safetyStop.phase === 'idle') return null;
+
+  const triggerDsmbDeployAnim = () => {
+    setDsmbAnimPct(0);
+    const start = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / 2000);
+      setDsmbAnimPct(Math.round(p * 100));
+      if (p < 1) {
+        requestAnimationFrame(step);
+      } else {
+        setDsmbAnimPct(null);
+        onDeployDsmb();
+      }
+    };
+    requestAnimationFrame(step);
+  };
 
   const handleSaveAllPhotos = async () => {
     if (capturedPhotos.length === 0) return;
@@ -352,17 +369,59 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                     {c === 'orange' ? '🟠 橘色標準 DSMB' : c === 'yellow' ? '🟡 黃色夜潛 DSMB' : '不使用'}
                   </button>
                 ))}
-                {safetyStop.dsmbChoice !== 'none' && !safetyStop.dsmbDeployed && (
+                {safetyStop.dsmbChoice !== 'none' && !safetyStop.dsmbDeployed && dsmbAnimPct === null && (
                   <button
                     type="button"
                     className="primary-dive-btn"
                     style={{ padding: '6px 14px', fontSize: '0.88rem', width: 'auto' }}
-                    onClick={onDeployDsmb}
+                    onClick={triggerDsmbDeployAnim}
                   >
-                    🎈 立即施放浮力帶
+                    🎈 立即施放浮力帶 (2秒動畫)
                   </button>
                 )}
               </div>
+              {dsmbAnimPct !== null && (
+                <div style={{ marginTop: 10 }}>
+                  <svg
+                    viewBox="0 0 280 110"
+                    style={{
+                      width: '100%',
+                      borderRadius: 10,
+                      background: 'linear-gradient(180deg, #0ea5e9 0%, #0369a1 30%, #041c32 100%)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                    }}
+                  >
+                    <line x1="0" y1="22" x2="280" y2="22" stroke="#bae6fd" strokeWidth="1.5" strokeDasharray="4 3" />
+                    {/* Diver releasing reel at bottom */}
+                    <ellipse cx="140" cy="92" rx="18" ry="6" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.2" />
+                    {/* Spool line extending up */}
+                    <line
+                      x1="140"
+                      y1="88"
+                      x2="140"
+                      y2={84 - (dsmbAnimPct / 100) * 66}
+                      stroke="#f8fafc"
+                      strokeWidth="1.5"
+                    />
+                    {/* Rising & inflating DSMB */}
+                    <rect
+                      x="133"
+                      y={84 - (dsmbAnimPct / 100) * 72}
+                      width="14"
+                      height={10 + (dsmbAnimPct / 100) * 26}
+                      rx="6"
+                      fill={safetyStop.dsmbChoice === 'yellow' ? '#facc15' : '#f97316'}
+                      stroke="#ffffff"
+                      strokeWidth="1.2"
+                    />
+                    <circle cx="130" cy={80 - (dsmbAnimPct / 100) * 55} r="2.5" fill="#e0f2fe" opacity="0.8" />
+                    <circle cx="150" cy={82 - (dsmbAnimPct / 100) * 62} r="3" fill="#bae6fd" opacity="0.7" />
+                  </svg>
+                  <div style={{ fontSize: '0.76rem', color: '#7dd3fc', textAlign: 'center', marginTop: 4 }}>
+                    🎈 正在施放浮力帶升至水面… ({dsmbAnimPct}%)
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="dc-actions-row">

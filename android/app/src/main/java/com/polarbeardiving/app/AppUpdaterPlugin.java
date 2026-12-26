@@ -2,7 +2,9 @@ package com.polarbeardiving.app;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
+import android.provider.Settings;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -64,6 +66,14 @@ public class AppUpdaterPlugin extends Plugin {
                 out.close();
                 in.close();
                 conn.disconnect();
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !getContext().getPackageManager().canRequestPackageInstalls()) {
+                    Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                    permIntent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                    permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().runOnUiThread(() -> getContext().startActivity(permIntent));
+                }
 
                 Uri apkUri = FileProvider.getUriForFile(
                     getContext(),
