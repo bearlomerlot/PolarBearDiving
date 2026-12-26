@@ -19,6 +19,49 @@ const DRYSUIT_INFLATE_RATE_LS = 3.2;
 const DRYSUIT_DEFLATE_RATE_LS = 3.8;
 const SURFACE_AIR_CONSUMPTION_L_PER_MIN = 18.0; // SAC rate at rest
 
+export interface AdminPhysicsOverrides {
+  sacScale: number;
+  bcdLagSeconds: number;
+  swimSpeedScale: number;
+}
+
+export const DEFAULT_ADMIN_PHYSICS: AdminPhysicsOverrides = {
+  sacScale: 1.0,
+  bcdLagSeconds: BCD_LAG_SECONDS,
+  swimSpeedScale: 1.0,
+};
+
+/**
+ * Computes exact BCD air liters required for neutral buoyancy at current depth.
+ */
+export function computeNeutralBcdLiters(params: {
+  profile: DiverProfile;
+  gear: GearConfig;
+  depthM: number;
+  drysuitAirLiters: number;
+  tankPressureBar: number;
+}): number {
+  const pressureATA = 1 + params.depthM / 10;
+  const zeroBcdNet = computeNetBuoyancyKg({
+    ...params,
+    bcdAirLiters: 0,
+    lungBuoyancyKg: 0,
+  });
+  const litersPerKg = 1 / Math.max(0.5, SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA);
+  return clamp(-zeroBcdNet * litersPerKg, 0, BCD_MAX_LITERS);
+}
+
+export type ThermalWarningState = 'ok' | 'cold' | 'hot';
+
+export function computeThermalWarning(suitId: string, waterTempC: number): ThermalWarningState {
+  const suit = EXPOSURE_SUITS[suitId];
+  if (!suit) return 'ok';
+  const [minT, maxT] = suit.recommendedTempC;
+  if (waterTempC < minT - 1.5) return 'cold';
+  if (waterTempC > maxT + 1.5) return 'hot';
+  return 'ok';
+}
+
 /**
  * Tunable speed & air consumption multipliers for Frog Kick vs Flutter Kick.
  */
@@ -246,6 +289,8 @@ export interface StepPhysicsParams {
   lowVisibilityActive: boolean;
   /** Vertical ocean current surge (+ pushes down, - lifts up) */
   surgeVerticalMs: number;
+  /** Optional admin tuning overrides */
+  adminOverrides?: AdminPhysicsOverrides;
 }
 
 /**
@@ -268,6 +313,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     isNightDive,
     lowVisibilityActive,
     surgeVerticalMs,
+    adminOverrides = DEFAULT_ADMIN_PHYSICS,
   } = params;
 
   const safeDt = clamp(dt, 0.001, 0.1);
@@ -319,8 +365,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     }
   }
 
-  // 3. 2.5-second delayed effective BCD air response
-  const lagAlpha = 1 - Math.exp(-safeDt / BCD_LAG_SECONDS);
+  // 3. Delayed effective BCD air response (tunable via adminOverrides)
+  const lagSec = Math.max(0.2, adminOverrides.bcdLagSeconds || BCD_LAG_SECONDS);
+  const lagAlpha = 1 - Math.exp(-safeDt / lagSec);
   let effectiveBcdAirLiters =
     state.effectiveBcdAirLiters + (bcdAirLiters - state.effectiveBcdAirLiters) * lagAlpha;
 
@@ -342,7 +389,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     coldWaterSacMult *
     ballastDragMult;
   const breathingLitersSurface =
-    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) * prevATA * exertionFactor * safeDt;
+    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) * prevATA * exertionFactor * (adminOverrides.sacScale || 1.0) * safeDt;
   const totalSurfaceLitersUsed = breathingLitersSurface + gasUsedFromTankLitersSurface;
   const barDrop = totalSurfaceLitersUsed / cylinder.internalVolumeLiters;
   const tankPressureBar = Math.max(0, state.tankPressureBar - barDrop);
@@ -407,10 +454,11 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
 
   // Flutter kick cannot move backward; only Frog kick (or DPV) allows backward movement
   const allowBackward = controls.kickStyle === 'frog' || dpvActive;
+  const speedScale = adminOverrides.swimSpeedScale || 1.0;
   const swimThrustPre = controls.moveForward
-    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult * speedScale
     : controls.moveBackward && allowBackward
-      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1)
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1) * speedScale
       : 0;
   // Looking down (pitchRad < 0) + Forward -> descend; looking up + Forward -> gentler ascent
   const rawSwimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
@@ -450,9 +498,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     currentVx * forwardDirX + currentVz * forwardDirZ;
 
   const swimThrust = controls.moveForward
-    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult
+    ? 1.55 * kickParams.speedMultiplier * suitSpeedMult * dpvMult * speedScale
     : controls.moveBackward && allowBackward
-      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1)
+      ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1) * speedScale
       : 0;
 
   // Target forward speed along heading
@@ -468,15 +516,39 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   const nextZ = clamp(state.posZ + worldVz * safeDt, -185, 185);
   const stepDist = Math.hypot(nextX - state.posX, nextZ - state.posZ);
 
-  // PADI safety metrics: NDL, Ascent Rate (>18m/min = -0.30m/s), PO2 (EANx 32 vs Air), Low Air, Nitrogen load
-  const depthFactor = depthM <= 12 ? 0.45 : depthM <= 18 ? 1.0 : depthM <= 24 ? 1.65 : depthM <= 30 ? 2.45 : 3.6;
-  const ndlCap = depthM <= 12 ? 147 : depthM <= 18 ? 56 : depthM <= 24 ? 37 : depthM <= 30 ? 20 : 12;
-  const nitroRate = (0.35 + depthM / 14) * (profile.certification === 'nitrox' ? 0.82 : 1.0);
+  // PADI RDP / Buhlmann-style NDL with Equivalent Air Depth (EAD) for EANx32 Nitrox
+  const eadDepth =
+    profile.certification === 'nitrox'
+      ? Math.max(1, ((depthM + 10) * (1 - 0.32)) / 0.79 - 10)
+      : depthM;
+  const ndlTableCap =
+    eadDepth <= 10
+      ? 205
+      : eadDepth <= 12
+        ? 147
+        : eadDepth <= 15
+          ? 85
+          : eadDepth <= 18
+            ? 56
+            : eadDepth <= 21
+              ? 45
+              : eadDepth <= 24
+                ? 37
+                : eadDepth <= 27
+                  ? 25
+                  : eadDepth <= 30
+                    ? 20
+                    : eadDepth <= 35
+                      ? 14
+                      : 9;
+  const nitroRate = (0.32 + eadDepth / 14) * (profile.certification === 'nitrox' ? 0.82 : 1.0);
   const nitrogenMinutes = state.nitrogenMinutes + (safeDt / 60) * nitroRate;
+  const targetNdl = Math.max(0, ndlTableCap - nitrogenMinutes * 0.75);
+  // Smoothly converge NDL toward current depth's limit (recovers when ascending to shallower water)
   const ndlMinutes = clamp(
-    Math.min(state.ndlMinutes - (safeDt / 60) * depthFactor, Math.max(5, ndlCap - nitrogenMinutes * 0.6)),
+    state.ndlMinutes + (targetNdl - state.ndlMinutes) * Math.min(1, safeDt * 0.45),
     0,
-    147
+    205
   );
   const ascentRateAlert = verticalVelocityMs + swimVerticalMs < -0.32;
   const o2Fraction = profile.certification === 'nitrox' ? 0.32 : 0.21;

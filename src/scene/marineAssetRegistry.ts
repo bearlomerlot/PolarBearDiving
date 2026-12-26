@@ -52,7 +52,16 @@ export type MarineGlbKey =
   | 'bubbles2'
   | 'teddyBear'
   | 'shoreCoast'
-  | 'oceanWave';
+  | 'oceanWave'
+  | 'sandCrab'
+  | 'seaCucumber'
+  | 'seaUrchin'
+  | 'seahorse'
+  | 'giantShell'
+  | 'seaCaveTunnel'
+  | 'cargoShipwreck'
+  | 'artificialReef'
+  | 'dsmbAnim';
 
 export interface MarineGlbSpec {
   key: MarineGlbKey;
@@ -397,6 +406,105 @@ export const MARINE_GLB_SPECS: Record<MarineGlbKey, MarineGlbSpec> = {
     recommendedTextureSize: '256x256',
     orientationAndNodes: 'Coastal entry reef/beach slope',
     inlinedUrl: resolveOptionalModel('shore_coast.glb'),
+    fallbackUrl: null,
+  },
+  sandCrab: {
+    key: 'sandCrab',
+    category: 'creature',
+    labelZh: '沙地小螃蟹',
+    recommendedPath: 'src/assets/models/sand_crab.glb',
+    maxTriangles: 1500,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Scuttling seabed crab',
+    inlinedUrl: resolveOptionalModel('sand_crab.glb'),
+    fallbackUrl: null,
+  },
+  seaCucumber: {
+    key: 'seaCucumber',
+    category: 'creature',
+    labelZh: '沙地海參',
+    recommendedPath: 'src/assets/models/sea_cucumber.glb',
+    maxTriangles: 1200,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Benthic sea cucumber',
+    inlinedUrl: resolveOptionalModel('sea_cucumber.glb'),
+    fallbackUrl: null,
+  },
+  seaUrchin: {
+    key: 'seaUrchin',
+    category: 'creature',
+    labelZh: '礁岩海膽',
+    recommendedPath: 'src/assets/models/sea_urchin.glb',
+    maxTriangles: 1800,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Spiny sea urchin',
+    inlinedUrl: resolveOptionalModel('sea_urchin.glb'),
+    fallbackUrl: null,
+  },
+  seahorse: {
+    key: 'seahorse',
+    category: 'creature',
+    labelZh: '海馬',
+    recommendedPath: 'src/assets/models/seahorse.glb',
+    maxTriangles: 1200,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Upright seahorse',
+    inlinedUrl: resolveOptionalModel('seahorse.glb'),
+    fallbackUrl: null,
+  },
+  giantShell: {
+    key: 'giantShell',
+    category: 'creature',
+    labelZh: '海底貝殼／硨磲貝',
+    recommendedPath: 'src/assets/models/giant_shell.glb',
+    maxTriangles: 1000,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Open bivalve shell on sand',
+    inlinedUrl: resolveOptionalModel('giant_shell.glb'),
+    fallbackUrl: null,
+  },
+  seaCaveTunnel: {
+    key: 'seaCaveTunnel',
+    category: 'terrain',
+    labelZh: '12米可穿越海蝕洞隧道',
+    recommendedPath: 'src/assets/models/sea_cave_tunnel.glb',
+    maxTriangles: 3000,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Open-ended 12m swim-through tunnel',
+    inlinedUrl: resolveOptionalModel('sea_cave_tunnel.glb'),
+    fallbackUrl: null,
+  },
+  cargoShipwreck: {
+    key: 'cargoShipwreck',
+    category: 'terrain',
+    labelZh: '大型貨船沈船（珊瑚附著）',
+    recommendedPath: 'src/assets/models/cargo_shipwreck.glb',
+    maxTriangles: 4500,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: '44m cargo freighter wreck',
+    inlinedUrl: resolveOptionalModel('cargo_shipwreck.glb'),
+    fallbackUrl: null,
+  },
+  artificialReef: {
+    key: 'artificialReef',
+    category: 'terrain',
+    labelZh: '人工魚礁模組',
+    recommendedPath: 'src/assets/models/artificial_reef.glb',
+    maxTriangles: 1500,
+    recommendedTextureSize: '256x256',
+    orientationAndNodes: 'Hollow concrete artificial reef ball',
+    inlinedUrl: resolveOptionalModel('artificial_reef.glb'),
+    fallbackUrl: null,
+  },
+  dsmbAnim: {
+    key: 'dsmbAnim',
+    category: 'terrain',
+    labelZh: '施放浮力帶 2 秒動畫',
+    recommendedPath: 'src/assets/models/dsmb_anim.glb',
+    maxTriangles: 800,
+    recommendedTextureSize: '128x128',
+    orientationAndNodes: '2s animated DSMB deployment',
+    inlinedUrl: resolveOptionalModel('dsmb_anim.glb'),
     fallbackUrl: null,
   },
   oceanWave: {

@@ -22,9 +22,13 @@ import {
 import { DIVE_SITES } from './data/diveSites';
 import { EXPOSURE_SUITS } from './data/gear';
 import {
+  AdminPhysicsOverrides,
+  DEFAULT_ADMIN_PHYSICS,
   computeCurrentResidualNitrogenMin,
+  computeNeutralBcdLiters,
   computePressureGroup,
   computeRecommendedSurfaceIntervalMin,
+  computeThermalWarning,
   createInitialPhysicsState,
   estimateRecommendedBallastKg,
   stepDivePhysics,
@@ -407,8 +411,13 @@ export const App: React.FC = () => {
   }, []);
   const [buddyDistanceM, setBuddyDistanceM] = useState<number>(3.5);
   const [equalizeNeeded, setEqualizeNeeded] = useState<boolean>(false);
+  const [equalizeUrgent, setEqualizeUrgent] = useState<boolean>(false);
+  const equalizePendingDepthRef = useRef<number | null>(null);
   const [missions, setMissions] = useState<DiveMission[]>(() => generateDiveMissions(DIVE_SITES[0]));
   const [logbook, setLogbook] = useState<DiveLogEntry[]>(() => loadDiveLogbook());
+  const [adminPhysics, setAdminPhysics] = useState<AdminPhysicsOverrides>(DEFAULT_ADMIN_PHYSICS);
+  const [extraSites, setExtraSites] = useState<DiveSite[]>([]);
+  const [apkDownloadPct, setApkDownloadPct] = useState<number | null>(null);
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsPedometerSnapshot>({
     status: 'idle',
     steps: 0,
@@ -906,11 +915,40 @@ export const App: React.FC = () => {
         plan.weather
       );
 
+      const stepControls = { ...controlsRef.current };
+      let autoPrev = prev;
+      if (plan.gameMode === 'zen') {
+        // Zen Mode Auto-Cruise & Buoyancy Trim Autopilot for hands-free coaching showcase
+        const hasManualInput =
+          stepControls.moveForward ||
+          stepControls.moveBackward ||
+          stepControls.bcdInflate ||
+          stepControls.bcdDeflate;
+        if (!hasManualInput) {
+          stepControls.moveForward = true;
+          stepControls.kickStyle = 'frog';
+          headingRef.current += dt * 0.08;
+          const idealBcd = computeNeutralBcdLiters({
+            profile,
+            gear,
+            depthM: prev.depthM,
+            drysuitAirLiters: prev.drysuitAirLiters,
+            tankPressureBar: prev.tankPressureBar,
+          });
+          autoPrev = {
+            ...prev,
+            bcdAirLiters: prev.bcdAirLiters + (idealBcd - prev.bcdAirLiters) * Math.min(1, dt * 1.6),
+            effectiveBcdAirLiters:
+              prev.effectiveBcdAirLiters + (idealBcd - prev.effectiveBcdAirLiters) * Math.min(1, dt * 1.6),
+          };
+        }
+      }
+
       const rawNext = stepDivePhysics({
-        state: prev,
+        state: autoPrev,
         profile,
         gear,
-        controls: controlsRef.current,
+        controls: stepControls,
         dt,
         maxDepthM: effectiveMaxDepthM,
         headingRad: headingRef.current,
@@ -922,6 +960,7 @@ export const App: React.FC = () => {
         isNightDive,
         lowVisibilityActive,
         surgeVerticalMs: surgeVerticalMs + customVerticalSurge,
+        adminOverrides: adminPhysics,
       });
 
       const col = resolveDiverCollisions(
@@ -1000,10 +1039,23 @@ export const App: React.FC = () => {
         showToast('💨 靠近沙地未維持中性浮力又用自由踢，揚沙扣分！（−15 分）');
       }
 
-      // PADI Ear Equalization check at 3.5m / 6.5m / 9.5m during descent
+      // Mandatory PADI Ear Equalization check during descent (3.5m / 6.5m / 9.5m)
       if (next.depthM >= nextEqualizeDepthRef.current && nextEqualizeDepthRef.current <= 10.5) {
         setEqualizeNeeded(true);
+        if (equalizePendingDepthRef.current === null) {
+          equalizePendingDepthRef.current = next.depthM;
+        }
         nextEqualizeDepthRef.current += 3.0;
+      }
+      if (equalizePendingDepthRef.current !== null && next.depthM >= equalizePendingDepthRef.current + 2.0) {
+        setEqualizeUrgent(true);
+        // Prevent unsafe deeper descent without equalization
+        next.depthM = Math.min(next.depthM, equalizePendingDepthRef.current + 2.2);
+        if (now - lastCollisionAt > 2400) {
+          lastCollisionAt = now;
+          audioHaptics.triggerHaptic([60, 40, 60]);
+          showToast('⚠️ 強制耳壓平衡警告！請立即點擊「平衡耳壓」再繼續下潛');
+        }
       }
 
       // PADI Ascent Rate (> 18m/min) warning
@@ -1214,8 +1266,33 @@ export const App: React.FC = () => {
     const hasNewUpdate = Boolean(updateInfo && updateInfo.buildId !== APP_BUILD_ID);
     const handleOneClickUpdate = async () => {
       if (isCapacitorNative && /Android/i.test(navigator.userAgent) && updateInfo?.apkUrl) {
-        window.open(updateInfo.apkUrl, '_system') || window.open(updateInfo.apkUrl, '_blank');
-        return;
+        try {
+          const cap = (window as unknown as {
+            Capacitor?: {
+              Plugins?: {
+                AppUpdater?: {
+                  addListener?: (ev: string, cb: (d: { percent: number }) => void) => Promise<{ remove: () => void }>;
+                  downloadAndInstall?: (opts: { url: string }) => Promise<void>;
+                };
+              };
+            };
+          }).Capacitor;
+          const updater = cap?.Plugins?.AppUpdater;
+          if (updater?.downloadAndInstall) {
+            setApkDownloadPct(0);
+            const listener = await updater.addListener?.('updateProgress', (d) => {
+              setApkDownloadPct(d.percent);
+            });
+            await updater.downloadAndInstall({ url: updateInfo.apkUrl });
+            listener?.remove?.();
+            setApkDownloadPct(null);
+            return;
+          }
+        } catch {
+          setApkDownloadPct(null);
+          showToast('⚠️ 軟體內下載失敗，請稍後重試');
+          return;
+        }
       }
       try {
         if ('caches' in window) {
@@ -1266,9 +1343,14 @@ export const App: React.FC = () => {
                 type="button"
                 className="chip-btn active"
                 style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                disabled={apkDownloadPct !== null}
                 onClick={handleOneClickUpdate}
               >
-                {isCapacitorNative && /Android/i.test(navigator.userAgent) ? exUi.oneClickUpdateApk : exUi.oneClickUpdateWeb}
+                {apkDownloadPct !== null
+                  ? `⬇️ ${apkDownloadPct}%`
+                  : isCapacitorNative && /Android/i.test(navigator.userAgent)
+                    ? exUi.oneClickUpdateApk
+                    : exUi.oneClickUpdateWeb}
               </button>
               <button
                 type="button"
@@ -1394,6 +1476,10 @@ export const App: React.FC = () => {
           onToggleJoystick={() => setUseJoystick((j) => !j)}
           onCheckUpdate={() => runVersionCheck(true)}
           checkingUpdate={checkingUpdate}
+          adminPhysics={adminPhysics}
+          onChangeAdminPhysics={setAdminPhysics}
+          extraSites={extraSites}
+          onAddGeneratedSite={(s) => setExtraSites((prev) => [s, ...prev])}
         />
         <GameTutorialModal open={tutorialOpen} lang={lang} onClose={() => setTutorialOpen(false)} />
 
@@ -1461,6 +1547,7 @@ export const App: React.FC = () => {
         )}
         {toast && <div className="discovery-toast">{toast}</div>}
         <EntryTransitionModal
+          lang={lang}
           open={showEntryModal}
           entryMethod={plan.entryMethod}
           siteName={site.name}
@@ -1580,6 +1667,8 @@ export const App: React.FC = () => {
         photoFilter={photoFilter}
         buddyDistanceM={buddyDistanceM}
         equalizeNeeded={equalizeNeeded}
+        equalizeUrgent={equalizeUrgent}
+        thermalWarning={computeThermalWarning(gear.suitId, physics.waterTempC)}
         colorblindMode={colorblindMode}
         missions={missions}
         multiplayer={multiplayer}
@@ -1605,8 +1694,31 @@ export const App: React.FC = () => {
           physicsRef.current = { ...physicsRef.current, depthM: d, pressureATA: 1 + d / 10 };
           setPhysics(physicsRef.current);
         }}
+        onInstructorNeutralHover={() => {
+          const cur = physicsRef.current;
+          const idealBcd = computeNeutralBcdLiters({
+            profile,
+            gear,
+            depthM: cur.depthM,
+            drysuitAirLiters: cur.drysuitAirLiters,
+            tankPressureBar: cur.tankPressureBar,
+          });
+          physicsRef.current = {
+            ...cur,
+            bcdAirLiters: idealBcd,
+            effectiveBcdAirLiters: idealBcd,
+            verticalVelocityMs: 0,
+            netBuoyancyKg: 0,
+            buoyancyState: 'Neutral',
+          };
+          setPhysics(physicsRef.current);
+          audioHaptics.playDiscoveryChime();
+          showToast('⚖️ 已自動切換為完美中性浮力懸浮狀態！');
+        }}
         onEqualize={() => {
           setEqualizeNeeded(false);
+          setEqualizeUrgent(false);
+          equalizePendingDepthRef.current = null;
           scoreRef.current += 20;
           setScore(scoreRef.current);
           audioHaptics.playDiscoveryChime();

@@ -199,6 +199,7 @@ export interface DiveSite {
   /** Current direction in degrees (0 = North / forward, 90 = East, 180 = South / against) */
   currentDirectionDeg: number;
   description: string;
+  culturalHistory?: string;
   panorama: PanoramaSource;
   landmarks: BlenderAssetPlacement[];
   isRandomSite?: boolean;

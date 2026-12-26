@@ -40,6 +40,8 @@ interface DiveHUDProps {
   photoFilter: PhotoFilterMode;
   buddyDistanceM: number;
   equalizeNeeded: boolean;
+  equalizeUrgent?: boolean;
+  thermalWarning?: 'ok' | 'cold' | 'hot';
   colorblindMode?: boolean;
   missions: DiveMission[];
   multiplayer: MultiplayerSnapshot;
@@ -51,6 +53,7 @@ interface DiveHUDProps {
   onCyclePhotoFilter: () => void;
   onToggleFullscreen: () => void;
   onInstructorDepthChange: (depthM: number) => void;
+  onInstructorNeutralHover?: () => void;
   onEqualize: () => void;
   onBuddyOk: () => void;
   onOpenLog: () => void;
@@ -78,6 +81,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   photoFilter,
   buddyDistanceM,
   equalizeNeeded,
+  equalizeUrgent = false,
+  thermalWarning = 'ok',
   colorblindMode = false,
   missions: _missions,
   multiplayer,
@@ -89,6 +94,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   onCyclePhotoFilter,
   onToggleFullscreen,
   onInstructorDepthChange,
+  onInstructorNeutralHover,
   onEqualize,
   onBuddyOk,
   onOpenLog,
@@ -118,6 +124,12 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   const diveTimeStr = `${String(diveMins).padStart(2, '0')}:${String(diveSecs).padStart(2, '0')}`;
   const pressureGroup = computePressureGroup(physics.nitrogenMinutes);
   const ndlLow = physics.ndlMinutes < 6;
+  const actionsDragRef = React.useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
   const criticalAlert = tankLow || physics.ascentRateAlert || ndlLow;
   const anchorBearingDeg =
     ((Math.atan2(-physics.posX, physics.posZ) * 180) / Math.PI + 360) % 360;
@@ -195,6 +207,19 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             </div>
           </div>
 
+          {/* NDL (No-Decompression Limit) Chip */}
+          <div
+            className={`compact-chip ${ndlLow ? 'alert alert-pulse' : ''}`}
+            title={`No-Decompression Limit: ${Math.round(physics.ndlMinutes)} min · PG ${pressureGroup}`}
+          >
+            <span style={{ fontSize: '0.62rem', fontWeight: 800, color: physics.ndlMinutes <= 0 ? '#fca5a5' : '#7dd3fc' }}>
+              NDL
+            </span>
+            <strong style={{ color: physics.ndlMinutes <= 0 ? '#ef4444' : ndlLow ? '#fde047' : '#e0f2fe' }}>
+              {physics.ndlMinutes <= 0 ? 'DECO' : `${Math.round(physics.ndlMinutes)}m`}
+            </strong>
+          </div>
+
           {/* Tank Pressure + Arc Gauge */}
           <div
             className={`compact-chip ${criticalAlert && (tankLow || physics.lowAirWarning !== 'none') ? 'alert alert-pulse' : ''}`}
@@ -241,8 +266,27 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           )}
         </div>
 
-        {/* Right: Compact Icon Actions */}
-        <div className="compact-hud-actions">
+        {/* Right: Compact Icon Actions (Draggable/Scrollable in Portrait) */}
+        <div
+          className="compact-hud-actions"
+          onPointerDown={(e) => {
+            const el = e.currentTarget;
+            actionsDragRef.current = { active: true, startX: e.clientX, scrollLeft: el.scrollLeft, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const st = actionsDragRef.current;
+            if (!st.active) return;
+            const dx = e.clientX - st.startX;
+            if (Math.abs(dx) > 4) st.moved = true;
+            e.currentTarget.scrollLeft = st.scrollLeft - dx;
+          }}
+          onPointerUp={() => {
+            actionsDragRef.current.active = false;
+          }}
+          onPointerCancel={() => {
+            actionsDragRef.current.active = false;
+          }}
+        >
           <div className="hud-pill active compact-pill" title="Score">
             <Trophy size={13} color="#fbbf24" />
             <span>{score}</span>
@@ -343,20 +387,39 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           <button
             type="button"
             onClick={onEqualize}
+            className={equalizeUrgent ? 'alert-pulse' : undefined}
             style={{
-              padding: '4px 10px',
+              padding: equalizeUrgent ? '8px 16px' : '5px 12px',
               borderRadius: 999,
-              border: '1.5px solid #fde047',
-              background: 'rgba(234, 179, 8, 0.92)',
-              color: '#0f172a',
-              fontWeight: 800,
-              fontSize: '0.74rem',
+              border: equalizeUrgent ? '2px solid #fca5a5' : '1.5px solid #fde047',
+              background: equalizeUrgent ? 'rgba(220, 38, 38, 0.94)' : 'rgba(234, 179, 8, 0.94)',
+              color: equalizeUrgent ? '#ffffff' : '#0f172a',
+              fontWeight: 900,
+              fontSize: equalizeUrgent ? '0.92rem' : '0.78rem',
               cursor: 'pointer',
               pointerEvents: 'auto',
+              boxShadow: equalizeUrgent ? '0 0 22px rgba(239, 68, 68, 0.75)' : undefined,
             }}
           >
-            {getExtraUiForT(t).equalizeBtn}
+            {equalizeUrgent ? `⚠️ ${getExtraUiForT(t).equalizeBtn} !!` : getExtraUiForT(t).equalizeBtn}
           </button>
+        )}
+        {thermalWarning !== 'ok' && (
+          <div
+            className="low-vis-strip alert-pulse"
+            style={{
+              background: thermalWarning === 'cold' ? 'rgba(30, 64, 175, 0.92)' : 'rgba(194, 65, 12, 0.92)',
+              borderColor: thermalWarning === 'cold' ? '#93c5fd' : '#fdba74',
+              fontWeight: 800,
+            }}
+          >
+            <Thermometer size={13} />
+            <span>
+              {thermalWarning === 'cold'
+                ? '🥶 體溫過低警告！水溫過冷，請換穿較厚防寒衣或乾衣'
+                : '🥵 中暑／過熱警告！水溫過高，防寒衣過厚'}
+            </span>
+          </div>
         )}
         {!proViewMode && buddyDistanceM < 8.5 && (
           <button
@@ -397,7 +460,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           </button>
         )}
         {gameMode === 'instructor' && (
-          <div style={{ pointerEvents: 'auto', background: 'rgba(3,19,32,0.82)', padding: '3px 8px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.7rem', color: '#fde68a' }}>
+          <div style={{ pointerEvents: 'auto', background: 'rgba(3,19,32,0.85)', padding: '4px 10px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.74rem', color: '#fde68a', border: '1px solid rgba(56,189,248,0.35)' }}>
             <span>🎓 {physics.depthM.toFixed(1)}m</span>
             <input
               type="range"
@@ -408,6 +471,24 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               onChange={(e) => onInstructorDepthChange(Number(e.target.value))}
               style={{ width: 90, accentColor: '#38bdf8' }}
             />
+            {onInstructorNeutralHover && (
+              <button
+                type="button"
+                onClick={onInstructorNeutralHover}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  border: '1px solid #34d399',
+                  background: 'rgba(6, 78, 59, 0.9)',
+                  color: '#a7f3d0',
+                  fontWeight: 800,
+                  fontSize: '0.72rem',
+                  cursor: 'pointer',
+                }}
+              >
+                ⚖️ 懸浮 (中性浮力)
+              </button>
+            )}
           </div>
         )}
       </div>

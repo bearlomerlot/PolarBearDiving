@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Anchor, CheckCircle2, Compass, Footprints, RotateCcw, Waves } from 'lucide-react';
 import { EntryMethod } from '../types/dive';
 import { audioHaptics } from '../engine/audioHaptics';
+import { LanguageCode } from '../i18n/translations';
 
 export type BoatEntryStyle = 'giant-stride' | 'back-roll';
 
 interface EntryTransitionModalProps {
+  lang?: LanguageCode;
   open: boolean;
   entryMethod: EntryMethod;
   siteName: string;
@@ -13,21 +15,170 @@ interface EntryTransitionModalProps {
   onCancel: () => void;
 }
 
-const FIVE_STEPS = [
-  { id: 1, title: '1. 對正目標與手勢 (Signal)', desc: '與潛伴互相確認 OK 手勢，準備下潛' },
-  { id: 2, title: '2. 確定方向 (Orientation)', desc: '對準岸際參考點與指北針方位' },
-  { id: 3, title: '3. 換二級頭 (Regulator)', desc: '將呼吸管換成主二級頭並測試順暢呼吸' },
-  { id: 4, title: '4. 確認時間 (Time)', desc: '查看潛水電腦錶記錄下潛時間' },
-  { id: 5, title: '5. 洩氣並平衡耳壓 (Equalize & Deflate)', desc: '按住 BCD 排氣閥並捏鼻鼓氣平衡耳壓，緩慢下潛' },
-];
+const ENTRY_I18N: Record<
+  LanguageCode,
+  {
+    shoreTitle: string;
+    boatTitle: string;
+    animating: string;
+    shorePrompt: string;
+    shoreBtn: string;
+    shoreStepsReady: string;
+    shoreDoneBtn: string;
+    shoreStartBtn: (done: number) => string;
+    boatPrompt: string;
+    giantStride: string;
+    giantStrideDesc: string;
+    giantStrideAnim: string;
+    backRoll: string;
+    backRollDesc: string;
+    backRollAnim: string;
+    shoreAnim: string;
+    backBtn: string;
+    steps: { id: number; title: string; desc: string }[];
+  }
+> = {
+  'zh-TW': {
+    shoreTitle: '岸潛入水過場',
+    boatTitle: '船潛入水過場',
+    animating: '入水過場動畫中…',
+    shorePrompt: '您正站在沿岸礁石沙灘邊，海浪拍打腳踝，請先入水！',
+    shoreBtn: '🌊 入水（步入沿岸海浪）',
+    shoreStepsReady: '已順利入水！請依序完成「下潛五步驟」提示：',
+    shoreDoneBtn: '✅ 五步驟完成！進入 1 秒下潛過場',
+    shoreStartBtn: (d) => `🚀 立即下潛 (${d}/5 步驟)`,
+    boatPrompt: '潛水船已抵達潛點並下錨，請選擇船潛入水方式：',
+    giantStride: '跨步式入水',
+    giantStrideDesc: '大船甲板適用，扶好面鏡大步跨出船緣',
+    giantStrideAnim: '🦶 跨步式入水 Splash!! 正在下潛至水下 8 米…',
+    backRoll: '背滾入水',
+    backRollDesc: '快艇／橡皮艇適用，坐於船舷向後仰滾入水',
+    backRollAnim: '🔄 背滾式入水 Splash!! 正在下潛至水下 8 米…',
+    shoreAnim: '🌊 岸際浪花入水下潛中（1秒動畫過場）…',
+    backBtn: '返回設定',
+    steps: [
+      { id: 1, title: '1. 對正目標與手勢 (Signal)', desc: '與潛伴互相確認 OK 手勢，準備下潛' },
+      { id: 2, title: '2. 確定方向 (Orientation)', desc: '對準岸際參考點與指北針方位' },
+      { id: 3, title: '3. 換二級頭 (Regulator)', desc: '將呼吸管換成主二級頭並測試順暢呼吸' },
+      { id: 4, title: '4. 確認時間 (Time)', desc: '查看潛水電腦錶記錄下潛時間' },
+      { id: 5, title: '5. 洩氣並平衡耳壓 (Equalize & Deflate)', desc: '按住 BCD 排氣閥並捏鼻鼓氣平衡耳壓，緩慢下潛' },
+    ],
+  },
+  'zh-CN': {
+    shoreTitle: '岸潜入水过场',
+    boatTitle: '船潜入水过场',
+    animating: '入水过场动画中…',
+    shorePrompt: '您正站在沿岸礁石沙滩边，海浪拍打脚踝，请先入水！',
+    shoreBtn: '🌊 入水（步入沿岸海浪）',
+    shoreStepsReady: '已顺利入水！请依次完成“下潜五步骤”提示：',
+    shoreDoneBtn: '✅ 五步骤完成！进入 1 秒下潜过场',
+    shoreStartBtn: (d) => `🚀 立即下潜 (${d}/5 步骤)`,
+    boatPrompt: '潜水船已抵达潜点并下锚，请选择船潜入水方式：',
+    giantStride: '跨步式入水',
+    giantStrideDesc: '大船甲板适用，扶好面镜大步跨出船缘',
+    giantStrideAnim: '🦶 跨步式入水 Splash!! 正在下潜至水下 8 米…',
+    backRoll: '背滚入水',
+    backRollDesc: '快艇／橡皮艇适用，坐于船舷向后仰滚入水',
+    backRollAnim: '🔄 背滚式入水 Splash!! 正在下潜至水下 8 米…',
+    shoreAnim: '🌊 岸际浪花入水下潜中（1秒动画过场）…',
+    backBtn: '返回设置',
+    steps: [
+      { id: 1, title: '1. 对正目标与手势 (Signal)', desc: '与潜伴互相确认 OK 手势，准备下潜' },
+      { id: 2, title: '2. 确定方向 (Orientation)', desc: '对准岸际参考点与指北针方位' },
+      { id: 3, title: '3. 换二级头 (Regulator)', desc: '将呼吸管换成主二级头并测试顺畅呼吸' },
+      { id: 4, title: '4. 确认时间 (Time)', desc: '查看潜水电脑表记录下潜时间' },
+      { id: 5, title: '5. 泄气并平衡耳压 (Equalize & Deflate)', desc: '按住 BCD 排气阀并捏鼻鼓气平衡耳压，缓慢下潜' },
+    ],
+  },
+  ja: {
+    shoreTitle: 'ビーチエントリー',
+    boatTitle: 'ボートエントリー',
+    animating: 'エントリー演出中…',
+    shorePrompt: '波打ち際のリーフ前に立っています。まずは水中へ入りましょう！',
+    shoreBtn: '🌊 入水する（ビーチからエントリー）',
+    shoreStepsReady: '入水完了！潜降5ステップ（SORTED）を確認してください：',
+    shoreDoneBtn: '✅ 5ステップ完了！1秒潜降アニメーションへ',
+    shoreStartBtn: (d) => `🚀 今すぐ潜降 (${d}/5 完了)`,
+    boatPrompt: 'ボートがポイントに到着しました。エントリー方法を選択してください：',
+    giantStride: 'ジャイアントストライド',
+    giantStrideDesc: '大型ボート向け。マスクを押さえて大きく一歩踏み出す',
+    giantStrideAnim: '🦶 ジャイアントストライド！水深8mへ潜降中…',
+    backRoll: 'バックロールエントリー',
+    backRollDesc: '小型ボート・RIB向け。船縁から後ろ向きに回転して入水',
+    backRollAnim: '🔄 バックロール！水深8mへ潜降中…',
+    shoreAnim: '🌊 ビーチから水深8mへ潜降中…',
+    backBtn: '設定に戻る',
+    steps: [
+      { id: 1, title: '1. シグナル確認 (Signal)', desc: 'バディとOKサインを交わして潜降準備' },
+      { id: 2, title: '2. 方位確認 (Orientation)', desc: '岸の目標物とコンパス方位を確認' },
+      { id: 3, title: '3. レギュレーター交換 (Regulator)', desc: 'スノーケルからレギュレーターへ切り替え呼吸確認' },
+      { id: 4, title: '4. 時間確認 (Time)', desc: 'ダイブコンピューターで潜降開始時刻を確認' },
+      { id: 5, title: '5. 排気と耳抜き (Equalize & Deflate)', desc: 'BCD排気と耳抜きを行いながらゆっくり潜降' },
+    ],
+  },
+  en: {
+    shoreTitle: 'Shore Entry',
+    boatTitle: 'Boat Entry',
+    animating: 'Entry Cutscene...',
+    shorePrompt: 'Standing at the rocky shoreline with gentle surf at your fins. Step into the water!',
+    shoreBtn: '🌊 Enter Water (Shore Wade-In)',
+    shoreStepsReady: 'In the water! Complete the PADI 5-Point Descent:',
+    shoreDoneBtn: '✅ 5 Steps Ready! Start 1s Descent',
+    shoreStartBtn: (d) => `🚀 Descend Now (${d}/5 Steps)`,
+    boatPrompt: 'Dive boat moored at the site. Choose your boat entry method:',
+    giantStride: 'Giant Stride Entry',
+    giantStrideDesc: 'Standard deck entry: hold mask & regulator, take one big step out',
+    giantStrideAnim: '🦶 Giant Stride Splash!! Descending to 8m...',
+    backRoll: 'Back Roll Entry',
+    backRollDesc: 'Small boat / RIB entry: sit on gunwale and roll backward',
+    backRollAnim: '🔄 Back Roll Splash!! Descending to 8m...',
+    shoreAnim: '🌊 Wading through surf & descending (1s animation)...',
+    backBtn: 'Back to Setup',
+    steps: [
+      { id: 1, title: '1. Signal', desc: 'Give the OK descent signal to your dive buddy' },
+      { id: 2, title: '2. Orientation', desc: 'Align with shore landmark and compass bearing' },
+      { id: 3, title: '3. Regulator', desc: 'Switch from snorkel to primary regulator & test breath' },
+      { id: 4, title: '4. Time', desc: 'Check your dive computer start time' },
+      { id: 5, title: '5. Equalize & Deflate', desc: 'Deflate BCD while equalizing ears smoothly' },
+    ],
+  },
+  fr: {
+    shoreTitle: 'Mise à l’eau du bord',
+    boatTitle: 'Mise à l’eau bateau',
+    animating: 'Animation de mise à l’eau…',
+    shorePrompt: 'Vous êtes au bord du rivage rocheux. Entrez dans les vagues !',
+    shoreBtn: '🌊 Entrer dans l’eau (Départ plage)',
+    shoreStepsReady: 'Dans l’eau ! Suivez les 5 étapes de descente :',
+    shoreDoneBtn: '✅ 5 étapes prêtes ! Lancer la descente (1s)',
+    shoreStartBtn: (d) => `🚀 Descendre maintenant (${d}/5 étapes)`,
+    boatPrompt: 'Le bateau est mouillé sur le site. Choisissez votre mise à l’eau :',
+    giantStride: 'Saut droit (Giant Stride)',
+    giantStrideDesc: 'Pont de grand bateau : maintenez masque et détendeur, faites un grand pas',
+    giantStrideAnim: '🦶 Saut droit Splash !! Descente vers 8 m…',
+    backRoll: 'Bascule arrière (Back Roll)',
+    backRollDesc: 'Semi-rigide / Zodiac : asseyez-vous sur le boudin et basculez en arrière',
+    backRollAnim: '🔄 Bascule arrière Splash !! Descente vers 8 m…',
+    shoreAnim: '🌊 Entrée dans les vagues et descente (1s)…',
+    backBtn: 'Retour aux réglages',
+    steps: [
+      { id: 1, title: '1. Signe OK (Signal)', desc: 'Échangez le signe de descente avec votre binôme' },
+      { id: 2, title: '2. Orientation', desc: 'Repérez le rivage et vérifiez le cap au compas' },
+      { id: 3, title: '3. Détendeur (Regulator)', desc: 'Passez du tuba au détendeur principal et respirez' },
+      { id: 4, title: '4. Heure (Time)', desc: 'Vérifiez l’heure de départ sur votre ordinateur' },
+      { id: 5, title: '5. Purge & Équilibrage', desc: 'Purgez le gilet tout en équilibrant vos oreilles' },
+    ],
+  },
+};
 
 export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
+  lang = 'zh-TW',
   open,
   entryMethod,
   siteName,
   onCompleteEntry,
   onCancel,
 }) => {
+  const L = ENTRY_I18N[lang] || ENTRY_I18N['zh-TW'];
   const [enteredWater, setEnteredWater] = useState(false);
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
   const [animLabel, setAnimLabel] = useState<string | null>(null);
@@ -44,12 +195,12 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
 
   if (!open) return null;
 
-  const runTwoSecondTransition = (label: string, boatStyle?: BoatEntryStyle) => {
+  const runEntryTransition = (label: string, boatStyle?: BoatEntryStyle) => {
     audioHaptics.playExhaleBubbles();
     setAnimLabel(label);
     setAnimProgress(0);
     const start = performance.now();
-    const duration = 2000; // 2.0s animated entry cutscene
+    const duration = 1000; // 1.0s animated entry cutscene
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       setAnimProgress(Math.round(p * 100));
@@ -80,13 +231,9 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
       <div className="dive-computer-card" style={{ maxWidth: 520, width: '92vw', maxHeight: '88vh', overflowY: 'auto' }}>
         <div className="dc-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {entryMethod === 'shore' ? (
-              <Waves size={18} color="#38bdf8" />
-            ) : (
-              <Anchor size={18} color="#38bdf8" />
-            )}
+            {entryMethod === 'shore' ? <Waves size={18} color="#38bdf8" /> : <Anchor size={18} color="#38bdf8" />}
             <span>
-              PolarBearDiving · {entryMethod === 'shore' ? '岸潛入水過場' : '船潛入水過場'}
+              PolarBearDiving · {entryMethod === 'shore' ? L.shoreTitle : L.boatTitle}
             </span>
           </div>
           <span className="dc-badge">{siteName}</span>
@@ -105,28 +252,28 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 }}
               />
             </div>
-            <span style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>入水過場動畫中… ({animProgress}%)</span>
+            <span style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>{L.animating} ({animProgress}%)</span>
           </div>
         ) : entryMethod === 'shore' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
             {!enteredWater ? (
               <>
                 <div className="dc-status-banner ok" style={{ justifyContent: 'center' }}>
-                  <span>您正站在沿岸礁石沙灘邊，海浪拍打腳踝，請先入水！</span>
+                  <span>{L.shorePrompt}</span>
                 </div>
                 <button type="button" className="primary-dive-btn" onClick={handleShoreEnter}>
                   <Waves size={20} />
-                  <span>🌊 入水（步入沿岸海浪）</span>
+                  <span>{L.shoreBtn}</span>
                 </button>
               </>
             ) : (
               <>
                 <div className="dc-status-banner ok">
                   <CheckCircle2 size={16} />
-                  <span>已順利入水！請依序完成「下潛五步驟」提示：</span>
+                  <span>{L.shoreStepsReady}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {FIVE_STEPS.map((st) => {
+                  {L.steps.map((st) => {
                     const done = checkedSteps.includes(st.id);
                     return (
                       <button
@@ -154,27 +301,25 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 <button
                   type="button"
                   className="primary-dive-btn"
-                  onClick={() =>
-                    runTwoSecondTransition('🌊 岸際浪花入水下潛中（2秒動畫過場）…')
-                  }
+                  onClick={() => runEntryTransition(L.shoreAnim)}
                 >
                   <Compass size={19} />
                   <span>
                     {checkedSteps.length >= 5
-                      ? '✅ 五步驟完成！進入 2 秒下潛過場'
-                      : `🚀 立即下潛 (${checkedSteps.length}/5 步驟)`}
+                      ? L.shoreDoneBtn
+                      : L.shoreStartBtn(checkedSteps.length)}
                   </span>
                 </button>
               </>
             )}
             <button type="button" className="ghost-btn" onClick={onCancel}>
-              返回設定
+              {L.backBtn}
             </button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
             <div className="dc-status-banner ok" style={{ justifyContent: 'center' }}>
-              <span>潛水船已抵達潛點並下錨，請選擇船潛入水方式：</span>
+              <span>{L.boatPrompt}</span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -182,17 +327,12 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 type="button"
                 className="option-card"
                 style={{ textAlign: 'center', padding: '16px 10px', cursor: 'pointer' }}
-                onClick={() =>
-                  runTwoSecondTransition(
-                    '🦶 跨步式入水 Splash!! 正在下潛至水下 8 米…',
-                    'giant-stride'
-                  )
-                }
+                onClick={() => runEntryTransition(L.giantStrideAnim, 'giant-stride')}
               >
                 <Footprints size={28} color="#38bdf8" style={{ margin: '0 auto 6px' }} />
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>跨步式入水</div>
+                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{L.giantStride}</div>
                 <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '4px 0 0' }}>
-                  大船甲板適用，扶好面鏡大步跨出船緣
+                  {L.giantStrideDesc}
                 </p>
               </button>
 
@@ -200,23 +340,18 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 type="button"
                 className="option-card"
                 style={{ textAlign: 'center', padding: '16px 10px', cursor: 'pointer' }}
-                onClick={() =>
-                  runTwoSecondTransition(
-                    '🔄 背滾式入水 Splash!! 正在下潛至水下 8 米…',
-                    'back-roll'
-                  )
-                }
+                onClick={() => runEntryTransition(L.backRollAnim, 'back-roll')}
               >
                 <RotateCcw size={28} color="#34d399" style={{ margin: '0 auto 6px' }} />
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>背滾入水</div>
+                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{L.backRoll}</div>
                 <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '4px 0 0' }}>
-                  快艇／橡皮艇適用，坐於船舷向後仰滾入水
+                  {L.backRollDesc}
                 </p>
               </button>
             </div>
 
             <button type="button" className="ghost-btn" onClick={onCancel}>
-              返回設定
+              {L.backBtn}
             </button>
           </div>
         )}

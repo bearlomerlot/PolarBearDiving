@@ -382,8 +382,9 @@ function buildOceanEnvironmentGroup(
   const coralTint = new THREE.Color();
 
   const isColdWaterSite = site.climate === 'subpolar';
+  const isTemperateOrCold = site.climate === 'subpolar' || site.climate === 'temperate';
 
-  // Spread corals densely across reef ridges & 4m..95m seabed (skip tropical corals in subpolar/cold waters)
+  // Spread corals densely across reef ridges & wide 4m..115m seabed (skip tropical corals in subpolar/cold waters)
   if (!isColdWaterSite) {
     spriteCoralMats.forEach((mat, mIdx) => {
       const inst = new THREE.InstancedMesh(crossedCoralGeo, mat, spritePerBatch);
@@ -397,12 +398,12 @@ function buildOceanEnvironmentGroup(
           // 75% form dense multi-species reef clusters (玫瑰珊瑚 + 海扇 + 軟絲 + 海百合 + 海草)
           const hub = clusterHubs[(i + mIdx * 3) % clusterHubs.length];
           const localAng = hash01(seed) * Math.PI * 2;
-          const localR = Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 6.8 : 7.5);
+          const localR = Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 7.2 : 9.5);
           x = hub.x + Math.cos(localAng) * localR;
           z = hub.z + Math.sin(localAng) * localR;
         } else {
           const angle = hash01(seed) * Math.PI * 2;
-          const maxDist = site.id === 'kenting-outlet' ? 36 : 82;
+          const maxDist = site.id === 'kenting-outlet' ? 52 : 112;
           const dist = 1.8 + Math.sqrt(hash01(seed + 1)) * maxDist;
           x = Math.cos(angle) * dist;
           z = Math.sin(angle) * dist;
@@ -432,8 +433,8 @@ function buildOceanEnvironmentGroup(
       env.add(inst);
     });
 
-    // Vertical Reef-Wall Sea Fans & Soft Whips (encrusting steep canyon/fault faces)
-    const wallFanCount = Math.max(120, qCfg.coralCount * 4);
+    // Vertical Reef-Wall Sea Fans & Soft Whips (dense encrusting on steep canyon/fault faces)
+    const wallFanCount = Math.max(240, qCfg.coralCount * 6);
     const wallFanInst = new THREE.InstancedMesh(crossedCoralGeo, spriteCoralMats[1], wallFanCount);
     const wallYOffsets = new Float32Array(wallFanCount);
     let placedWallFans = 0;
@@ -618,41 +619,104 @@ function buildOceanEnvironmentGroup(
     env.add(inst);
   });
 
-  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault cliffs, sandy-area boulders & 48 Grand Canyon Perimeter Cliff Walls
+  // 2D. Broad Sea Rock 2 (sea_rock_2.glb) fault cliffs & natural distant reef ridges (no enclosed 4-wall box!)
   tryExtractMarineGlbGeometry('seaRock2', true, true).then((rock2Geo) => {
     if (!rock2Geo) return;
-    const count2 = 108;
+    const count2 = 92;
     const inst2 = new THREE.InstancedMesh(rock2Geo, rockBaseMat, count2);
     inst2.receiveShadow = true;
     for (let i = 0; i < count2; i++) {
       const seed = 55000 + i;
-      const isPerimeterWall = i < 48;
-      const isFaultCliff = i >= 48 && i < 68;
-      const ang = isPerimeterWall ? (i / 48) * Math.PI * 2 : hash01(seed) * Math.PI * 2;
-      const r = isPerimeterWall ? 88.5 : 8 + Math.sqrt(hash01(seed + 1)) * 74;
+      const isOuterRidge = i < 32;
+      const isFaultCliff = i >= 32 && i < 52;
+      const ang = isOuterRidge ? (i / 32) * Math.PI * 2 + hash01(seed) * 0.15 : hash01(seed) * Math.PI * 2;
+      const r = isOuterRidge ? 128 + hash01(seed + 1) * 26 : 10 + Math.sqrt(hash01(seed + 1)) * 78;
       const x = isFaultCliff
-        ? i < 60
+        ? i < 44
           ? 14 + hash01(seed + 1) * 5
-          : -45 + ((i - 60) / 8) * 90
+          : -45 + ((i - 44) / 8) * 90
         : Math.cos(ang) * r;
       const z = isFaultCliff
-        ? i < 60
-          ? -55 + ((i - 48) / 11) * 110
+        ? i < 44
+          ? -55 + ((i - 32) / 11) * 110
           : -28 + hash01(seed + 1) * 4
         : Math.sin(ang) * r;
       const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.6;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
       coralDummy.scale.set(
-        isPerimeterWall ? 10.5 + hash01(seed + 3) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
-        isPerimeterWall ? 14.5 + hash01(seed + 4) * 6.5 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
-        isPerimeterWall ? 10.5 + hash01(seed + 5) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
+        isOuterRidge ? 6.5 + hash01(seed + 3) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
+        isOuterRidge ? 4.8 + hash01(seed + 4) * 4.5 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
+        isOuterRidge ? 6.5 + hash01(seed + 5) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
       );
       coralDummy.updateMatrix();
       inst2.setMatrixAt(i, coralDummy.matrix);
     }
     inst2.instanceMatrix.needsUpdate = true;
     env.add(inst2);
+  });
+
+  // 12m+ Swim-Through Sea Cave Tunnel in EVERY dive site (and 16m Sapphire Blue Cave in Okinawa)
+  const isBlueCave = site.id === 'okinawa-blue-cave';
+  tryInstantiateMarineGlb('seaCaveTunnel', isBlueCave ? 16.0 : 12.5, { groundAtZero: true }).then((loaded) => {
+    if (!loaded) return;
+    const cx = isBlueCave ? 0 : 12;
+    const cz = isBlueCave ? -14 : -20;
+    const cy = floorDepth + getSeabedHeight(cx, cz, site, entryMethod) - 0.25;
+    loaded.model.position.set(cx, cy, cz);
+    loaded.model.rotation.y = isBlueCave ? 0.12 : 0.45;
+    env.add(loaded.model);
+
+    if (isBlueCave) {
+      // Iconic Okinawa Blue Cave sapphire sunlight reflection
+      const blueCaveGlow = new THREE.PointLight('#38bdf8', 18, 28, 1.1);
+      blueCaveGlow.position.set(cx, cy + 3.2, cz - 2.5);
+      env.add(blueCaveGlow);
+    }
+  });
+
+  // Rich Seabed Benthic Creatures (Crabs, Sea Cucumbers, Sea Urchins, Seahorses, Giant Shells)
+  const benthicSpecs: { key: MarineGlbKey; scale: number; count: number; spread: number }[] = [
+    { key: 'sandCrab', scale: 0.72, count: 14, spread: 36 },
+    { key: 'seaCucumber', scale: 0.85, count: 12, spread: 38 },
+    { key: 'seaUrchin', scale: 0.65, count: 16, spread: 42 },
+    { key: 'seahorse', scale: 0.68, count: 10, spread: 32 },
+    { key: 'giantShell', scale: 1.05, count: 12, spread: 40 },
+  ];
+  benthicSpecs.forEach((bSpec, bIdx) => {
+    tryExtractMarineGlbGeometry(bSpec.key, true, true).then((geo) => {
+      if (!geo) return;
+      const mat = new THREE.MeshStandardMaterial({
+        color:
+          bSpec.key === 'sandCrab'
+            ? '#ea580c'
+            : bSpec.key === 'seaCucumber'
+              ? '#451a03'
+              : bSpec.key === 'seaUrchin'
+                ? '#3b0764'
+                : bSpec.key === 'seahorse'
+                  ? '#f59e0b'
+                  : '#fef3c7',
+        roughness: 0.58,
+      });
+      const inst = new THREE.InstancedMesh(geo, mat, bSpec.count);
+      inst.receiveShadow = true;
+      for (let i = 0; i < bSpec.count; i++) {
+        const seed = 83000 + bIdx * 100 + i;
+        const ang = hash01(seed) * Math.PI * 2;
+        const dist = 3.5 + hash01(seed + 1) * bSpec.spread;
+        const bx = Math.cos(ang) * dist;
+        const bz = Math.sin(ang) * dist;
+        const by = floorDepth + getSeabedHeight(bx, bz, site, entryMethod) + (bSpec.key === 'seahorse' ? 0.55 : 0.08);
+        coralDummy.position.set(bx, by, bz);
+        coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
+        coralDummy.scale.setScalar(bSpec.scale * (0.8 + hash01(seed + 3) * 0.45));
+        coralDummy.updateMatrix();
+        inst.setMatrixAt(i, coralDummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      env.add(inst);
+    });
   });
 
   const caveCoords: [number, number, number][] = [
@@ -704,8 +768,8 @@ function buildOceanEnvironmentGroup(
     env.add(loaded.model);
   });
 
-  // 2G. Easter Egg: Fluffy Furry Giant Teddy Bear (2x diver height = 3.6m) on EVERY dive site seabed!
-  tryInstantiateMarineGlb('teddyBear', 3.6, { groundAtZero: true }).then((loaded) => {
+  // 2G. Easter Egg: Fluffy Furry Giant Teddy Bear (3.0m) on EVERY dive site seabed!
+  tryInstantiateMarineGlb('teddyBear', 3.0, { groundAtZero: true }).then((loaded) => {
     if (!loaded) return;
     const furPbr = createPlushFurPbrSet();
     const tx = 6.5;
@@ -797,9 +861,10 @@ function buildOceanEnvironmentGroup(
   }
 
   if (topoMode === 'shipwreck') {
-    // Full-scale sunken vessel (78m overall bounding scale so Orchid Island's 45m+ cargo wreck is towering & unmistakable)
-    const wreckScale = site.id === 'orchid-island-wreck' ? 78.0 : 48.0;
-    tryInstantiateMarineGlb('shipwreck', wreckScale, { groundAtZero: true }).then((loaded) => {
+    const isCargoWreck = site.id === 'suao-cargo-wreck' || site.id === 'truk-shipwreck';
+    const wreckKey: MarineGlbKey = isCargoWreck ? 'cargoShipwreck' : 'shipwreck';
+    const wreckScale = site.id === 'orchid-island-wreck' ? 78.0 : isCargoWreck ? 46.0 : 48.0;
+    tryInstantiateMarineGlb(wreckKey, wreckScale, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
       const wy = floorDepth + getSeabedHeight(0, -32, site, entryMethod) - 0.25;
       loaded.model.position.set(0, wy, -32);
@@ -818,8 +883,24 @@ function buildOceanEnvironmentGroup(
     });
   }
 
-  if (topoMode === 'kelp-forest') {
-    // Towering 36 giant kelp spires reaching toward the surface
+  if (site.id === 'penghu-artificial-reef') {
+    for (let rIdx = 0; rIdx < 10; rIdx++) {
+      const ang = (rIdx / 10) * Math.PI * 2;
+      const dist = 8 + (rIdx % 3) * 6;
+      const ax = Math.cos(ang) * dist;
+      const az = Math.sin(ang) * dist - 10;
+      tryInstantiateMarineGlb('artificialReef', 3.8, { groundAtZero: true }).then((loaded) => {
+        if (!loaded) return;
+        const ay = floorDepth + getSeabedHeight(ax, az, site, entryMethod) - 0.15;
+        loaded.model.position.set(ax, ay, az);
+        loaded.model.rotation.y = ang;
+        env.add(loaded.model);
+      });
+    }
+  }
+
+  if (topoMode === 'kelp-forest' || isTemperateOrCold) {
+    // Towering 72 giant kelp spires filling temperate & cold-water terrain
     const kelpGeo = new THREE.CylinderGeometry(0.08, 0.26, 11.5, 6, 6);
     const kPos = kelpGeo.attributes.position as THREE.BufferAttribute;
     for (let v = 0; v < kPos.count; v++) {
@@ -834,17 +915,18 @@ function buildOceanEnvironmentGroup(
       emissive: '#1a2e05',
       emissiveIntensity: 0.25,
     });
-    const kelpInst = new THREE.InstancedMesh(kelpGeo, kelpMat, 36);
-    for (let i = 0; i < 36; i++) {
+    const kelpCount = isColdWaterSite ? 72 : 44;
+    const kelpInst = new THREE.InstancedMesh(kelpGeo, kelpMat, kelpCount);
+    for (let i = 0; i < kelpCount; i++) {
       const seed = 41000 + i;
       const ang = hash01(seed) * Math.PI * 2;
-      const dist = 6 + hash01(seed + 1) * 42;
+      const dist = 5 + hash01(seed + 1) * 62;
       const kx = Math.cos(ang) * dist;
       const kz = Math.sin(ang) * dist;
       const ky = floorDepth + getSeabedHeight(kx, kz, site, entryMethod) + 5.2;
       coralDummy.position.set(kx, ky, kz);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
-      coralDummy.scale.setScalar(0.85 + hash01(seed + 3) * 0.55);
+      coralDummy.scale.setScalar(0.85 + hash01(seed + 3) * 0.65);
       coralDummy.updateMatrix();
       kelpInst.setMatrixAt(i, coralDummy.matrix);
     }
@@ -1434,26 +1516,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       scene.add(loaded.model);
     });
 
-    // High-CRI warm underwater dive flashlight + close-range fill light
-    const flashlight = new THREE.SpotLight('#fff5db', 0, 72, Math.PI / 3.8, 0.85, 1.05);
+    // High-CRI warm underwater dive flashlight + wide fill light
+    const flashlight = new THREE.SpotLight('#fde68a', 0, 105, Math.PI / 2.6, 0.72, 0.95);
     flashlight.position.set(0.22, -0.18, 0);
     const flashlightTarget = new THREE.Object3D();
-    flashlightTarget.position.set(0, 0, -10);
-    const torchFillLight = new THREE.PointLight('#ffe8b8', 0, 22, 1.2);
-    torchFillLight.position.set(0.18, -0.1, -2.5);
+    flashlightTarget.position.set(0, 0, -12);
+    const torchFillLight = new THREE.PointLight('#fde68a', 0, 36, 1.05);
+    torchFillLight.position.set(0.18, -0.1, -3.5);
     camera.add(flashlight);
     camera.add(flashlightTarget);
     camera.add(torchFillLight);
     flashlight.target = flashlightTarget;
 
-    // Volumetric Flashlight Beam Cone (soft Fresnel edge + particulate shimmer)
+    // Volumetric Flashlight Beam Cone (larger & clearer)
     const beamConeMat = createVolumetricBeamShaderMaterial();
     const beamConeMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 2.7, 16, 18, 1, true),
+      new THREE.CylinderGeometry(0.18, 3.8, 22, 18, 1, true),
       beamConeMat
     );
     beamConeMesh.rotation.x = Math.PI / 2;
-    beamConeMesh.position.set(0.22, -0.18, -8.2);
+    beamConeMesh.position.set(0.22, -0.18, -11.2);
     beamConeMesh.visible = false;
     camera.add(beamConeMesh);
     scene.add(camera);
@@ -1966,8 +2048,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const dy = Math.max(-28, Math.min(28, rawDy));
       // Reduce sensitivity on left-hand touch or two-hand simultaneous operation
       const sens = lookStartedLeft || activePointers.size >= 2 ? 0.0024 : 0.0058;
-      const dYaw = -dx * sens;
-      const dPitch = -dy * sens;
+      // Inverted intuitive touch/drag camera rotation
+      const dYaw = dx * sens;
+      const dPitch = dy * sens;
       yaw += dYaw;
       pitch = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, pitch + dPitch));
       yawVel = dYaw;
@@ -2391,18 +2474,27 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
       if (thirdPersonRef.current && playerDiverHandle) {
         playerDiverHandle.group.visible = true;
-        playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY, phys.posZ);
-        playerDiverHandle.group.rotation.y = yaw + Math.PI / 2;
+        // 1s Entry Cutscene offset (boat giant stride / shore wade-in)
+        const entryT = Math.min(1, phys.elapsedSeconds / 1.0);
+        const entryDropY = entryMethod === 'boat' && entryT < 1 ? (1 - entryT) * 1.8 : 0;
+        playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY + entryDropY, phys.posZ);
+        // Rotated 90° CCW so head points forward and fins point backward
+        playerDiverHandle.group.rotation.y = yaw + Math.PI;
+        // Vertical head-up posture when returning to the surface (<= 1.3m)
+        const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : 0;
+        playerDiverHandle.group.rotation.x += (targetSurfPitch - playerDiverHandle.group.rotation.x) * 0.12;
         playerDiverHandle.mixer?.update(ctrl.moveForward || ctrl.moveBackward ? 0.022 : 0.008);
         const kickAmp = ctrl.kickStyle === 'flutter' ? 0.42 : 0.24;
         if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.z = Math.sin(t * 7) * kickAmp;
         if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.z = Math.sin(t * 7 + (ctrl.kickStyle === 'flutter' ? Math.PI : 0)) * kickAmp;
         const camBackX = Math.sin(yaw) * 2.4;
         const camBackZ = Math.cos(yaw) * 2.4;
-        camera.position.set(phys.posX + camBackX, -phys.depthM + 4.2 + breathBobY * 0.4, phys.posZ + camBackZ);
+        // Keep 3rd-person camera strictly below water surface to avoid surface glare
+        const camY = Math.min(-0.45, -phys.depthM + 4.2 + breathBobY * 0.4);
+        camera.position.set(phys.posX + camBackX, camY, phys.posZ + camBackZ);
       } else {
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
-        camera.position.set(phys.posX, -phys.depthM + breathBobY, phys.posZ);
+        camera.position.set(phys.posX, Math.min(-0.35, -phys.depthM + breathBobY), phys.posZ);
       }
       dpvGroup.visible = !thirdPersonRef.current && ctrl.dpvEnabled && phys.dpvBattery > 0;
       snellDisc.position.set(phys.posX, -0.18, phys.posZ);
@@ -2488,20 +2580,20 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       fogObj.density += (targetFog - fogObj.density) * 0.05;
 
       // Low beam stays gentle & warm; High beam shines noticeably brighter & farther
-      const beamPower: Record<FlashlightMode, number> = { off: 0, low: 20, high: 115 };
+      const beamPower: Record<FlashlightMode, number> = { off: 0, low: 45, high: 165 };
       flashlight.intensity = beamPower[ctrl.flashlightMode];
-      flashlight.distance = ctrl.flashlightMode === 'high' ? 95 : 72;
+      flashlight.distance = ctrl.flashlightMode === 'high' ? 115 : 85;
       flashlight.color.set('#fde68a');
-      flashlight.penumbra = ctrl.flashlightMode === 'high' ? 0.72 : 0.85;
-      torchFillLight.intensity = ctrl.flashlightMode === 'off' ? 0 : ctrl.flashlightMode === 'low' ? 2.8 : 14.0;
-      torchFillLight.distance = ctrl.flashlightMode === 'high' ? 32 : 22;
+      flashlight.penumbra = ctrl.flashlightMode === 'high' ? 0.65 : 0.78;
+      torchFillLight.intensity = ctrl.flashlightMode === 'off' ? 0 : ctrl.flashlightMode === 'low' ? 4.5 : 18.0;
+      torchFillLight.distance = ctrl.flashlightMode === 'high' ? 38 : 26;
       torchFillLight.color.set('#fde68a');
 
       // Volumetric Flashlight Beam & Thermocline Shimmer updates
       beamConeMesh.visible = ctrl.flashlightMode !== 'off';
       beamConeMat.uniforms.uTime.value = t;
       beamConeMat.uniforms.uOpacity.value =
-        ctrl.flashlightMode === 'high' ? 0.28 : ctrl.flashlightMode === 'low' ? 0.13 : 0;
+        ctrl.flashlightMode === 'high' ? 0.36 : ctrl.flashlightMode === 'low' ? 0.18 : 0;
 
       const thermoDist = Math.abs(phys.depthM - site.thermoclineDepthM);
       thermoclineVeil.visible = thermoDist < 4.5 && !phys.isNightDive;
@@ -2521,11 +2613,20 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         exhaleCursor++;
         b.life = 1.0;
         b.mesh.visible = true;
-        camera.getWorldDirection(camDir);
-        b.mesh.position
-          .copy(camera.position)
-          .addScaledVector(camDir, 0.75)
-          .add(new THREE.Vector3((Math.random() - 0.5) * 0.3, -0.22, (Math.random() - 0.5) * 0.3));
+        if (thirdPersonRef.current && playerDiverHandle) {
+          // Emit bubbles from the diver's head/regulator position in 3rd-person view
+          b.mesh.position.set(
+            phys.posX - Math.sin(yaw) * 0.85 + (Math.random() - 0.5) * 0.18,
+            -phys.depthM + breathBobY + 0.18,
+            phys.posZ - Math.cos(yaw) * 0.85 + (Math.random() - 0.5) * 0.18
+          );
+        } else {
+          camera.getWorldDirection(camDir);
+          b.mesh.position
+            .copy(camera.position)
+            .addScaledVector(camDir, 0.75)
+            .add(new THREE.Vector3((Math.random() - 0.5) * 0.3, -0.22, (Math.random() - 0.5) * 0.3));
+        }
         b.vx = (Math.random() - 0.5) * 0.01;
         b.vy = 0.035 + Math.random() * 0.025;
         b.vz = (Math.random() - 0.5) * 0.01;
@@ -3076,7 +3177,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       ? 'sepia(0.45) saturate(1.85) hue-rotate(-22deg) contrast(1.08) brightness(1.08)'
       : photoFilter === 'vivid'
         ? 'saturate(1.95) contrast(1.22) brightness(1.12)'
-        : 'none';
+        : 'saturate(0.92) hue-rotate(4deg) brightness(0.98)'; // Default natural underwater red-absorption tone
 
   return (
     <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>

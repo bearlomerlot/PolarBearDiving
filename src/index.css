@@ -1674,6 +1674,27 @@ input[type='range'] {
 
 /* AUTO-SCALING FOR 9:16 PORTRAIT & 16:9 LANDSCAPE (PHONES & TABLETS) */
 @media (orientation: portrait) {
+  .compact-hud-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .compact-hud-actions {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    cursor: grab;
+    padding-bottom: 2px;
+  }
+  .compact-hud-actions::-webkit-scrollbar {
+    display: none;
+  }
+  .compact-hud-actions .compact-pill {
+    flex: 0 0 auto;
+  }
   .bcd-btn {
     width: clamp(68px, 19vw, 94px) !important;
     height: clamp(50px, 12vw, 66px) !important;

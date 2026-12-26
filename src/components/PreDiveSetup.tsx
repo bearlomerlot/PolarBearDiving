@@ -19,7 +19,6 @@ import {
   Video,
   Volume2,
   VolumeX,
-  Waves,
 } from 'lucide-react';
 import {
   CERT_MAX_DEPTH_M,
@@ -61,11 +60,17 @@ import {
   generateRoomCode,
 } from '../engine/multiplayerRoom';
 import {
+  GEAR_SHOP_CATALOG,
   LENS_CATALOG,
   LOADOUT_PRESETS,
   PlayerProgression,
 } from '../engine/progressionStore';
+import { AdminPhysicsOverrides, DEFAULT_ADMIN_PHYSICS } from '../engine/buoyancyPhysics';
+import { EncyclopediaModal } from './EncyclopediaModal';
+import { WorldDiveMapModal } from './WorldDiveMapModal';
+import { AdminPanelModal, recordUserEmailActivity } from './AdminPanelModal';
 import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName, getExtraUi } from '../i18n/translations';
+import { getLocalizedSiteInfo } from '../i18n/siteTranslations';
 
 interface PreDiveSetupProps {
   lang: LanguageCode;
@@ -110,6 +115,10 @@ interface PreDiveSetupProps {
   onToggleJoystick?: () => void;
   onCheckUpdate?: () => void;
   checkingUpdate?: boolean;
+  adminPhysics?: AdminPhysicsOverrides;
+  onChangeAdminPhysics?: (next: AdminPhysicsOverrides) => void;
+  extraSites?: DiveSite[];
+  onAddGeneratedSite?: (site: DiveSite) => void;
 }
 
 export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
@@ -155,10 +164,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   onToggleJoystick,
   onCheckUpdate,
   checkingUpdate = false,
+  adminPhysics = DEFAULT_ADMIN_PHYSICS,
+  onChangeAdminPhysics,
+  extraSites = [],
+  onAddGeneratedSite,
 }) => {
   const ex = getExtraUi(lang);
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [encyclopediaOpen, setEncyclopediaOpen] = useState(false);
+  const [worldMapOpen, setWorldMapOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [emailSentMsg, setEmailSentMsg] = useState('');
   const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
   const [fbCfg, setFbCfg] = useState<FirebaseRoomConfig>(firebaseConfig);
   const [showFbCfg, setShowFbCfg] = useState(false);
@@ -196,8 +214,12 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
     <div className="setup-screen">
       <header className="setup-header">
         <div className="header-top-row">
-          <div className="brand-badge">
-            <Waves size={18} />
+          <div className="brand-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <img
+              src="./icons/icon-192.png"
+              alt="PolarBearDiving"
+              style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }}
+            />
             <span>PolarBearDiving</span>
           </div>
 
@@ -290,6 +312,30 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               🪙 {progression.diveCoins} {ex.diveCoinsUnit}
             </span>
           )}
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setEncyclopediaOpen(true)}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            📖 水中百科 (150)
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setWorldMapOpen(true)}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            🌍 世界潛水地圖 (40國)
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setAdminOpen(true)}
+            style={{ padding: '8px 12px', fontSize: '0.84rem', fontWeight: 700 }}
+          >
+            🛡️ 管理員
+          </button>
           <button
             type="button"
             className={`chip-btn ${showAdvanced ? 'active' : ''}`}
@@ -418,6 +464,36 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                           }}
                         >
                           {equipped ? ex.equipped : owned ? ex.equip : `🪙 ${lens.cost} ${ex.unlock}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
+                    🤿 水下裝備商店 (Underwater Gear Shop)
+                  </div>
+                  {GEAR_SHOP_CATALOG.map((item) => {
+                    const owned = (progression.unlockedGear || []).includes(item.id);
+                    return (
+                      <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({item.category})</span></div>
+                          <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.desc}</div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`chip-btn ${owned ? 'active' : ''}`}
+                          onClick={() => {
+                            if (!owned && progression.diveCoins >= item.cost) {
+                              onUpdateProgression({
+                                ...progression,
+                                diveCoins: progression.diveCoins - item.cost,
+                                unlockedGear: [...(progression.unlockedGear || []), item.id],
+                              });
+                            }
+                          }}
+                        >
+                          {owned ? '✅ 已擁有' : `🪙 ${item.cost} ${ex.unlock}`}
                         </button>
                       </div>
                     );
@@ -824,12 +900,12 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </div>
 
           <div className="field-group">
-            <label htmlFor="dive-site-select">{t.ui.siteSelectLabel} ({DIVE_SITES.length})</label>
+            <label htmlFor="dive-site-select">{t.ui.siteSelectLabel} ({extraSites.length + DIVE_SITES.length})</label>
             <select
               id="dive-site-select"
               value={site.id}
               onChange={(e) => {
-                const found = DIVE_SITES.find((s) => s.id === e.target.value);
+                const found = [...extraSites, ...DIVE_SITES].find((s) => s.id === e.target.value);
                 if (found) onChangeSite(found);
               }}
               style={{
@@ -843,32 +919,40 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                 fontWeight: 700,
               }}
             >
-              {DIVE_SITES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.maxDepthM}{t.maxDepthUnit} · {t.topographies[s.topography] || s.topography})
-                </option>
-              ))}
+              {[...extraSites, ...DIVE_SITES].map((s) => {
+                const loc = getLocalizedSiteInfo(s, lang);
+                return (
+                  <option key={s.id} value={s.id}>
+                    {loc.name} ({s.maxDepthM}{t.maxDepthUnit} · {t.topographies[s.topography] || s.topography})
+                  </option>
+                );
+              })}
             </select>
           </div>
 
-          <div className="option-card selected" style={{ marginTop: 4 }}>
-            <div className="option-top">
-              <strong>{site.name}</strong>
-              <span className="tag">{site.maxDepthM}{t.maxDepthUnit}</span>
-            </div>
-            <p>
-              {site.region} · {t.topographies[site.topography] || site.topography.replace('-', ' ')}
-            </p>
-            <p style={{ marginTop: 4, color: '#cbd5e1' }}>{site.description}</p>
-            {site.panorama.youtubeVideoId && (
-              <span className="yt-badge">
-                <Video size={12} /> {t.videoRef}:{' '}
-                {site.panorama.referenceVideos
-                  ? site.panorama.referenceVideos.map((v) => v.youtubeVideoId).join(' / ')
-                  : site.panorama.youtubeVideoId}
-              </span>
-            )}
-          </div>
+          {(() => {
+            const locSite = getLocalizedSiteInfo(site, lang);
+            return (
+              <div className="option-card selected" style={{ marginTop: 4 }}>
+                <div className="option-top">
+                  <strong>{locSite.name}</strong>
+                  <span className="tag">{site.maxDepthM}{t.maxDepthUnit}</span>
+                </div>
+                <p>
+                  {site.region} · {t.topographies[site.topography] || site.topography.replace('-', ' ')}
+                </p>
+                <p style={{ marginTop: 4, color: '#cbd5e1' }}>{locSite.description}</p>
+                {site.panorama.youtubeVideoId && (
+                  <span className="yt-badge">
+                    <Video size={12} /> {t.videoRef}:{' '}
+                    {site.panorama.referenceVideos
+                      ? site.panorama.referenceVideos.map((v) => v.youtubeVideoId).join(' / ')
+                      : site.panorama.youtubeVideoId}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="env-summary">
             <div>
@@ -923,6 +1007,11 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                 .slice(0, 5)
                 .join('、')}
             </div>
+            {site.culturalHistory && (
+              <div>
+                • <strong>當地人文風情與歷史:</strong> {site.culturalHistory}
+              </div>
+            )}
           </div>
 
           {/* GPS + Pedometer Mode Toggle (Default OFF) */}
@@ -1181,6 +1270,51 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                 {t.ui.closeBtn}
               </button>
             </div>
+            {/* Email Dive Log & Score (Coins remain strictly local to browser/APK) */}
+            <div style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: 'rgba(2,16,28,0.8)', border: '1px solid rgba(56,189,248,0.28)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontSize: '0.78rem', color: '#7dd3fc', fontWeight: 700 }}>
+                📧 寄送成績與潛水日誌到 Email（註：潛水幣僅保存於本機瀏覽器／APK 端，不隨信件轉移）
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="輸入您的 Email 信箱..."
+                  style={{ flex: '1 1 180px', padding: '6px 10px', borderRadius: 8, background: '#0f172a', border: '1px solid rgba(56,189,248,0.3)', color: '#fff', fontSize: '0.8rem' }}
+                />
+                <button
+                  type="button"
+                  className="chip-btn active"
+                  onClick={() => {
+                    const addr = emailInput.trim();
+                    if (!addr || !addr.includes('@')) {
+                      setEmailSentMsg('⚠️ 請輸入有效的 Email 地址');
+                      return;
+                    }
+                    recordUserEmailActivity({
+                      diverName: profile.name || 'Diver',
+                      email: addr,
+                      lastSite: site.name,
+                      bestScore: progression?.bestScore || 0,
+                      diveCount: logbook.length,
+                    });
+                    const bodyLines = logbook.slice(0, 10).map(
+                      (l) => `#${l.diveNumber} ${l.siteName} (${l.date}) - Max ${l.maxDepthM.toFixed(1)}m - ${l.score} pts`
+                    );
+                    const subject = encodeURIComponent(`PolarBearDiving 潛水日誌與成績 - ${profile.name}`);
+                    const body = encodeURIComponent(
+                      `潛水員：${profile.name}\n最高成績：${progression?.bestScore || 0} pts\n總潛水支數：${logbook.length}\n\n最近潛水紀錄：\n${bodyLines.join('\n')}`
+                    );
+                    window.location.href = `mailto:${addr}?subject=${subject}&body=${body}`;
+                    setEmailSentMsg(`✅ 已準備寄送至 ${addr}並登錄紀錄`);
+                  }}
+                >
+                  寄送紀錄
+                </button>
+              </div>
+              {emailSentMsg && <div style={{ fontSize: '0.74rem', color: '#34d399' }}>{emailSentMsg}</div>}
+            </div>
             {logbook.length === 0 ? (
               <p style={{ fontSize: '0.86rem', color: '#94a3b8' }}>
                 {t.ui.logbookEmpty}
@@ -1228,6 +1362,23 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             )}
           </div>
         </div>
+      )}
+      <EncyclopediaModal open={encyclopediaOpen} onClose={() => setEncyclopediaOpen(false)} />
+      <WorldDiveMapModal open={worldMapOpen} onClose={() => setWorldMapOpen(false)} />
+      {progression && onUpdateProgression && (
+        <AdminPanelModal
+          open={adminOpen}
+          onClose={() => setAdminOpen(false)}
+          progression={progression}
+          onUpdateProgression={onUpdateProgression}
+          adminPhysics={adminPhysics}
+          onChangeAdminPhysics={(next) => onChangeAdminPhysics?.(next)}
+          logbook={logbook}
+          onCreateGeneratedSite={(newSite) => {
+            onAddGeneratedSite?.(newSite);
+            onChangeSite(newSite);
+          }}
+        />
       )}
     </div>
   );
