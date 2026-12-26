@@ -1,11 +1,11 @@
 {
-  "version": "2.6.3",
-  "buildId": "2026.12.26.1037",
-  "updatedAt": "2026-12-26T01:37:01.304Z",
+  "version": "2.6.4",
+  "buildId": "2026.12.26.1045",
+  "updatedAt": "2026-12-26T01:45:53.736Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.3/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.4/PolarBearDiving.apk",
   "changelog": [
-    "以 UI 工程師四分區架構重整潛水介面：中央 60% 3D 潛水視野完全淨空，不再被任何警告或提示遮擋",
-    "將月相／懸賞目標／海流挑戰／潛伴手勢／房間與教練列移至右上角被動狀態區；緊急警告與耳壓／Trim 按鈕精簡停靠於下方中央（BCD 與方向鍵之間），不阻擋視線"
+    "潛水員模型與畫質 10 項全面升級：Blender 5.3 骨骼蒙皮連續腿部、防寒衣接縫法線貼圖、半透明面鏡內真實雙眼與眉毛、雙側排氣微氣泡＋黃色備用二級頭、蛙鞋頂點彈性彎曲",
+    "水下光影與後處理升級：潛水員海床接觸軟陰影、深度自適應 Underwater LUT 後處理、Snell 臨界角外側全反射水波倒影、遠景水層剪影霧效與高畫質模式手電筒即時 PCF 陰影"
   ]
 }

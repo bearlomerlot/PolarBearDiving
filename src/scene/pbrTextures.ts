@@ -86,12 +86,14 @@ export function createProceduralPbrSet(
         mixAccent = height < 0.42 ? (0.42 - height) * 2.1 : 0; // algae in crevices
         rough = 0.72 + grit * 0.24;
       } else if (kind === 'neoprene') {
-        // Wetsuit/drysuit diamond-knit neoprene fabric grain
-        const weave = ((x % 4 === 0 ? 1 : 0) + (y % 4 === 0 ? 1 : 0)) * 0.25;
+        // Proposal 2: Wetsuit/drysuit diamond-knit neoprene + panel seams + stitch ridges
+        const weave = ((x % 4 === 0 ? 1 : 0) + (y % 4 === 0 ? 1 : 0)) * 0.22;
+        const seamLine = (x % 128 < 3 || y % 128 < 3) ? -0.35 : 0.0;
+        const stitchDot = ((x % 128 === 4 || y % 128 === 4) && ((x + y) % 8 < 4)) ? 0.22 : 0.0;
         const grain = pseudoNoise(x, y, 43);
-        height = 0.45 + weave * 0.35 + grain * 0.2;
-        mixAccent = weave * 0.3;
-        rough = 0.68 + grain * 0.16;
+        height = Math.max(0.05, Math.min(1.0, 0.48 + weave * 0.32 + grain * 0.18 + seamLine + stitchDot));
+        mixAccent = weave * 0.28 + (seamLine < 0 ? 0.35 : 0.0);
+        rough = seamLine < 0 ? 0.84 : 0.62 + grain * 0.16;
       } else {
         // Organic turtle shell / fish scale pattern
         const scale =

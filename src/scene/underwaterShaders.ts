@@ -433,6 +433,10 @@ export function applyBeerLambertUnderwaterShader(
 
         vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.64);
         gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.24, 1.08, 0.92), torch);
+        // Proposal 9: Mid/far-field oceanic silhouette aerial perspective
+        float aerial = smoothstep(16.0, 56.0, uwDist) * 0.36 * (1.0 - torch);
+        vec3 aerialCol = mix(vec3(0.03, 0.22, 0.36), vec3(0.01, 0.05, 0.12), uUwNight);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialCol, aerial);
         if (uUwRim > 0.01) {
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
           float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.2);
@@ -498,7 +502,11 @@ export function createSnellsWindowShaderMaterial(surfaceHex: string): THREE.Shad
 
         vec3 col = mix(uSurfaceColor, vec3(0.94, 0.99, 1.0), clamp(core * 0.72 + glint + rimRing * 0.5, 0.0, 1.0));
         col += vec3(0.18, 0.42, 0.55) * dispersionRim;
-        float alpha = clamp((core * 0.55 + halo * 0.22 + rimRing * 0.28 + dispersionRim * 0.18 + glint) * uAmbientLight, 0.0, 0.92);
+        // Proposal 8: Total Internal Reflection (TIR) wavy silvery-cyan shimmer outside Snell critical angle
+        float tirMask = smoothstep(0.68, 0.80, r) * (1.0 - smoothstep(0.84, 1.0, r));
+        float tirWave = pow(max(0.0, sin(p.x * 18.0 + uTime * 2.2) * cos(p.y * 16.0 - uTime * 1.8)), 1.5);
+        col += vec3(0.28, 0.64, 0.82) * tirWave * tirMask * 0.65;
+        float alpha = clamp((core * 0.55 + halo * 0.22 + rimRing * 0.28 + dispersionRim * 0.18 + tirMask * tirWave * 0.32 + glint) * uAmbientLight, 0.0, 0.92);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -723,3 +731,66 @@ export function createThermoclineShimmerMaterial(): THREE.ShaderMaterial {
     `,
   });
 }
+
+/**
+ * Proposal 5: Fin Blade Vertex Flex Shader (whip/wave undulation along fin length).
+ */
+export function applyFinFlexShader(
+  mat: THREE.MeshStandardMaterial,
+  uniforms: UnderwaterOpticsUniforms
+): THREE.MeshStandardMaterial {
+  mat.customProgramCacheKey = () => 'uw-fin-flex-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uUwTime = uniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uUwTime;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float finFlex = clamp(-transformed.y * 1.4, 0.0, 1.0);
+        transformed.z += sin(uUwTime * 8.2 + transformed.y * 6.5) * 0.045 * finFlex * finFlex;`
+      );
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/**
+ * Proposal 7: Post-processing Depth-Adaptive Underwater Color Grading LUT Shader.
+ */
+export const UnderwaterColorGradingShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uDepthRatio: { value: 0.2 },
+    uFilterMode: { value: 0.0 }, // 0: natural, 1: red-filter, 2: vivid
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uDepthRatio;
+    uniform float uFilterMode;
+    varying vec2 vUv;
+
+    void main() {
+      vec4 texel = texture2D(tDiffuse, vUv);
+      vec3 c = texel.rgb;
+      // Depth-adaptive shallow-turquoise -> mid-cobalt -> deep-indigo color grade
+      vec3 shallowGrade = vec3(0.96, 1.03, 1.02);
+      vec3 deepGrade = vec3(0.76, 0.92, 1.08);
+      vec3 grade = mix(shallowGrade, deepGrade, clamp(uDepthRatio, 0.0, 1.0));
+      if (uFilterMode > 0.5 && uFilterMode < 1.5) {
+        grade = vec3(1.14, 0.98, 0.90);
+      } else if (uFilterMode >= 1.5) {
+        grade = vec3(1.06, 1.06, 1.04);
+      }
+      c *= grade;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), texel.a);
+    }
+  `,
+};

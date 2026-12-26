@@ -244,9 +244,12 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
     fin_mat = make_mat("FinMat", fin_rgb, roughness=0.34)
     bcd_mat = make_mat("BcdMat", (0.04, 0.06, 0.09), roughness=0.68)
     accent_mat = make_mat("GearAccent", (0.12, 0.68, 0.92), roughness=0.32)
+    octo_mat = make_mat("OctoMat", (0.98, 0.78, 0.08), roughness=0.35)
     skin_mat = make_mat("SkinMat", (0.85, 0.66, 0.54), roughness=0.55)
+    eye_white_mat = make_mat("EyeWhiteMat", (0.95, 0.96, 0.97), roughness=0.18)
+    iris_mat = make_mat("IrisMat", (0.16, 0.28, 0.42), roughness=0.12)
     tank_mat = make_mat("TankMat", (0.78, 0.83, 0.88), roughness=0.22, metallic=0.85)
-    mask_mat = make_mat("MaskGlassMat", (0.38, 0.88, 0.98), roughness=0.08, metallic=0.15, alpha=0.82)
+    mask_mat = make_mat("MaskGlassMat", (0.55, 0.92, 0.98), roughness=0.04, metallic=0.08, alpha=0.35)
 
     root = bpy.data.objects.new("DiverRoot", None)
     bpy.context.collection.objects.link(root)
@@ -274,13 +277,30 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
     ]
     create_loft_mesh("DiverBody", body_rings, suit_mat, root, segs=22, subsurf=1)
 
-    # 2. Sculpted Exposed Face (Nose, Cheeks, Jawline) + Dual-Lens Mask + Strap + 2nd Stage Regulator
+    # 2. Sculpted Exposed Face (Nose, Cheeks, Jawline, Eyes, Eyebrows) + Clear Mask + Octopus
     face_rings = [
         (0.0, 0.515 * h_sc, -0.068, 0.052, 0.032, 0.0, 0.15),
         (0.0, 0.560 * h_sc, -0.082, 0.064, 0.036, 0.0, 0.10),
         (0.0, 0.610 * h_sc, -0.084, 0.062, 0.030, 0.0, 0.05),
     ]
     create_loft_mesh("DiverFace", face_rings, skin_mat, root, segs=14, subsurf=1)
+
+    # Proposal 3: Realistic Eyes & Eyebrows visible behind transparent mask lens
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.011, location=(side * 0.028, 0.602 * h_sc, -0.102))
+        eyeball = bpy.context.active_object
+        eyeball.data.materials.append(eye_white_mat)
+        eyeball.parent = root
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.006, location=(side * 0.028, 0.602 * h_sc, -0.109))
+        iris = bpy.context.active_object
+        iris.data.materials.append(iris_mat)
+        iris.parent = root
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 0.028, 0.618 * h_sc, -0.103))
+        brow = bpy.context.active_object
+        brow.scale = (0.024, 0.005, 0.006)
+        brow.rotation_euler = (0.0, 0.0, -side * 0.12)
+        brow.data.materials.append(bcd_mat)
+        brow.parent = root
 
     # Dual-lens scuba mask frame + angled lenses + rear strap
     for side in (-1, 1):
@@ -338,6 +358,26 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         segs=8,
         subsurf=1,
     )
+
+    # Proposal 4: Secondary Octopus Regulator (yellow) + SPG Gauge on left hip + Under-chest Torch
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.026, depth=0.028, location=(-0.14 * sh_w, 0.12 * h_sc, -0.145 * bulk))
+    octo = bpy.context.active_object
+    octo.data.materials.append(octo_mat)
+    octo.parent = root
+    create_tube_along_points(
+        "OctopusHose",
+        [(-0.14 * sh_w, 0.12 * h_sc, -0.14 * bulk), (-0.18 * sh_w, 0.26 * h_sc, -0.04), (-0.12 * sh_w, 0.42 * h_sc, 0.16 * bulk), (-0.03, 0.45 * h_sc, 0.21 * bulk)],
+        [0.010] * 4,
+        octo_mat,
+        root,
+        segs=8,
+        subsurf=1,
+    )
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.022, depth=0.14, location=(0.08 * sh_w, 0.26 * h_sc, -0.22 * bulk))
+    torch_prop = bpy.context.active_object
+    torch_prop.rotation_euler = (math.pi / 2, 0, 0)
+    torch_prop.data.materials.append(bcd_mat)
+    torch_prop.parent = root
 
     # 3. Backplate/Wing BCD Bladder + Harness Straps + Waist Weight Belt + Corrugated Inflator Hose
     wing_rings = [
@@ -457,7 +497,14 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         lvalve.data.materials.append(bcd_mat)
         lvalve.parent = root
 
-    # 6. Sculpted Anatomical Legs (Thigh -> Knee_L/R + Knee Pads -> Calf -> Fin_L/R)
+    # 6. Proposal 1: Continuous Skinned-Style Anatomical Legs (Armature + Smooth Knee Deformation)
+    arm_data = bpy.data.armatures.new("DiverRigData")
+    arm_obj = bpy.data.objects.new("DiverRig", arm_data)
+    bpy.context.collection.objects.link(arm_obj)
+    arm_obj.parent = root
+    bpy.context.view_layer.objects.active = arm_obj
+    bpy.ops.object.mode_set(mode="EDIT")
+
     knees = {}
     for side_label, s in (("L", -1), ("R", 1)):
         hip_x = s * 0.098 * hip_w
@@ -465,13 +512,48 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         knee_y = -0.68 * h_sc
         knee_z = 0.035
 
-        thigh_rings = [
+        b_thigh = arm_data.edit_bones.new(f"BoneThigh_{side_label}")
+        b_thigh.head = (hip_x, -0.23 * h_sc, 0.0)
+        b_thigh.tail = (knee_x, knee_y, knee_z)
+
+        b_knee = arm_data.edit_bones.new(f"BoneKnee_{side_label}")
+        b_knee.head = (knee_x, knee_y, knee_z)
+        b_knee.tail = (knee_x, knee_y - 0.41 * h_sc, knee_z + 0.055)
+        b_knee.parent = b_thigh
+        b_knee.use_connect = True
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    for side_label, s in (("L", -1), ("R", 1)):
+        hip_x = s * 0.098 * hip_w
+        knee_x = s * 0.108 * hip_w
+        knee_y = -0.68 * h_sc
+        knee_z = 0.035
+
+        # Continuous single leg mesh (hip -> thigh -> knee -> calf -> ankle) for seamless SkinnedMesh bending
+        leg_rings = [
             (hip_x, -0.23 * h_sc, 0.00, 0.090 * hip_w, 0.088 * bulk, 0.0, 0.0),
             ((hip_x + knee_x) * 0.5, -0.45 * h_sc, 0.015, 0.078 * hip_w, 0.076 * bulk, 0.0, 0.05),
-            (knee_x, knee_y, knee_z, 0.060 * hip_w, 0.060 * bulk, 0.0, 0.0),
+            (knee_x, knee_y + 0.06 * h_sc, knee_z - 0.01, 0.063 * hip_w, 0.063 * bulk, 0.0, 0.0),
+            (knee_x, knee_y, knee_z, 0.059 * hip_w, 0.059 * bulk, 0.0, 0.0),
+            (knee_x, knee_y - 0.06 * h_sc, knee_z + 0.01, 0.060 * hip_w, 0.061 * bulk, 0.0, 0.0),
+            (knee_x, knee_y - 0.18 * h_sc, knee_z + 0.024, 0.062 * hip_w, 0.064 * bulk, 0.0, 0.0),
+            (knee_x, knee_y - 0.33 * h_sc, knee_z + 0.045, 0.044 * hip_w, 0.045 * bulk, 0.0, 0.0),
+            (knee_x, knee_y - 0.41 * h_sc, knee_z + 0.055, 0.039 * hip_w, 0.041 * bulk, 0.0, 0.0),
         ]
-        create_loft_mesh(f"Thigh_{side_label}", thigh_rings, suit_mat, root, segs=18, subsurf=1)
+        leg_obj = create_loft_mesh(f"Leg_{side_label}", leg_rings, suit_mat, arm_obj, segs=18, subsurf=1)
+        vg_thigh = leg_obj.vertex_groups.new(name=f"BoneThigh_{side_label}")
+        vg_knee = leg_obj.vertex_groups.new(name=f"BoneKnee_{side_label}")
+        for v in leg_obj.data.vertices:
+            dy = v.co.y - knee_y
+            # Smooth blend across +-0.09m around knee joint
+            w_knee = max(0.0, min(1.0, (0.09 - dy) / 0.18))
+            vg_knee.add([v.index], w_knee, "REPLACE")
+            vg_thigh.add([v.index], 1.0 - w_knee, "REPLACE")
+        arm_mod = leg_obj.modifiers.new(name="Armature", type="ARMATURE")
+        arm_mod.object = arm_obj
 
+        # Also keep Knee_L / Knee_R empty pivot for procedural Fin + KneePad sync
         knee = bpy.data.objects.new(f"Knee_{side_label}", None)
         knee.location = (knee_x, knee_y, knee_z)
         bpy.context.collection.objects.link(knee)
@@ -487,29 +569,29 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         kpad.parent = knee
 
         ankle_local = (0.0, -0.41 * h_sc, 0.055)
-        calf_rings = [
-            (0.0,  0.00,        0.000, 0.059 * hip_w, 0.059 * bulk, 0.0, 0.0),
-            (0.0, -0.15 * h_sc, 0.020, 0.062 * hip_w, 0.064 * bulk, 0.0, 0.0),
-            (0.0, -0.32 * h_sc, 0.045, 0.044 * hip_w, 0.045 * bulk, 0.0, 0.0),
-            (0.0, -0.41 * h_sc, 0.055, 0.039 * hip_w, 0.041 * bulk, 0.0, 0.0),
-        ]
-        create_loft_mesh(f"Calf_{side_label}", calf_rings, suit_mat, knee, segs=18, subsurf=1)
-
         fin = bpy.data.objects.new(f"Fin_{side_label}", None)
         fin.location = ankle_local
         bpy.context.collection.objects.link(fin)
         fin.parent = knee
         build_realistic_fin(f"Fin_{side_label}", fin_mat, bcd_mat, fin, h_sc)
 
-    # Bake FlutterKick animation clip
+    # Bake FlutterKick animation clip on both Armature bones and Knee pivots
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = 24
     for f in (1, 7, 13, 19, 24):
         phase = ((f - 1) / 23.0) * math.pi * 2
-        knees["L"].rotation_euler = (math.sin(phase) * 0.36, 0, 0)
-        knees["R"].rotation_euler = (math.sin(phase + math.pi) * 0.36, 0, 0)
+        ang_l = math.sin(phase) * 0.36
+        ang_r = math.sin(phase + math.pi) * 0.36
+        knees["L"].rotation_euler = (ang_l, 0, 0)
+        knees["R"].rotation_euler = (ang_r, 0, 0)
         knees["L"].keyframe_insert(data_path="rotation_euler", frame=f)
         knees["R"].keyframe_insert(data_path="rotation_euler", frame=f)
+        arm_obj.pose.bones["BoneKnee_L"].rotation_mode = "XYZ"
+        arm_obj.pose.bones["BoneKnee_R"].rotation_mode = "XYZ"
+        arm_obj.pose.bones["BoneKnee_L"].rotation_euler = (ang_l, 0, 0)
+        arm_obj.pose.bones["BoneKnee_R"].rotation_euler = (ang_r, 0, 0)
+        arm_obj.pose.bones["BoneKnee_L"].keyframe_insert(data_path="rotation_euler", frame=f)
+        arm_obj.pose.bones["BoneKnee_R"].keyframe_insert(data_path="rotation_euler", frame=f)
 
     out_path = os.path.join(OUT_DIR, f"{name}.glb")
     bpy.ops.export_scene.gltf(

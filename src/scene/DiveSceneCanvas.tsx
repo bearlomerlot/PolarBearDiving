@@ -27,6 +27,7 @@ import {
 import { createCausticTexture, createPlushFurPbrSet, createProceduralPbrSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
+  applyFinFlexShader,
   createBackscatterParticleShaderMaterial,
   createFlowingLightShaftMaterial,
   createSnellsWindowShaderMaterial,
@@ -37,6 +38,7 @@ import {
   createUnderwaterOpticsUniforms,
   createVolumetricBeamShaderMaterial,
   QUALITY_PRESETS,
+  UnderwaterColorGradingShader,
   UnderwaterOpticsUniforms,
   UnderwaterQualityConfig,
 } from './underwaterShaders';
@@ -1408,6 +1410,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     let composer: EffectComposer | null = null;
     let fxaaPass: ShaderPass | null = null;
+    let lutPass: ShaderPass | null = null;
     if (qualityMode === 'high' && !batterySaver) {
       const initW = Math.max(1, container.clientWidth);
       const initH = Math.max(1, container.clientHeight);
@@ -1424,6 +1427,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       composer.setPixelRatio(initPr);
       composer.setSize(initW, initH);
       composer.addPass(new RenderPass(scene, camera));
+      // Proposal 7: Depth-adaptive Underwater Color Grading LUT Pass
+      lutPass = new ShaderPass(UnderwaterColorGradingShader);
+      composer.addPass(lutPass);
       composer.addPass(new OutputPass());
       fxaaPass = new ShaderPass(FXAAShader);
       fxaaPass.material.uniforms['resolution'].value.set(1 / (initW * initPr), 1 / (initH * initPr));
@@ -1546,6 +1552,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     // High-CRI warm underwater dive flashlight + wide fill light (world-space so 3P shines from under diver)
     const flashlight = new THREE.SpotLight('#fde68a', 0, 105, Math.PI / 2.6, 0.72, 0.95);
+    if (qualityMode === 'high' && !batterySaver) {
+      // Proposal 10: Real-time soft PCF shadow on key dive torch for high-end devices
+      flashlight.castShadow = true;
+      flashlight.shadow.mapSize.set(512, 512);
+      flashlight.shadow.camera.near = 0.5;
+      flashlight.shadow.camera.far = 24;
+      flashlight.shadow.bias = -0.0008;
+    }
     const flashlightTarget = new THREE.Object3D();
     const torchFillLight = new THREE.PointLight('#fde68a', 0, 36, 1.05);
     scene.add(flashlight);
@@ -2269,6 +2283,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     };
 
     // 3rd-Person Player Diver + DPV Scooter Prop + Snell's Window + Trash Pickups
+    const neoprenePbr = createProceduralPbrSet('neoprene', '#1e293b', '#334155');
+    neoprenePbr.normalMap.repeat.set(3, 3);
+    neoprenePbr.roughnessMap.repeat.set(3, 3);
+
+    // Proposal 6: Soft seabed contact shadow decal under diver
+    const contactShadowTex = createSoftParticleTexture();
+    const diverContactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 2.1),
+      new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        color: '#010812',
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      })
+    );
+    diverContactShadow.rotation.x = -Math.PI / 2;
+    diverContactShadow.visible = false;
+    scene.add(diverContactShadow);
+
     let playerDiverHandle: DiverInstanceHandle | null = null;
     createInlinedDiverInstance(88, 0)
       .then((h: DiverInstanceHandle) => {
@@ -2279,7 +2313,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             const m = (child as THREE.Mesh).material;
             if (m instanceof THREE.MeshStandardMaterial) {
               m.roughness = Math.min(m.roughness, 0.45);
-              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+              if (m.name === 'WetsuitMat') {
+                // Proposal 2: Wetsuit seam & diamond-knit neoprene normal/roughness detail
+                m.normalMap = neoprenePbr.normalMap;
+                m.normalScale.set(0.65, 0.65);
+                m.roughnessMap = neoprenePbr.roughnessMap;
+                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+              } else if (m.name === 'FinMat') {
+                // Proposal 5: Fin blade whip/wave vertex flex
+                applyFinFlexShader(m, uwUniforms);
+              } else {
+                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+              }
             }
           }
         });
@@ -2660,6 +2705,26 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       (causticPlane.material as THREE.MeshBasicMaterial).opacity =
         Math.max(0.01, phys.ambientLight * causticDepthFade * 0.11);
 
+      if (lutPass) {
+        lutPass.uniforms['uDepthRatio'].value = THREE.MathUtils.clamp(phys.depthM / Math.max(10, site.maxDepthM), 0, 1);
+        lutPass.uniforms['uFilterMode'].value =
+          photoFilterRef.current === 'red-filter' ? 1.0 : photoFilterRef.current === 'vivid' ? 2.0 : 0.0;
+      }
+
+      // Proposal 6: Grounded contact shadow under diver when swimming close to seabed
+      const floorUnderDiver = -site.maxDepthM + 2 + getSeabedHeight(phys.posX, phys.posZ, site, entryMethod);
+      const diverClearance = currentDiverY - floorUnderDiver;
+      if (thirdPersonRef.current && diverClearance > 0.05 && diverClearance < 2.6) {
+        diverContactShadow.visible = true;
+        diverContactShadow.position.set(phys.posX, floorUnderDiver + 0.06, phys.posZ);
+        const shadowScale = 0.85 + diverClearance * 0.28;
+        diverContactShadow.scale.setScalar(shadowScale);
+        (diverContactShadow.material as THREE.MeshBasicMaterial).opacity =
+          Math.max(0.05, (1 - diverClearance / 2.6) * 0.48);
+      } else {
+        diverContactShadow.visible = false;
+      }
+
       // Proposal 7: Adaptive ACES Filmic exposure by depth & photo filter
       const baseExp = Math.max(1.06, Math.min(1.24, 1.24 - phys.depthM * 0.006));
       renderer.toneMappingExposure =
@@ -2769,11 +2834,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         b.life = 1.0;
         b.mesh.visible = true;
         if (thirdPersonRef.current && playerDiverHandle) {
-          // Emit bubbles from the diver's head/regulator position in 3rd-person view
+          // Proposal 4: Dual-stream micro-bubbles from left & right regulator exhaust whiskers
+          const whiskerSide = exhaleCursor % 2 === 0 ? -0.14 : 0.14;
+          const rightX = Math.cos(yaw) * whiskerSide;
+          const rightZ = -Math.sin(yaw) * whiskerSide;
           b.mesh.position.set(
-            phys.posX - Math.sin(yaw) * 0.85 + (Math.random() - 0.5) * 0.18,
-            -phys.depthM + breathBobY + 0.18,
-            phys.posZ - Math.cos(yaw) * 0.85 + (Math.random() - 0.5) * 0.18
+            phys.posX - Math.sin(yaw) * 0.85 + rightX + (Math.random() - 0.5) * 0.1,
+            -phys.depthM + breathBobY + 0.16,
+            phys.posZ - Math.cos(yaw) * 0.85 + rightZ + (Math.random() - 0.5) * 0.1
           );
         } else {
           camera.getWorldDirection(camDir);
