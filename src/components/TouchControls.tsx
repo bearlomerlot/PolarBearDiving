@@ -164,7 +164,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
 
         <button
           type="button"
-          className={`touch-btn mini-tool-btn torch-btn mode-${controls.flashlightMode}`}
+          className={`touch-btn mini-tool-btn torch-btn mode-${controls.flashlightMode} ${flashlightBattery > 0 && flashlightBattery < 0.15 ? 'low-battery-pulse' : ''}`}
           style={flashlightBattery <= 0 ? { opacity: 0.45 } : undefined}
           onPointerDown={cycleFlashlight}
         >
@@ -298,7 +298,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           <div className="dpv-bar-row" onPointerDown={(e) => e.stopPropagation()}>
             <button
               type="button"
-              className={`kick-pill ${controls.dpvEnabled && dpvBattery > 0 ? 'active' : ''}`}
+              className={`kick-pill ${controls.dpvEnabled && dpvBattery > 0 ? 'active' : ''} ${dpvBattery > 0 && dpvBattery < 0.15 ? 'low-battery-pulse' : ''}`}
               style={dpvBattery <= 0 ? { opacity: 0.45 } : undefined}
               onPointerDown={(e) => {
                 e.preventDefault();

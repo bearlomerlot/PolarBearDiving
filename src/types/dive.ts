@@ -306,6 +306,15 @@ export interface PhysicsState {
   po2Bar: number;
   /** True when PO2 exceeds 1.40 bar */
   po2Warning: boolean;
+  /** True when PO2 exceeds 1.60 bar (CNS toxicity lock) */
+  po2Critical?: boolean;
+  /** True when tank <= 5 bar */
+  outOfAirEmergency?: boolean;
+  /** True when drysuit has insufficient air > 12m */
+  drysuitSqueeze?: boolean;
+  /** True when continuous fast ascent > 3s forces mandatory 5m hold */
+  forcedDecompHold?: boolean;
+  consecutiveFastAscentSec?: number;
   /** Tank air reserve alert level */
   lowAirWarning: 'none' | 'reserve' | 'critical';
   /** Remaining flashlight battery (0..1; 30 min on low, 15 min on high) */

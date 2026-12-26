@@ -343,6 +343,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   let gasUsedFromTankLitersSurface = 0;
 
   const hasAir = state.tankPressureBar > 5;
+  const isSurfaceSnorkel = state.depthM <= 1.0 && !controls.moveBackward;
 
   if (controls.bcdInflate && hasAir && bcdAirLiters < BCD_MAX_LITERS) {
     const added = Math.min(BCD_INFLATE_RATE_LS * safeDt, BCD_MAX_LITERS - bcdAirLiters);
@@ -382,6 +383,10 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     (suit.isDrysuit ? 0.76 : suit.id === 'wetsuit-5mm' ? 0.89 : 1.0) *
     Math.max(0.72, 1 - Math.max(0, gear.ballastWeightKg - 6) * 0.018);
 
+  // Item 15: Hypothermia shivering (+25% SAC)
+  const isColdHypothermia = computeThermalWarning(gear.suitId, waterTempC) === 'cold';
+  const hypothermiaSacMult = isColdHypothermia ? 1.25 : 1.0;
+
   const baseExertion = isSwimming
     ? 1.55 + (exertionSeconds / 20) * 1.05
     : 1.0 + (exertionSeconds / 20) * 0.35;
@@ -389,14 +394,17 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     (isSwimming ? baseExertion * kickParams.sacMultiplier : baseExertion) *
     suitSacMult *
     coldWaterSacMult *
-    ballastDragMult;
-  const breathingLitersSurface =
-    (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) *
-    prevATA *
-    exertionFactor *
-    (adminOverrides.sacScale || 1.0) *
-    (adminOverrides.gearSacMult || 1.0) *
-    safeDt;
+    ballastDragMult *
+    hypothermiaSacMult;
+  // Item 1: Surface snorkel at <= 1.0m does not drain tank air
+  const breathingLitersSurface = isSurfaceSnorkel
+    ? 0
+    : (SURFACE_AIR_CONSUMPTION_L_PER_MIN / 60) *
+      prevATA *
+      exertionFactor *
+      (adminOverrides.sacScale || 1.0) *
+      (adminOverrides.gearSacMult || 1.0) *
+      safeDt;
   const totalSurfaceLitersUsed = breathingLitersSurface + gasUsedFromTankLitersSurface;
   const barDrop = totalSurfaceLitersUsed / cylinder.internalVolumeLiters;
   const tankPressureBar = Math.max(0, state.tankPressureBar - barDrop);
@@ -467,9 +475,12 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     : controls.moveBackward && allowBackward
       ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1) * speedScale
       : 0;
-  // Looking down (pitchRad < 0) + Forward -> descend; looking up + Forward -> gentler ascent
+  // Item 2: Swimming downward cannot overcome strong positive buoyancy (> +3.5 kg)
   const rawSwimVerticalMs = -Math.sin(pitchRad) * swimThrustPre * 1.28;
-  const swimVerticalMs = rawSwimVerticalMs < 0 ? rawSwimVerticalMs * 0.75 : rawSwimVerticalMs;
+  const cappedSwimVerticalMs =
+    rawSwimVerticalMs > 0 && netBuoyancyKg > 3.5 ? rawSwimVerticalMs * 0.15 : rawSwimVerticalMs;
+  const swimVerticalMs =
+    cappedSwimVerticalMs < 0 ? cappedSwimVerticalMs * 0.75 : cappedSwimVerticalMs;
 
   let depthM = state.depthM + (verticalVelocityMs + swimVerticalMs) * safeDt;
   if (depthM <= 0.5) {
@@ -510,10 +521,12 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
       ? -1.45 * kickParams.speedMultiplier * suitSpeedMult * (dpvActive ? dpvMult * 0.75 : 1) * speedScale
       : 0;
 
-  // Target forward speed along heading
+  // Item 11: Heavy steel tank & ballast slow horizontal acceleration response
+  const heavyInertiaRate = gear.cylinderId === 'steel-hp100' || gear.ballastWeightKg > 7 ? 2.2 : 3.5;
   const targetForwardSpeed = swimThrust + effectiveCurrentAlongHeadingMs;
   const forwardSpeedMs =
-    state.forwardSpeedMs + (targetForwardSpeed - state.forwardSpeedMs) * Math.min(1, safeDt * 3.5);
+    state.forwardSpeedMs +
+    (targetForwardSpeed - state.forwardSpeedMs) * Math.min(1, safeDt * heavyInertiaRate);
 
   const worldVx = forwardDirX * swimThrust + currentVx;
   const worldVz = forwardDirZ * swimThrust + currentVz;
@@ -558,9 +571,16 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     205
   );
   const ascentRateAlert = verticalVelocityMs + swimVerticalMs < -0.32;
+  const consecutiveFastAscentSec = ascentRateAlert
+    ? (state.consecutiveFastAscentSec || 0) + safeDt
+    : 0;
+  const forcedDecompHold = Boolean(state.forcedDecompHold || consecutiveFastAscentSec >= 3.0);
   const o2Fraction = profile.certification === 'nitrox' ? 0.32 : 0.21;
   const po2Bar = newATA * o2Fraction;
   const po2Warning = po2Bar > 1.40;
+  const po2Critical = po2Bar > 1.60;
+  const outOfAirEmergency = tankPressureBar <= 5;
+  const drysuitSqueeze = suit.isDrysuit && depthM > 12 && drysuitAirLiters < 0.8;
   const lowAirWarning: PhysicsState['lowAirWarning'] =
     tankPressureBar <= 50 ? 'critical' : tankPressureBar <= 70 ? 'reserve' : 'none';
 
@@ -594,6 +614,11 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     ascentRateAlert,
     po2Bar,
     po2Warning,
+    po2Critical,
+    outOfAirEmergency,
+    drysuitSqueeze,
+    forcedDecompHold,
+    consecutiveFastAscentSec,
     lowAirWarning,
     flashlightBattery,
     dpvBattery,

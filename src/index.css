@@ -455,6 +455,17 @@ input[type='range'] {
   inset: 0;
   width: 100%;
   height: 100%;
+  touch-action: none;
+}
+
+@keyframes lowBatteryPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.06); }
+}
+
+.low-battery-pulse {
+  animation: lowBatteryPulse 0.85s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
 }
 
 /* HUD */
@@ -916,6 +927,7 @@ input[type='range'] {
   border-radius: 8px;
   padding: 5px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .species-spotlight {
@@ -1687,6 +1699,9 @@ input[type='range'] {
 
 /* AUTO-SCALING FOR 9:16 PORTRAIT & 16:9 LANDSCAPE (PHONES & TABLETS) */
 @media (orientation: portrait) {
+  .touch-controls-overlay {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
   .compact-hud-bar {
     flex-wrap: wrap;
     gap: 6px;

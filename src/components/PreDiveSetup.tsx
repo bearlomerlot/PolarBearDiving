@@ -53,7 +53,7 @@ import {
   formatDirectionLabel,
   generateSiteMarineLife,
 } from '../engine/environmentEngine';
-import { DiveLogEntry } from '../engine/diveLogbook';
+import { DiveLogEntry, exportDiveLogCsv } from '../engine/diveLogbook';
 import {
   FirebaseRoomConfig,
   MultiplayerSnapshot,
@@ -119,6 +119,7 @@ interface PreDiveSetupProps {
   onChangeAdminPhysics?: (next: AdminPhysicsOverrides) => void;
   extraSites?: DiveSite[];
   onAddGeneratedSite?: (site: DiveSite) => void;
+  onDeleteGeneratedSite?: (siteId: string) => void;
   globalDiveCount?: number;
 }
 
@@ -169,10 +170,13 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   onChangeAdminPhysics,
   extraSites = [],
   onAddGeneratedSite,
+  onDeleteGeneratedSite,
   globalDiveCount = 0,
 }) => {
   const ex = getExtraUi(lang);
   const [logbookOpen, setLogbookOpen] = useState(false);
+  const [logSearch, setLogSearch] = useState('');
+  const [shopToast, setShopToast] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shopCategory, setShopCategory] = useState<string>('全部');
   const [encyclopediaOpen, setEncyclopediaOpen] = useState(false);
@@ -541,6 +545,8 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                                 unlockedGear: [...(progression.unlockedGear || []), item.id],
                                 equippedGear: [...(progression.equippedGear || progression.unlockedGear || []), item.id],
                               });
+                              setShopToast(`✅ 已購買並自動裝備「${item.name}」！`);
+                              setTimeout(() => setShopToast(''), 2800);
                             }
                           }}
                         >
@@ -549,6 +555,11 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       </div>
                     );
                   })}
+                  {shopToast && (
+                    <div style={{ padding: '6px 10px', borderRadius: 8, background: 'rgba(16, 185, 129, 0.2)', border: '1px solid rgba(52, 211, 153, 0.45)', color: '#6ee7b7', fontSize: '0.78rem', fontWeight: 700 }}>
+                      {shopToast}
+                    </div>
+                  )}
 
                   <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 6 }}>
                     {ex.gearColorsTitle}（即時套用至 3D 潛水員）
@@ -1387,7 +1398,45 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {logbook.map((item) => (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input
+                    type="search"
+                    value={logSearch}
+                    onChange={(e) => setLogSearch(e.target.value)}
+                    placeholder="搜尋潛點、日期、裝備或備註..."
+                    style={{ flex: '1 1 180px', padding: '6px 10px', borderRadius: 8, background: '#0f172a', border: '1px solid rgba(56,189,248,0.3)', color: '#fff', fontSize: '0.8rem' }}
+                  />
+                  <button
+                    type="button"
+                    className="chip-btn active"
+                    onClick={() => {
+                      const csv = exportDiveLogCsv(logbook);
+                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `PolarBearDiving_Logbook_${new Date().toISOString().slice(0, 10)}.csv`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    📥 匯出 CSV
+                  </button>
+                </div>
+                {logbook
+                  .filter((item) => {
+                    const q = logSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      item.siteName.toLowerCase().includes(q) ||
+                      item.date.toLowerCase().includes(q) ||
+                      (item.suitName ?? '').toLowerCase().includes(q) ||
+                      (item.notes ?? '').toLowerCase().includes(q)
+                    );
+                  })
+                  .map((item) => (
                   <div
                     key={item.id}
                     style={{
@@ -1440,6 +1489,8 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           adminPhysics={adminPhysics}
           onChangeAdminPhysics={(next) => onChangeAdminPhysics?.(next)}
           logbook={logbook}
+          extraSites={extraSites}
+          onDeleteGeneratedSite={onDeleteGeneratedSite}
           onCreateGeneratedSite={(newSite) => {
             onAddGeneratedSite?.(newSite);
             onChangeSite(newSite);

@@ -134,7 +134,12 @@ function buildOceanEnvironmentGroup(
   }
   geo.computeVertexNormals();
 
-  const sandPbr = createProceduralPbrSet('sand', site.panorama.palette.seabed, '#e7d5b5');
+  const isVolcanicSite = /orchid|mikomoto|silfra|norway/i.test(site.id);
+  const sandPbr = createProceduralPbrSet(
+    'sand',
+    isVolcanicSite ? '#475569' : site.panorama.palette.seabed,
+    isVolcanicSite ? '#334155' : '#e7d5b5'
+  );
   sandPbr.map.repeat.set(9, 9);
   sandPbr.bumpMap.repeat.set(9, 9);
   sandPbr.normalMap.repeat.set(9, 9);
@@ -711,7 +716,12 @@ function buildOceanEnvironmentGroup(
         const dist = 3.5 + hash01(seed + 1) * bSpec.spread;
         const bx = Math.cos(ang) * dist;
         const bz = Math.sin(ang) * dist;
-        const by = floorDepth + getSeabedHeight(bx, bz, site, entryMethod) + (bSpec.key === 'seahorse' ? 0.55 : 0.08);
+        const hC = getSeabedHeight(bx, bz, site, entryMethod);
+        const slope =
+          Math.abs(getSeabedHeight(bx + 1.2, bz, site, entryMethod) - hC) +
+          Math.abs(getSeabedHeight(bx, bz + 1.2, site, entryMethod) - hC);
+        // Item 22: Keep sand creatures off vertical cliffs
+        const by = slope > 0.35 ? -999 : floorDepth + hC + (bSpec.key === 'seahorse' ? 0.55 : 0.08);
         coralDummy.position.set(bx, by, bz);
         coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
         coralDummy.scale.setScalar(bSpec.scale * (0.8 + hash01(seed + 3) * 0.45));
@@ -2455,9 +2465,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
       lastBatteryRenderMs = nowMs;
 
-      // P5: Shadow map update throttling (every 2nd frame)
+      // P5: Shadow map update throttling & Item 47 periodic renderList cleanup
       if (renderer.shadowMap.enabled && dynFrameCount % 2 === 0) {
         renderer.shadowMap.needsUpdate = true;
+      }
+      if (dynFrameCount % 600 === 0 && dynFrameCount > 0) {
+        renderer.renderLists.dispose();
       }
       if (fishWorker && dynFrameCount % 4 === 0) {
         fishWorker.postMessage({ t: nowMs * 0.001, count: 16 });
@@ -2546,8 +2559,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         const entryT = Math.min(1, phys.elapsedSeconds / 1.0);
         const entryDropY = entryMethod === 'boat' && entryT < 1 ? (1 - entryT) * 1.8 : 0;
         playerDiverHandle.group.position.set(phys.posX, -phys.depthM + breathBobY + entryDropY, phys.posZ);
-        // Rotated 90° CCW so head points forward and fins point backward
-        playerDiverHandle.group.rotation.y = yaw + Math.PI;
+        // Align 3rd-person diver facing forward along camera travel direction
+        playerDiverHandle.group.rotation.y = yaw;
         // Vertical head-up posture when returning to the surface (<= 1.3m), or Trim drift tilt
         const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : trimTiltRef.current * 0.48;
         playerDiverHandle.group.rotation.x += (targetSurfPitch - playerDiverHandle.group.rotation.x) * 0.12;
@@ -2603,21 +2616,21 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         lastPanoDraw = nowMs;
         updateCaustics(t);
       }
-      causticPlane.visible = !phys.isNightDive;
+      causticPlane.visible = !phys.isNightDive && phys.depthM < 24;
+      const causticDepthFade = Math.max(0.01, (22 - phys.depthM) / 22);
       (causticPlane.material as THREE.MeshBasicMaterial).opacity =
-        Math.max(0.02, phys.ambientLight * 0.14);
+        Math.max(0.01, phys.ambientLight * causticDepthFade * 0.16);
 
-      // Update GLSL Underwater Water Dome uniforms
-      panoMat.uniforms.uTime.value = t;
-      panoMat.uniforms.uDepthRatio.value = Math.min(1, phys.depthM / site.maxDepthM);
-      panoMat.uniforms.uAmbientLight.value = phys.ambientLight;
-      panoMat.uniforms.uNightMode.value = phys.isNightDive ? 1.0 : 0.0;
+      // Item 19: Dim ambient light inside sea caves (except glowing Okinawa Blue Cave)
+      const caveDist = Math.hypot(phys.posX - 12, phys.posZ + 20);
+      const inDarkCave = site.id !== 'okinawa-blue-cave' && caveDist < 6.5 && phys.depthM > site.maxDepthM - 6;
+      const caveShade = inDarkCave ? 0.38 : 1.0;
 
       // Night dive, dynamic weather lighting, angel light shimmer & random 5m-50m visibility fog
-      const lightLvl = phys.ambientLight;
+      const lightLvl = phys.ambientLight * caveShade;
       const waveShimmer = 0.94 + 0.12 * Math.sin(t * 1.45) + 0.05 * Math.cos(t * 2.3);
-      ambientLight.intensity = phys.isNightDive ? 0.08 : (0.95 + lightLvl * 1.4) * waveShimmer;
-      sunLight.intensity = phys.isNightDive ? 0.05 : (0.72 + lightLvl * 1.85) * waveShimmer;
+      ambientLight.intensity = phys.isNightDive ? 0.06 : (0.95 + lightLvl * 1.4) * waveShimmer;
+      sunLight.intensity = phys.isNightDive ? 0.04 : (0.72 + lightLvl * 1.85) * waveShimmer;
       if (particleWaveObj) {
         particleWaveObj.position.x = phys.posX * 0.85;
         particleWaveObj.position.z = phys.posZ * 0.85;
@@ -2720,7 +2733,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           b.mesh.position.y += b.vy;
           b.mesh.position.z += b.vz;
           b.mesh.scale.setScalar(0.45 + (1 - b.life) * 0.65);
-          if (b.life <= 0) b.mesh.visible = false;
+          // Item 25: Dissolve bubbles cleanly at water surface (y >= -0.05)
+          if (b.life <= 0 || b.mesh.position.y >= -0.05) {
+            b.life = 0;
+            b.mesh.visible = false;
+          }
         }
       });
 
@@ -2750,8 +2767,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      // Slow, realistic buddy swim speed (always slower than DPV!)
+      // Item 26: Turn on buddy dive torches during night or low-visibility dives
       buddies.forEach((b, idx) => {
+        b.torchLight.intensity = phys.isNightDive || phys.lowVisibilityActive ? 5.5 : 0;
         if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.22) {
           const bb = exhaleBubbles[exhaleCursor % exhaleCount];
           exhaleCursor++;

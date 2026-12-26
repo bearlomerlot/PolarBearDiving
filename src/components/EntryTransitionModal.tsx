@@ -35,6 +35,9 @@ const ENTRY_I18N: Record<
     backRollAnim: string;
     shoreAnim: string;
     backBtn: string;
+    diffTitle: string;
+    diffShoreVsBoat: string;
+    diffStrideVsRoll: string;
     steps: { id: number; title: string; desc: string }[];
   }
 > = {
@@ -56,6 +59,9 @@ const ENTRY_I18N: Record<
     backRollAnim: '🔄 背滾式入水 Splash!! 正在下潛至水下 8 米…',
     shoreAnim: '🌊 岸際浪花入水下潛中（1秒動畫過場）…',
     backBtn: '返回設定',
+    diffTitle: '📋 入水方式差異說明',
+    diffShoreVsBoat: '🏖️ 岸潛：由沙灘／礁岩緩坡踢水出海（1–8m 漸深），需注意浪區平衡與沙地不揚沙。🚤 船潛：直接從船緣入水即達 8–20m+ 深區，省力但需立即建立中性浮力。',
+    diffStrideVsRoll: '🦶 跨步式：適用大型潛水船高甲板，一手壓面鏡調節器、大步跨出；🔄 背滾式：適用快艇／橡皮艇低船舷，坐於船緣向後仰滾入水避免撞擊船體。',
     steps: [
       { id: 1, title: '1. 對正目標與手勢 (Signal)', desc: '與潛伴互相確認 OK 手勢，準備下潛' },
       { id: 2, title: '2. 確定方向 (Orientation)', desc: '對準岸際參考點與指北針方位' },
@@ -82,6 +88,9 @@ const ENTRY_I18N: Record<
     backRollAnim: '🔄 背滚式入水 Splash!! 正在下潜至水下 8 米…',
     shoreAnim: '🌊 岸际浪花入水下潜中（1秒动画过场）…',
     backBtn: '返回设置',
+    diffTitle: '📋 入水方式差异说明',
+    diffShoreVsBoat: '🏖️ 岸潜：由沙滩／礁岩缓坡踢水出海（1–8m 渐深），需注意浪区平衡与不扬沙。🚤 船潜：直接从船缘入水即达 8–20m+ 深区，省力但需立即建立中性浮力。',
+    diffStrideVsRoll: '🦶 跨步式：适用大型潜水船高甲板，一手压面镜调节器、大步跨出；🔄 背滚式：适用快艇／橡皮艇低船舷，坐于船缘向后仰滚入水避免撞击船体。',
     steps: [
       { id: 1, title: '1. 对正目标与手势 (Signal)', desc: '与潜伴互相确认 OK 手势，准备下潜' },
       { id: 2, title: '2. 确定方向 (Orientation)', desc: '对准岸际参考点与指北针方位' },
@@ -108,6 +117,9 @@ const ENTRY_I18N: Record<
     backRollAnim: '🔄 バックロール！水深8mへ潜降中…',
     shoreAnim: '🌊 ビーチから水深8mへ潜降中…',
     backBtn: '設定に戻る',
+    diffTitle: '📋 エントリー方法の違い',
+    diffShoreVsBoat: '🏖️ ビーチ：浅瀬から徐々に深くなるため波打ち際でのバランスと巻き上げ注意。🚤 ボート：エントリー直後から深場（8–20m+）のため速やかな中性浮力確保が重要。',
+    diffStrideVsRoll: '🦶 ジャイアントストライド：大型船の高いデッキ向け。マスクを押さえ大きく一歩。🔄 バックロール：小型RIB向け。船縁に座り後ろ向きに回転して入水。',
     steps: [
       { id: 1, title: '1. シグナル確認 (Signal)', desc: 'バディとOKサインを交わして潜降準備' },
       { id: 2, title: '2. 方位確認 (Orientation)', desc: '岸の目標物とコンパス方位を確認' },
@@ -134,6 +146,9 @@ const ENTRY_I18N: Record<
     backRollAnim: '🔄 Back Roll Splash!! Descending to 8m...',
     shoreAnim: '🌊 Wading through surf & descending (1s animation)...',
     backBtn: 'Back to Setup',
+    diffTitle: '📋 Entry Method Differences',
+    diffShoreVsBoat: '🏖️ Shore Dive: Wade through surf over a gradual 1–8m slope—watch surge & avoid kicking sand. 🚤 Boat Dive: Drop straight into 8–20m+ water—establish neutral buoyancy immediately.',
+    diffStrideVsRoll: '🦶 Giant Stride: For high-deck dive boats—hold mask & reg, step out boldly. 🔄 Back Roll: For low-gunwale RIBs—sit on edge and roll backward to clear the hull.',
     steps: [
       { id: 1, title: '1. Signal', desc: 'Give the OK descent signal to your dive buddy' },
       { id: 2, title: '2. Orientation', desc: 'Align with shore landmark and compass bearing' },
@@ -160,6 +175,9 @@ const ENTRY_I18N: Record<
     backRollAnim: '🔄 Bascule arrière Splash !! Descente vers 8 m…',
     shoreAnim: '🌊 Entrée dans les vagues et descente (1s)…',
     backBtn: 'Retour aux réglages',
+    diffTitle: '📋 Différences de mise à l’eau',
+    diffShoreVsBoat: '🏖️ Du bord : départ en pente douce (1–8 m), attention aux vagues et au palmage près du sable. 🚤 Bateau : arrivée directe en eau profonde (8–20 m+), stabilisation immédiate requise.',
+    diffStrideVsRoll: '🦶 Saut droit : idéal depuis le pont haut d’un grand bateau. 🔄 Bascule arrière : idéal depuis un semi-rigide bas sur l’eau.',
     steps: [
       { id: 1, title: '1. Signe OK (Signal)', desc: 'Échangez le signe de descente avec votre binôme' },
       { id: 2, title: '2. Orientation', desc: 'Repérez le rivage et vérifiez le cap au compas' },
@@ -237,6 +255,23 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
             </span>
           </div>
           <span className="dc-badge">{siteName}</span>
+        </div>
+
+        <div
+          style={{
+            marginTop: 8,
+            padding: '8px 10px',
+            borderRadius: 10,
+            background: 'rgba(15, 23, 42, 0.72)',
+            border: '1px solid rgba(56, 189, 248, 0.25)',
+            fontSize: '0.76rem',
+            color: '#cbd5e1',
+            lineHeight: 1.45,
+          }}
+        >
+          <strong style={{ color: '#7dd3fc' }}>{L.diffTitle}</strong>
+          <div style={{ marginTop: 3 }}>{L.diffShoreVsBoat}</div>
+          <div style={{ marginTop: 3 }}>{L.diffStrideVsRoll}</div>
         </div>
 
         {animLabel ? (

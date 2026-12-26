@@ -54,6 +54,8 @@ interface AdminPanelModalProps {
   onChangeAdminPhysics: (next: AdminPhysicsOverrides) => void;
   logbook: DiveLogEntry[];
   onCreateGeneratedSite: (site: DiveSite) => void;
+  extraSites?: DiveSite[];
+  onDeleteGeneratedSite?: (siteId: string) => void;
 }
 
 export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
@@ -65,6 +67,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   onChangeAdminPhysics,
   logbook,
   onCreateGeneratedSite,
+  extraSites = [],
+  onDeleteGeneratedSite,
 }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -485,6 +489,28 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     {analyzing ? '⏳ 分析生成中...' : '✨ 分析影片並生成海底地圖'}
                   </button>
                   {genStatus && <div style={{ fontSize: '0.78rem', color: '#34d399' }}>{genStatus}</div>}
+                  {extraSites.length > 0 && (
+                    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed rgba(56,189,248,0.28)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ fontSize: '0.78rem', color: '#7dd3fc', fontWeight: 700 }}>
+                        🗂️ 已生成自訂海底地圖 ({extraSites.length})
+                      </div>
+                      {extraSites.map((s) => (
+                        <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, background: 'rgba(2,16,28,0.85)', fontSize: '0.76rem' }}>
+                          <span>{s.name} ({s.maxDepthM}m · {s.visibilityM}m)</span>
+                          {onDeleteGeneratedSite && (
+                            <button
+                              type="button"
+                              className="chip-btn"
+                              style={{ padding: '3px 8px', fontSize: '0.72rem', borderColor: 'rgba(248,113,113,0.45)', color: '#fca5a5' }}
+                              onClick={() => onDeleteGeneratedSite(s.id)}
+                            >
+                              🗑️ 刪除
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

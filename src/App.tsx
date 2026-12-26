@@ -72,7 +72,13 @@ import {
   submitScoreToGas,
 } from './engine/leaderboardService';
 import { audioHaptics } from './engine/audioHaptics';
-import { DiveLogEntry, appendDiveLogEntry, loadDiveLogbook } from './engine/diveLogbook';
+import {
+  DiveLogEntry,
+  appendDiveLogEntry,
+  loadDiveLogbook,
+  loadPersistedNitrogen,
+  savePersistedNitrogen,
+} from './engine/diveLogbook';
 import { DiveMission, generateDiveMissions } from './engine/diveMissions';
 import { GpsPedometerController, GpsPedometerSnapshot } from './engine/gpsPedometerEngine';
 import {
@@ -202,13 +208,15 @@ export const App: React.FC = () => {
   );
   const physicsRef = useRef<PhysicsState>(physics);
 
-  const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>({
-    diveCount: 0,
-    residualNitrogenMin: 0,
-    lastDiveEndMs: null,
-    recommendedSitMin: 0,
-    pressureGroup: 'A',
-  });
+  const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>(() =>
+    loadPersistedNitrogen<SessionNitrogenState>({
+      diveCount: 0,
+      residualNitrogenMin: 0,
+      lastDiveEndMs: null,
+      recommendedSitMin: 0,
+      pressureGroup: 'A',
+    })
+  );
 
   const [speciesList, setSpeciesList] = useState<SpawnedSpeciesInstance[]>([]);
   const [logOpen, setLogOpen] = useState(false);
@@ -437,6 +445,9 @@ export const App: React.FC = () => {
   const [drysuitLegGasHigh, setDrysuitLegGasHigh] = useState(false);
   const trimDriftSecRef = useRef(0);
   const drysuitLegGasRef = useRef(0);
+  const safetyStopOutOfZoneSecRef = useRef(0);
+  const photoSpeciesCountRef = useRef<Record<string, number>>({});
+  const lastPhysAlertAtRef = useRef(0);
   const [apkDownloadPct, setApkDownloadPct] = useState<number | null>(null);
   const [apkDownloadDetail, setApkDownloadDetail] = useState<string>('');
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsPedometerSnapshot>({
@@ -518,6 +529,54 @@ export const App: React.FC = () => {
     setToast(msg);
     setTimeout(() => setToast(null), 3600);
   }, []);
+
+  // Daily first-dive login bonus (+100 Dive Coins)
+  useEffect(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const lastBonus = localStorage.getItem('polarbear_daily_bonus_v1');
+      if (lastBonus !== today) {
+        localStorage.setItem('polarbear_daily_bonus_v1', today);
+        setProgression((prev) => {
+          const next = { ...prev, diveCoins: prev.diveCoins + 100 };
+          saveProgression(next);
+          return next;
+        });
+        showToast('🎁 每日首次潛水登入獎勵：+100 潛水幣！');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [showToast]);
+
+  // Android / Capacitor hardware backButton handler
+  useEffect(() => {
+    const onBackButton = (ev: Event) => {
+      if (logOpen) {
+        ev.preventDefault?.();
+        setLogOpen(false);
+      } else if (chartOpen) {
+        ev.preventDefault?.();
+        setChartOpen(false);
+      } else if (showYouTubeRef) {
+        ev.preventDefault?.();
+        setShowYouTubeRef(false);
+      } else if (tutorialOpen) {
+        ev.preventDefault?.();
+        setTutorialOpen(false);
+      } else if (mode === 'diving') {
+        ev.preventDefault?.();
+        handleRequestEndDive();
+      }
+    };
+    document.addEventListener('backbutton', onBackButton);
+    const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: { addListener?: (ev: string, cb: () => void) => { remove?: () => void } } } } }).Capacitor?.Plugins?.App;
+    const handle = capApp?.addListener?.('backButton', () => onBackButton(new Event('backbutton')));
+    return () => {
+      document.removeEventListener('backbutton', onBackButton);
+      handle?.remove?.();
+    };
+  });
 
   const handleJoinRoom = useCallback(
     async (roomCode: string, cfg: FirebaseRoomConfig) => {
@@ -634,6 +693,8 @@ export const App: React.FC = () => {
     setEqualizeNeeded(false);
     nextEqualizeDepthRef.current = 3.5;
     teddyPhotographedRef.current = false;
+    safetyStopOutOfZoneSecRef.current = 0;
+    photoSpeciesCountRef.current = {};
     setCapturedPhotos([]);
     setRescueState(
       plan.gameMode === 'rescue'
@@ -738,7 +799,7 @@ export const App: React.FC = () => {
         totalScore: finalScore,
         rarestSpeciesName: rarestCatch.name,
         rarestTier: rarestCatch.tier,
-        siteName: site.name,
+        siteName: `${site.name} [${plan.gameMode === 'rescue' ? 'Rescue' : site.climate}]`,
         date: plan.diveDate,
       };
       const nextBoard = [...leaderboard, entry]
@@ -784,13 +845,17 @@ export const App: React.FC = () => {
       finalNitrogenMin,
       safetyStopRef.current.maxDepthReachedM
     );
-    setSessionNitrogen((prev) => ({
-      diveCount: prev.diveCount + 1,
-      residualNitrogenMin: finalNitrogenMin,
-      lastDiveEndMs: Date.now(),
-      recommendedSitMin: recSitMin,
-      pressureGroup: computePressureGroup(finalNitrogenMin),
-    }));
+    setSessionNitrogen((prev) => {
+      const nextNit: SessionNitrogenState = {
+        diveCount: prev.diveCount + 1,
+        residualNitrogenMin: finalNitrogenMin,
+        lastDiveEndMs: Date.now(),
+        recommendedSitMin: recSitMin,
+        pressureGroup: computePressureGroup(finalNitrogenMin),
+      };
+      savePersistedNitrogen(nextNit);
+      return nextNit;
+    });
     showToast(
       `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 建議水面休息 ${recSitMin} 分鐘`
     );
@@ -850,6 +915,10 @@ export const App: React.FC = () => {
     let lastTime = performance.now();
     let lastUiSync = 0;
     let lastCollisionAt = 0;
+    const onVisChange = () => {
+      lastTime = performance.now();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
     const currentSpeedMs = customMap.useCustomMap
       ? site.baseCurrentSpeedMs
       : computeCurrentSpeedMs(site, month);
@@ -1038,6 +1107,24 @@ export const App: React.FC = () => {
         showToast('🪫 手電筒電量耗盡！');
       }
 
+      if (now - lastPhysAlertAtRef.current > 4500) {
+        if (next.po2Critical) {
+          lastPhysAlertAtRef.current = now;
+          showToast('☣️ 警告：高氧分壓超過 1.60 bar (CNS 氧中毒風險)！請立即上浮！');
+          audioHaptics.triggerHaptic([60, 40, 60]);
+        } else if (next.outOfAirEmergency) {
+          lastPhysAlertAtRef.current = now;
+          showToast('🆘 殘壓見底 (≤ 5 bar)！呼吸極度困難，請立即結束潛水！');
+          audioHaptics.triggerHaptic([80, 40, 80]);
+        } else if (next.drysuitSqueeze) {
+          lastPhysAlertAtRef.current = now;
+          showToast('🥶 乾衣擠壓警告！請按「胸口充氣」平衡乾衣壓力！');
+        } else if (next.forcedDecompHold) {
+          lastPhysAlertAtRef.current = now;
+          showToast('🚨 上升過快！已觸發減壓保護限制，請減慢上浮！');
+        }
+      }
+
       if (next.dpvBattery <= 0 && controlsRef.current.dpvEnabled) {
         controlsRef.current = { ...controlsRef.current, dpvEnabled: false };
         setControls((c) => ({ ...c, dpvEnabled: false }));
@@ -1193,6 +1280,7 @@ export const App: React.FC = () => {
         const inZone = next.depthM >= 4.0 && next.depthM <= 6.0;
         ss.inZone = inZone;
         if (inZone) {
+          safetyStopOutOfZoneSecRef.current = 0;
           ss.phase = 'counting';
           ss.remainingSeconds = Math.max(0, ss.remainingSeconds - dt);
           if (ss.remainingSeconds <= 0) {
@@ -1201,8 +1289,11 @@ export const App: React.FC = () => {
             showToast('✅ 5 米 3 分鐘安全停留完成！');
           }
         } else if (ss.phase === 'counting') {
-          // Pause countdown if diver leaves 4.0-6.0m zone
-          ss.phase = 'guiding';
+          safetyStopOutOfZoneSecRef.current += dt;
+          if (safetyStopOutOfZoneSecRef.current >= 1.5) {
+            // Pause countdown only after 1.5s grace buffer outside 4.0-6.0m zone
+            ss.phase = 'guiding';
+          }
         }
       }
 
@@ -1217,7 +1308,10 @@ export const App: React.FC = () => {
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisChange);
+      cancelAnimationFrame(rafId);
+    };
   }, [mode, profile, gear, site, month, effectiveMaxDepthM, plan.entryMethod, plan.diveTime, plan.weather, showToast]);
 
   // Desktop keyboard fallback controls
@@ -1572,6 +1666,17 @@ export const App: React.FC = () => {
           onChangeAdminPhysics={setAdminPhysics}
           extraSites={extraSites}
           globalDiveCount={globalDiveCount}
+          onDeleteGeneratedSite={(siteId) => {
+            setExtraSites((prev) => {
+              const next = prev.filter((x) => x.id !== siteId);
+              try {
+                localStorage.setItem('polarbear_generated_sites_v1', JSON.stringify(next));
+              } catch {
+                // ignore
+              }
+              return next;
+            });
+          }}
           onAddGeneratedSite={(s) => {
             setExtraSites((prev) => {
               const next = [s, ...prev];
@@ -1920,13 +2025,17 @@ export const App: React.FC = () => {
           physics={physics}
           onCalmPanickedDiver={() => {
             audioHaptics.playDiscoveryChime();
-            showToast('👌 已安撫恐慌潛伴！前往固定座標搜尋無意識潛伴');
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 14 + Math.random() * 10;
+            const vx = Math.round(Math.cos(angle) * dist * 10) / 10;
+            const vz = Math.round(Math.sin(angle) * dist * 10) / 10;
+            showToast(`👌 已安撫恐慌潛伴！前往座標 (${vx}m, ${vz}m) 搜尋無意識潛伴`);
             const victimFloorY =
-              -site.maxDepthM + 2 + getSeabedHeight(-16, -22, site, plan.entryMethod) + 0.6;
+              -site.maxDepthM + 2 + getSeabedHeight(vx, vz, site, plan.entryMethod) + 0.6;
             setRescueState((r) => ({
               ...r,
               stage: 'stage2-search',
-              victimPos: [-16, victimFloorY, -22],
+              victimPos: [vx, victimFloorY, vz],
             }));
           }}
           onInflateVictimBcd={() => {
@@ -2018,6 +2127,15 @@ export const App: React.FC = () => {
               } else {
                 teddyPhotographedRef.current = true;
                 earned = 200;
+              }
+            } else if (res.spottedSpecies) {
+              const sid = res.spottedSpecies.species.id;
+              const cnt = photoSpeciesCountRef.current[sid] ?? 0;
+              photoSpeciesCountRef.current[sid] = cnt + 1;
+              const mult = cnt === 0 ? 1.0 : cnt === 1 ? 0.4 : 0.1;
+              earned = Math.max(1, Math.round(earned * mult));
+              if (cnt > 0) {
+                note = `${note} (重複拍攝 ${Math.round(mult * 100)}%)`;
               }
             }
             scoreRef.current += earned;
