@@ -2733,6 +2733,16 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.scale.set(legPuff, 1.0, legPuff);
         if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.scale.set(legPuff, 1.0, legPuff);
 
+        // Step 15 & 16: Breathing chest expansion + Torch-hold Arm IK
+        if (playerDiverHandle.spine) {
+          const chestExp = 1.0 + Math.sin(phys.breathPhaseRad) * 0.035;
+          playerDiverHandle.spine.scale.set(chestExp, 1.0, chestExp);
+        }
+        if (playerDiverHandle.armR) {
+          const targetArmPitch = ctrl.flashlightMode !== 'off' ? -0.45 : 0.0;
+          playerDiverHandle.armR.rotation.x += (targetArmPitch - playerDiverHandle.armR.rotation.x) * 0.14;
+        }
+
         // Keep diver locked at exact center of viewport on orbit sphere
         const orbitDist = 4.6;
         const elev = THREE.MathUtils.clamp(0.42 - pitch * 0.72, 0.08, 1.15);
@@ -2876,10 +2886,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         oceanSurfaceObj.rotation.y = Math.sin(t * 0.15) * 0.08;
       }
 
-      // V1: Animate dynamic Flowing Angel Light (水中流光) curtains with P1 distance culling
+      // V1: Animate dynamic Flowing Angel Light (水中流光) curtains with P1 distance culling & cave occlusion
+      if (inDarkCave) snellDisc.visible = false;
       angelShafts.forEach((s) => {
         const distFromCam = Math.hypot(s.mesh.position.x - phys.posX, s.mesh.position.z - phys.posZ);
-        s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive && distFromCam < 58;
+        s.mesh.visible = !phys.isNightDive && !phys.lowVisibilityActive && !inDarkCave && distFromCam < 58;
         if (!s.mesh.visible) return;
         s.mesh.position.x = phys.posX * 0.65 + s.baseX + Math.sin(t * 0.55 + s.phase) * 2.4;
         s.mesh.position.z = phys.posZ * 0.65 + s.baseZ + Math.cos(t * 0.48 + s.phase) * 2.4;
@@ -2947,15 +2958,22 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         b.life = 1.0;
         b.mesh.visible = true;
         if (thirdPersonRef.current && playerDiverHandle) {
-          // Proposal 4: Dual-stream micro-bubbles from left & right regulator exhaust whiskers
-          const whiskerSide = exhaleCursor % 2 === 0 ? -0.14 : 0.14;
-          const rightX = Math.cos(yaw) * whiskerSide;
-          const rightZ = -Math.sin(yaw) * whiskerSide;
-          b.mesh.position.set(
-            phys.posX - Math.sin(yaw) * 0.85 + rightX + (Math.random() - 0.5) * 0.1,
-            -phys.depthM + breathBobY + 0.16,
-            phys.posZ - Math.cos(yaw) * 0.85 + rightZ + (Math.random() - 0.5) * 0.1
-          );
+          // Step 17: Emit bubbles directly from RegulatorMouth node in world space
+          if (playerDiverHandle.regMouth) {
+            playerDiverHandle.regMouth.getWorldPosition(b.mesh.position);
+            const whiskerSide = exhaleCursor % 2 === 0 ? -0.06 : 0.06;
+            b.mesh.position.x += Math.cos(yaw) * whiskerSide + (Math.random() - 0.5) * 0.05;
+            b.mesh.position.z += -Math.sin(yaw) * whiskerSide + (Math.random() - 0.5) * 0.05;
+          } else {
+            const whiskerSide = exhaleCursor % 2 === 0 ? -0.14 : 0.14;
+            const rightX = Math.cos(yaw) * whiskerSide;
+            const rightZ = -Math.sin(yaw) * whiskerSide;
+            b.mesh.position.set(
+              phys.posX - Math.sin(yaw) * 0.85 + rightX + (Math.random() - 0.5) * 0.1,
+              -phys.depthM + breathBobY + 0.16,
+              phys.posZ - Math.cos(yaw) * 0.85 + rightZ + (Math.random() - 0.5) * 0.1
+            );
+          }
         } else {
           camera.getWorldDirection(camDir);
           b.mesh.position
@@ -3026,8 +3044,23 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      // Item 26 + Proposal 8: Turn on buddy dive torches & transparent light cones during night or low-visibility dives
+      // Item 26 + Proposal 8 + LOD + 1.8m Boids Separation:
       buddies.forEach((b, idx) => {
+        const distCam = b.group.position.distanceTo(camera.position);
+        b.group.visible = distCam < 34;
+        if (!b.group.visible) return;
+        // 1.8m buddy separation to prevent inter-buddy clipping
+        for (let j = 0; j < buddies.length; j++) {
+          if (j === idx) continue;
+          const ox = b.group.position.x - buddies[j].group.position.x;
+          const oz = b.group.position.z - buddies[j].group.position.z;
+          const od = Math.hypot(ox, oz);
+          if (od > 0.01 && od < 1.8) {
+            const push = (1.8 - od) * 0.015;
+            b.group.position.x += (ox / od) * push;
+            b.group.position.z += (oz / od) * push;
+          }
+        }
         const torchOn = phys.isNightDive || phys.lowVisibilityActive;
         b.torchLight.intensity = torchOn ? 5.5 : 0;
         const bCone = b.group.userData.torchCone as THREE.Mesh | undefined;

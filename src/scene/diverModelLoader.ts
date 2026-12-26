@@ -15,6 +15,11 @@ const DIVER_VARIANT_URLS: string[] = Object.keys(diverVariants)
 
 export interface DiverInstanceHandle {
   group: THREE.Group;
+  spine?: THREE.Object3D | null;
+  head?: THREE.Object3D | null;
+  armL?: THREE.Object3D | null;
+  armR?: THREE.Object3D | null;
+  regMouth?: THREE.Object3D | null;
   kneeL: THREE.Object3D | null;
   kneeR: THREE.Object3D | null;
   finL: THREE.Object3D | null;
@@ -89,12 +94,17 @@ export async function createInlinedDiverInstance(
       action.play();
     }
 
+    const spine = model.getObjectByName('Spine') ?? null;
+    const head = model.getObjectByName('Head') ?? null;
+    const armL = model.getObjectByName('Arm_L') ?? null;
+    const armR = model.getObjectByName('Arm_R') ?? null;
+    const regMouth = model.getObjectByName('RegulatorMouth') ?? null;
     const kneeL = model.getObjectByName('Knee_L') ?? null;
     const kneeR = model.getObjectByName('Knee_R') ?? null;
     const finL = model.getObjectByName('Fin_L') ?? null;
     const finR = model.getObjectByName('Fin_R') ?? null;
 
-    return { group: root, kneeL, kneeR, finL, finR, mixer, torchLight };
+    return { group: root, spine, head, armL, armR, regMouth, kneeL, kneeR, finL, finR, mixer, torchLight };
   } catch (err) {
     console.warn('[DiverGLB] Failed to parse diver GLB, using fallback:', err);
     const fallbackSuit = new THREE.MeshStandardMaterial({

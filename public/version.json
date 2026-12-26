@@ -1,12 +1,12 @@
 {
-  "version": "2.6.7",
-  "buildId": "2026.12.26.2035",
-  "updatedAt": "2026-12-26T11:35:45.501Z",
+  "version": "2.7.0",
+  "buildId": "2026.12.26.2055",
+  "updatedAt": "2026-12-26T11:55:58.231Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.6.7/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.7.0/PolarBearDiving.apk",
   "changelog": [
-    "修正 Bug 1：PADI 技巧示範（🎓）與潛伴手勢每趟潛水限領取 1 次分數，防止重複刷分",
-    "修正 Bug 2：水中生物百科全書全面改用 Gemini 生成之真實海底生態攝影照片取代原本的卡通 SVG 圖案",
-    "修正 Bug 3：商店購買並裝備的器材（氣瓶閃燈、水下相機雙臂燈架、UV 螢光燈、防霧凝膠、高亮度攝影燈等）即時呈現於 3D 潛水員身上、光影效果與右上角裝備列"
+    "潛水員模型 20 項全面升級：解剖學放樣身材、半透明面鏡與真實雙眼眉毛、濕髮邊緣、防寒衣皺摺與對比色片、發光腕式電腦錶、不鏽鋼 D-Ring、殘壓/備用二級頭管、不鏽鋼彈簧帶蛙鞋、呼吸胸腔擴張、手電筒 IK、精準調節器吐氣口與遠距 LOD",
+    "新增「日本・本栖湖高山淡水潛水（海拔 900m）」潛點與 Blender 3D 火山熔岩／沉木地形，實作高山氣壓換算 NDL 與淡水低浮力物理",
+    "匯入多項 UX 與安全邏輯升級：MOD/CNS% 計算、岸潛 1.4m 水面下潛、強流耗氣加成、施放浮力帶平穩檢查、夜潛護眼紅光 HUD、上方滑動漸層提示、潛水簡報小抄與相機 AR 海洋預覽"
   ]
 }

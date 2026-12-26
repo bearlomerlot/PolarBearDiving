@@ -774,4 +774,36 @@ export const DIVE_SITES: DiveSite[] = [
     },
     landmarks: [],
   },
+  {
+    id: 'lake-motosu-altitude',
+    name: '🗻 日本・本栖湖 高山淡水潛水 (Lake Motosu Altitude Dive)',
+    region: 'Yamanashi, Mt. Fuji, Japan (35.46°N · 900m Elevation)',
+    latitude: 35.46,
+    climate: 'temperate',
+    topography: 'steep-wall',
+    maxDepthM: 28,
+    altitudeM: 900,
+    isFreshwater: true,
+    summerSurfaceTempC: 21.0,
+    winterSurfaceTempC: 6.5,
+    thermoclineDepthM: 12,
+    thermoclineDropC: 5.5,
+    visibilityM: 22,
+    baseCurrentSpeedMs: 0.08,
+    currentDirectionDeg: 0,
+    description:
+      '位於富士山麓海拔 900 公尺的高山淡水湖潛點。湖底保留完整的富士山熔岩斷層崖壁、水下沉木森林與火山泥沸泉口，淡水浮力比海水低約 2.5% 且高山氣壓需換算理論深度。',
+    culturalHistory:
+      '本栖湖為富士五湖中最深且最清澈的湖泊，日圓千元紙鈔背面的逆富士即取景於此；同時也是日本高山潛水證照（Altitude Diver）最經典的訓練聖地。',
+    panorama: {
+      palette: {
+        surface: '#67e8f9',
+        midwater: '#0369a1',
+        deep: '#082f49',
+        seabed: '#475569',
+        sunbeam: '#bae6fd',
+      },
+    },
+    landmarks: [],
+  },
 ];

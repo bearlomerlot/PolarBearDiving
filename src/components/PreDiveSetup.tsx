@@ -184,6 +184,9 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   const [adminOpen, setAdminOpen] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [emailSentMsg, setEmailSentMsg] = useState('');
+  const [arPreviewOpen, setArPreviewOpen] = useState(false);
+  const [arStatus, setArStatus] = useState('');
+  const arVideoRef = React.useRef<HTMLVideoElement | null>(null);
   const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
   const [fbCfg, setFbCfg] = useState<FirebaseRoomConfig>(firebaseConfig);
   const [showFbCfg, setShowFbCfg] = useState(false);
@@ -326,6 +329,25 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               {checkingUpdate ? ex.checkingUpdate : ex.checkUpdateBtn}
             </button>
           )}
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => {
+              setArPreviewOpen(true);
+              setArStatus('啟動相機中...');
+              navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
+                .then((stream) => {
+                  if (arVideoRef.current) {
+                    arVideoRef.current.srcObject = stream;
+                  }
+                  setArStatus('');
+                })
+                .catch(() => setArStatus('⚠️ 無法開啟相機（請確認瀏覽器相機權限或於支援裝置使用 AR 模式）'));
+            }}
+            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            📷 AR 海洋預覽
+          </button>
           <button
             type="button"
             className="chip-btn"
@@ -1412,6 +1434,11 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     onClick={() => {
                       const csv = exportDiveLogCsv(logbook);
                       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                      const file = new File([blob], `PolarBearDiving_Logbook_${new Date().toISOString().slice(0, 10)}.csv`, { type: 'text/csv' });
+                      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file], title: 'PolarBearDiving Logbook' }).catch(() => {});
+                        return;
+                      }
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
                       a.href = url;
@@ -1480,6 +1507,43 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
       )}
       <EncyclopediaModal open={encyclopediaOpen} onClose={() => setEncyclopediaOpen(false)} />
       <WorldDiveMapModal open={worldMapOpen} onClose={() => setWorldMapOpen(false)} />
+      {arPreviewOpen && (
+        <div
+          className="entry-modal-backdrop"
+          onClick={() => {
+            const s = arVideoRef.current?.srcObject as MediaStream | null;
+            s?.getTracks().forEach((tr) => tr.stop());
+            setArPreviewOpen(false);
+          }}
+        >
+          <div className="dive-computer-card" style={{ maxWidth: 480, width: '92vw', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div className="dc-header">
+              <span>📷 AR 實景海洋投影預覽</span>
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={() => {
+                  const s = arVideoRef.current?.srcObject as MediaStream | null;
+                  s?.getTracks().forEach((tr) => tr.stop());
+                  setArPreviewOpen(false);
+                }}
+              >
+                {t.ui.closeBtn}
+              </button>
+            </div>
+            <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#020617', minHeight: 240, display: 'grid', placeItems: 'center' }}>
+              <video ref={arVideoRef} autoPlay playsInline muted style={{ width: '100%', maxHeight: 320, objectFit: 'cover' }} />
+              <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 12 }}>
+                <div style={{ background: 'rgba(2,16,28,0.65)', padding: '4px 10px', borderRadius: 999, alignSelf: 'center', fontSize: '0.78rem', color: '#7dd3fc' }}>
+                  🤿 {site.name} · {site.maxDepthM}m
+                </div>
+                <div style={{ fontSize: '2.4rem', filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.6))' }}>🐢 🦈 🐠</div>
+                {arStatus && <div style={{ background: 'rgba(15,23,42,0.85)', padding: 8, borderRadius: 8, fontSize: '0.78rem', color: '#fde68a' }}>{arStatus}</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {progression && onUpdateProgression && (
         <AdminPanelModal
           open={adminOpen}

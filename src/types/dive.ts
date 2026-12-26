@@ -184,6 +184,10 @@ export interface DiveSite {
   climate: ClimateZone;
   topography: TopographyType;
   maxDepthM: number;
+  /** Elevation above sea level in meters (for Altitude Diving physics) */
+  altitudeM?: number;
+  /** True for freshwater lakes (2.5% less buoyant than seawater) */
+  isFreshwater?: boolean;
   /** Base surface temperature in warmest month (°C) */
   summerSurfaceTempC: number;
   /** Base surface temperature in coldest month (°C) */
@@ -308,6 +312,10 @@ export interface PhysicsState {
   po2Warning: boolean;
   /** True when PO2 exceeds 1.60 bar (CNS toxicity lock) */
   po2Critical?: boolean;
+  /** Maximum Operating Depth (m) for current gas mix */
+  modDepthM?: number;
+  /** Cumulative CNS oxygen toxicity (%) */
+  cnsPercent?: number;
   /** True when tank <= 5 bar */
   outOfAirEmergency?: boolean;
   /** True when drysuit has insufficient air > 12m */

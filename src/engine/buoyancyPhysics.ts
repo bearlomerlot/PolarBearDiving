@@ -205,6 +205,8 @@ export function createInitialPhysicsState(
     ascentRateAlert: false,
     po2Bar: startATA * (profile.certification === 'nitrox' ? 0.32 : 0.21),
     po2Warning: false,
+    modDepthM: profile.certification === 'nitrox' ? 33.7 : 56.7,
+    cnsPercent: 0,
     lowAirWarning: 'none',
     flashlightBattery: 1.0,
     dpvBattery: 1.0,
@@ -220,6 +222,7 @@ function computeNetBuoyancyKg(params: {
   drysuitAirLiters: number;
   tankPressureBar: number;
   lungBuoyancyKg: number;
+  isFreshwater?: boolean;
 }): number {
   const {
     profile,
@@ -229,14 +232,16 @@ function computeNetBuoyancyKg(params: {
     drysuitAirLiters,
     tankPressureBar,
     lungBuoyancyKg,
+    isFreshwater = false,
   } = params;
 
   const pressureATA = 1 + depthM / 10;
   const suit = EXPOSURE_SUITS[gear.suitId];
   const cylinder = CYLINDERS[gear.cylinderId];
 
-  // 1. Diver body natural buoyancy
-  const bodyB = estimateDiverBodyBuoyancyKg(profile);
+  // 1. Diver body natural buoyancy (freshwater is ~2.5% less buoyant than seawater)
+  const freshwaterOffsetKg = isFreshwater ? -profile.weightKg * 0.025 : 0;
+  const bodyB = estimateDiverBodyBuoyancyKg(profile) + freshwaterOffsetKg;
 
   // 2. Exposure suit buoyancy (Boyle's Law compression on neoprene gas bubbles)
   const suitNonCompressible =
@@ -291,6 +296,10 @@ export interface StepPhysicsParams {
   lowVisibilityActive: boolean;
   /** Vertical ocean current surge (+ pushes down, - lifts up) */
   surgeVerticalMs: number;
+  /** Elevation above sea level (m) for Altitude Diving atmospheric conversion */
+  altitudeM?: number;
+  /** True for freshwater lakes (Lake Motosu) */
+  isFreshwater?: boolean;
   /** Optional admin tuning overrides */
   adminOverrides?: AdminPhysicsOverrides;
 }
@@ -315,6 +324,8 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     isNightDive,
     lowVisibilityActive,
     surgeVerticalMs,
+    altitudeM = 0,
+    isFreshwater = false,
     adminOverrides = DEFAULT_ADMIN_PHYSICS,
   } = params;
 
@@ -322,7 +333,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   const suit = EXPOSURE_SUITS[gear.suitId];
   const cylinder = CYLINDERS[gear.cylinderId];
 
-  const prevATA = 1 + state.depthM / 10;
+  // Altitude Diving: surface pressure drops with elevation (~0.898 ATA at 900m Lake Motosu)
+  const surfaceAta = Math.exp(-Math.max(0, altitudeM) / 8400);
+  const prevATA = surfaceAta + state.depthM / 10;
 
   // 1. Continuous finning exertion tracking (ramps up air consumption when moving continuously)
   const isSwimming = controls.moveForward || controls.moveBackward;
@@ -390,12 +403,15 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   const baseExertion = isSwimming
     ? 1.55 + (exertionSeconds / 20) * 1.05
     : 1.0 + (exertionSeconds / 20) * 0.35;
+  const currentEffortMult =
+    isSwimming && currentSpeedMs > 0.45 ? 1 + Math.min(0.45, (currentSpeedMs - 0.45) * 0.35) : 1.0;
   const exertionFactor =
     (isSwimming ? baseExertion * kickParams.sacMultiplier : baseExertion) *
     suitSacMult *
     coldWaterSacMult *
     ballastDragMult *
-    hypothermiaSacMult;
+    hypothermiaSacMult *
+    currentEffortMult;
   // Item 1: Surface snorkel at <= 1.0m does not drain tank air
   const breathingLitersSurface = isSurfaceSnorkel
     ? 0
@@ -448,6 +464,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     drysuitAirLiters,
     tankPressureBar,
     lungBuoyancyKg,
+    isFreshwater,
   });
 
   // Gentler upward buoyancy response so ascent speed is smooth & controllable
@@ -536,11 +553,13 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   const nextZ = clamp(state.posZ + worldVz * safeDt, -185, 185);
   const stepDist = Math.hypot(nextX - state.posX, nextZ - state.posZ);
 
+  // Altitude Diving: theoretical ocean-equivalent depth = depthM / surfaceAta
+  const altitudeEqDepth = altitudeM > 50 ? depthM / surfaceAta : depthM;
   // PADI RDP / Buhlmann-style NDL with Equivalent Air Depth (EAD) for EANx32 Nitrox
   const eadDepth =
     profile.certification === 'nitrox'
-      ? Math.max(1, ((depthM + 10) * (1 - 0.32)) / 0.79 - 10)
-      : depthM;
+      ? Math.max(1, ((altitudeEqDepth + 10) * (1 - 0.32)) / 0.79 - 10)
+      : altitudeEqDepth;
   const ndlTableCap =
     eadDepth <= 10
       ? 205
@@ -576,7 +595,10 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     : 0;
   const forcedDecompHold = Boolean(state.forcedDecompHold || consecutiveFastAscentSec >= 3.0);
   const o2Fraction = profile.certification === 'nitrox' ? 0.32 : 0.21;
-  const po2Bar = newATA * o2Fraction;
+  const modDepthM = Math.round(((1.4 / o2Fraction - surfaceAta) * 10) * 10) / 10;
+  const po2Bar = (surfaceAta + depthM / 10) * o2Fraction;
+  const cnsRatePerMin = po2Bar > 1.6 ? 2.2 : po2Bar > 1.4 ? 0.85 : po2Bar > 1.0 ? 0.35 : 0.08;
+  const cnsPercent = Math.min(100, (state.cnsPercent || 0) + (safeDt / 60) * cnsRatePerMin);
   const po2Warning = po2Bar > 1.40;
   const po2Critical = po2Bar > 1.60;
   const outOfAirEmergency = tankPressureBar <= 5;
@@ -615,6 +637,8 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     po2Bar,
     po2Warning,
     po2Critical,
+    modDepthM,
+    cnsPercent,
     outOfAirEmergency,
     drysuitSqueeze,
     forcedDecompHold,

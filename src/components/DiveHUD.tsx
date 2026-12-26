@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -121,6 +121,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   onOpenTutorial,
   onExitDive,
 }) => {
+  const [briefOpen, setBriefOpen] = useState(false);
+
   const buoyancyClass =
     physics.buoyancyState === 'Neutral'
       ? 'neutral'
@@ -162,7 +164,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   );
 
   return (
-    <div className={`dive-hud compact-hud-root ${colorblindMode ? 'colorblind-mode' : ''}`}>
+    <div className={`dive-hud compact-hud-root ${colorblindMode ? 'colorblind-mode' : ''} ${physics.isNightDive ? 'night-vision-hud' : ''}`}>
       {/* Unified Compact Graphical Top Bar */}
       <div className="compact-hud-bar" style={proViewMode ? { opacity: 0.62, transition: 'opacity 0.2s' } : undefined}>
         {/* Left: Compass + Core Dive Metrics (Graphical, minimal text) */}
@@ -355,6 +357,9 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               <button type="button" className="hud-pill compact-pill" onClick={onToggleFullscreen} title="Fullscreen">
                 <span>⛶</span>
               </button>
+          <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title="潛水簡報小抄">
+            <span>📋</span>
+          </button>
           <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
             <span>?</span>
           </button>
@@ -389,6 +394,15 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
 
       {/* TOP-RIGHT PASSIVE STATUS DOCK (Lunar, Bounty, Challenge, Buddy Signals, Room, Instructor) */}
       <div className="hud-passive-dock">
+        {briefOpen && (
+          <div style={{ pointerEvents: 'auto', padding: '8px 10px', borderRadius: 12, background: 'rgba(2, 16, 28, 0.92)', border: '1px solid rgba(56, 189, 248, 0.45)', fontSize: '0.72rem', color: '#e0f2fe', maxWidth: 260, lineHeight: 1.45 }}>
+            <div style={{ fontWeight: 800, color: '#7dd3fc', marginBottom: 3 }}>📋 {site.name}</div>
+            <div>最大深度：{maxAllowedDepthM}m · 能見度：{site.visibilityM}m</div>
+            {site.altitudeM ? <div>🗻 高山淡水湖：海拔 {site.altitudeM}m (淡水)</div> : null}
+            <div>MOD：{physics.modDepthM ?? 56.7}m · CNS：{(physics.cnsPercent ?? 0).toFixed(1)}%</div>
+            {physics.distanceTraveledM > 15 && <div>🏠 返航方位：{Math.round(anchorBearingDeg)}°</div>}
+          </div>
+        )}
         {(lunarPhaseLabel || bountyTargetName) && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {lunarPhaseLabel && (

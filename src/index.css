@@ -1763,6 +1763,9 @@ input[type='range'] {
     touch-action: pan-x;
     scrollbar-width: none;
     pointer-events: auto;
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+    padding-right: 16px;
   }
   .compact-hud-metrics::-webkit-scrollbar {
     display: none;
@@ -1778,7 +1781,10 @@ input[type='range'] {
     scrollbar-width: none;
     cursor: grab;
     padding-bottom: 2px;
+    padding-right: 16px;
     pointer-events: auto;
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 90%, transparent 100%);
   }
   .compact-hud-actions::-webkit-scrollbar {
     display: none;
@@ -1874,4 +1880,14 @@ input[type='range'] {
 .colorblind-mode .compact-chip.alert {
   border-color: #fde047 !important;
   background: rgba(161, 98, 7, 0.75) !important;
+}
+
+/* Night-Vision Red HUD mode for low-glare night dives */
+.night-vision-hud .compact-hud-bar {
+  background: rgba(24, 5, 8, 0.82);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+.night-vision-hud .compact-chip {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.25);
 }

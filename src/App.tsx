@@ -669,7 +669,7 @@ export const App: React.FC = () => {
     };
     setSite(activeSite);
 
-    const startDepth = 8.0;
+    const startDepth = plan.entryMethod === 'shore' ? 1.4 : 8.0;
     const initialTemp = computeWaterTemperatureC(activeSite, month, startDepth);
     const carriedNitrogen = computeCurrentResidualNitrogenMin(sessionNitrogen);
     const initialPhys = createInitialPhysicsState(
@@ -679,6 +679,10 @@ export const App: React.FC = () => {
       plan.entryMethod,
       carriedNitrogen
     );
+    initialPhys.depthM = startDepth;
+    if (initialTemp < 10 && gear.suitId === 'wetsuit-3mm') {
+      showToast('🥶 警告：水溫低於 10°C，3mm 濕衣嚴重保暖不足，建議改穿寒帶乾衣！');
+    }
     physicsRef.current = initialPhys;
     setPhysics(initialPhys);
     setControls(EMPTY_CONTROLS);
@@ -776,6 +780,10 @@ export const App: React.FC = () => {
 
   const handleDeployDsmb = () => {
     if (safetyStopRef.current.dsmbDeployed || safetyStopRef.current.dsmbChoice === 'none') return;
+    if (Math.abs(physicsRef.current.verticalVelocityMs) > 0.25) {
+      showToast('⚠️ 施放浮力帶時請先穩定中性浮力（垂直速度須低於 0.25 m/s）！');
+      return;
+    }
     const next: SafetyStopState = {
       ...safetyStopRef.current,
       dsmbDeployed: true,
@@ -1066,6 +1074,8 @@ export const App: React.FC = () => {
         isNightDive,
         lowVisibilityActive,
         surgeVerticalMs: surgeVerticalMs + customVerticalSurge,
+        altitudeM: site.altitudeM,
+        isFreshwater: site.isFreshwater,
         adminOverrides: {
           ...adminPhysics,
           gearSpeedMult: gearBonuses.speedMult,
