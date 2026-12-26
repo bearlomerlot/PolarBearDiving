@@ -88,6 +88,7 @@ interface DiveSceneCanvasProps {
   thirdPerson?: boolean;
   wetsuitColorHex?: string;
   finColorHex?: string;
+  equippedGear?: string[];
   trimTiltRatio?: number;
   onBuddyDistanceUpdate?: (distM: number) => void;
   onTurtleTouch?: () => void;
@@ -1342,6 +1343,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   thirdPerson = false,
   wetsuitColorHex = '#0f172a',
   finColorHex = '#facc15',
+  equippedGear = [],
   trimTiltRatio = 0,
   onBuddyDistanceUpdate,
   onTurtleTouch,
@@ -1364,6 +1366,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   thirdPersonRef.current = thirdPerson;
   const trimTiltRef = useRef<number>(trimTiltRatio);
   trimTiltRef.current = trimTiltRatio;
+  const equippedGearSetRef = useRef<Set<string>>(new Set(equippedGear));
+  equippedGearSetRef.current = new Set(equippedGear);
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
 
@@ -2400,6 +2404,32 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         );
         spgGauge.position.set(-0.22, -0.05, 0.08);
         h.group.add(hoseMesh, spgGauge);
+
+        // Bug 3 Fix: Visibly attach purchased shop gear onto 3D diver
+        const eq = equippedGearSetRef.current;
+        if (eq.has('beacon-strobe-mini')) {
+          const strobeMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.036, 10, 8),
+            new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.6 })
+          );
+          strobeMarker.position.set(0, 0.34, 0.56);
+          h.group.add(strobeMarker);
+        }
+        if (eq.has('camera-tray-arms') || eq.has('dome-port-6in') || eq.has('video-light-5000')) {
+          const rigGroup = new THREE.Group();
+          const housing = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 0.11, 0.10),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.3, metalness: 0.6 })
+          );
+          const port = new THREE.Mesh(
+            new THREE.SphereGeometry(0.055, 12, 10),
+            new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.1, metalness: 0.2 })
+          );
+          port.position.set(0, 0, -0.06);
+          rigGroup.add(housing, port);
+          rigGroup.position.set(0, -0.22, -0.58);
+          h.group.add(rigGroup);
+        }
         scene.add(h.group);
         playerDiverHandle = h;
       })
@@ -2810,8 +2840,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             ? baseExp + 0.05
             : baseExp;
 
-      // Proposal 10: Cold-water mask condensation & surfacing water droplets
-      const isCold = phys.waterTempC < 18;
+      // Proposal 10: Cold-water mask condensation & surfacing water droplets (Anti-fog gel prevents fogging!)
+      const hasAntiFog = equippedGearSetRef.current.has('anti-fog-gel');
+      const isCold = !hasAntiFog && phys.waterTempC < 18;
       if (isCold !== maskColdFogRef.current) {
         maskColdFogRef.current = isCold;
         setMaskColdFog(isCold);
@@ -2875,11 +2906,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const targetFog = phys.lowVisibilityActive ? 0.095 : baseVisFog;
       fogObj.density += (targetFog - fogObj.density) * 0.05;
 
-      // Low beam stays gentle & warm; High beam shines noticeably brighter & farther
-      const beamPower: Record<FlashlightMode, number> = { off: 0, low: 45, high: 165 };
+      // Low beam stays gentle & warm; High beam shines noticeably brighter & farther (UV / Video Light gear reflected)
+      const hasVideoLight = equippedGearSetRef.current.has('video-light-5000');
+      const hasUvLight = equippedGearSetRef.current.has('uv-fluoro-light');
+      const beamPower: Record<FlashlightMode, number> = {
+        off: 0,
+        low: hasVideoLight ? 62 : 45,
+        high: hasVideoLight ? 210 : 165,
+      };
       flashlight.intensity = beamPower[ctrl.flashlightMode];
       flashlight.distance = ctrl.flashlightMode === 'high' ? 115 : 85;
-      flashlight.color.set('#fde68a');
+      flashlight.color.set(hasUvLight && phys.isNightDive ? '#c084fc' : '#fde68a');
       flashlight.penumbra = ctrl.flashlightMode === 'high' ? 0.65 : 0.78;
       torchFillLight.intensity = ctrl.flashlightMode === 'off' ? 0 : ctrl.flashlightMode === 'low' ? 4.5 : 18.0;
       torchFillLight.distance = ctrl.flashlightMode === 'high' ? 38 : 26;

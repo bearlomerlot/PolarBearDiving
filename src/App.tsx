@@ -376,6 +376,9 @@ export const App: React.FC = () => {
   const sandKickActiveRef = useRef<boolean>(false);
   const nextEqualizeDepthRef = useRef<number>(3.5);
   const teddyPhotographedRef = useRef<boolean>(false);
+  const padiExamUsedRef = useRef<boolean>(false);
+  const [padiExamDone, setPadiExamDone] = useState<boolean>(false);
+  const buddySignalUsedRef = useRef<Set<string>>(new Set());
   const [isInAppBrowser] = useState<boolean>(() =>
     typeof navigator !== 'undefined' && /LINE|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)
   );
@@ -693,6 +696,9 @@ export const App: React.FC = () => {
     setEqualizeNeeded(false);
     nextEqualizeDepthRef.current = 3.5;
     teddyPhotographedRef.current = false;
+    padiExamUsedRef.current = false;
+    setPadiExamDone(false);
+    buddySignalUsedRef.current = new Set();
     safetyStopOutOfZoneSecRef.current = 0;
     photoSpeciesCountRef.current = {};
     setCapturedPhotos([]);
@@ -1845,6 +1851,7 @@ export const App: React.FC = () => {
           thirdPerson={thirdPerson}
           wetsuitColorHex={progression.wetsuitColorHex}
           finColorHex={progression.finColorHex}
+          equippedGear={progression.equippedGear || progression.unlockedGear || []}
           trimTiltRatio={drysuitLegGasHigh ? 1.0 : trimLost ? 0.65 : 0}
           onBuddyDistanceUpdate={setBuddyDistanceM}
           onTurtleTouch={handleTurtleTouch}
@@ -1913,17 +1920,30 @@ export const App: React.FC = () => {
         }}
         onBuddySignal={(sig) => {
           audioHaptics.playDiscoveryChime();
+          const alreadyUsed = buddySignalUsedRef.current.has(sig);
+          buddySignalUsedRef.current.add(sig);
           const msgMap = {
-            ok: '👌 已向潛伴打出 OK 手勢！（+20 分）',
-            'half-air': `⛽ 通知潛伴氣瓶殘壓 ${Math.round(physics.tankPressureBar)} bar！（+15 分）`,
-            look: '🦈 揮手示意潛伴來看海洋大物！（+20 分）',
-            problem: '⚠️ 向潛伴打出注意警示手勢！（+15 分）',
+            ok: '👌 已向潛伴打出 OK 手勢！',
+            'half-air': `⛽ 通知潛伴氣瓶殘壓 ${Math.round(physics.tankPressureBar)} bar！`,
+            look: '🦈 揮手示意潛伴來看海洋大物！',
+            problem: '⚠️ 向潛伴打出注意警示手勢！',
           };
-          scoreRef.current += sig === 'ok' || sig === 'look' ? 20 : 15;
+          if (alreadyUsed) {
+            showToast(`${msgMap[sig]}（本趟此手勢已領取過分數）`);
+            return;
+          }
+          const pts = sig === 'ok' || sig === 'look' ? 20 : 15;
+          scoreRef.current += pts;
           setScore(Math.round(scoreRef.current));
-          showToast(msgMap[sig]);
+          showToast(`${msgMap[sig]}（+${pts} 分）`);
         }}
         onPadiSkillExam={() => {
+          if (padiExamUsedRef.current) {
+            showToast('🎓 本趟潛水已完成 PADI 實技測驗示範（單次潛水限領 1 次分數）');
+            return;
+          }
+          padiExamUsedRef.current = true;
+          setPadiExamDone(true);
           scoreRef.current += 80;
           setScore(Math.round(scoreRef.current));
           const examTag = physics.buoyancyState === 'Neutral' ? '5m-中性懸浮' : '水下面鏡排水';
@@ -1941,6 +1961,8 @@ export const App: React.FC = () => {
         bountyTargetName={speciesList[0]?.species.commonName}
         colorblindMode={colorblindMode}
         missions={missions}
+        padiExamDone={padiExamDone}
+        equippedGear={progression.equippedGear || progression.unlockedGear || []}
         multiplayer={multiplayer}
         onLeaveRoom={handleLeaveRoom}
         onToggleGyro={handleToggleGyro}

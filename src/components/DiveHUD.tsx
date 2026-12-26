@@ -20,6 +20,7 @@ import { MultiplayerSnapshot } from '../engine/multiplayerRoom';
 import { formatDirectionLabel } from '../engine/environmentEngine';
 import { computePressureGroup } from '../engine/buoyancyPhysics';
 import { Translations, getExtraUiForT } from '../i18n/translations';
+import { GEAR_SHOP_CATALOG } from '../engine/progressionStore';
 
 interface DiveHUDProps {
   t: Translations;
@@ -51,6 +52,8 @@ interface DiveHUDProps {
   bountyTargetName?: string;
   colorblindMode?: boolean;
   missions: DiveMission[];
+  padiExamDone?: boolean;
+  equippedGear?: string[];
   multiplayer: MultiplayerSnapshot;
   onLeaveRoom: () => void;
   onToggleGyro: () => void;
@@ -99,6 +102,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   bountyTargetName,
   colorblindMode = false,
   missions: _missions,
+  padiExamDone = false,
+  equippedGear = [],
   multiplayer,
   onLeaveRoom,
   onToggleGyro,
@@ -356,11 +361,12 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           {onPadiSkillExam && (
             <button
               type="button"
-              className="hud-pill compact-pill"
+              className={`hud-pill compact-pill ${padiExamDone ? 'active' : ''}`}
+              style={padiExamDone ? { opacity: 0.65 } : undefined}
               onClick={onPadiSkillExam}
-              title="PADI 水下技巧測驗（面鏡排水／中性懸浮）"
+              title="PADI 水下技巧測驗（單次潛水限 1 次）"
             >
-              <span>🎓 技巧</span>
+              <span>{padiExamDone ? '✅ 技巧' : '🎓 技巧'}</span>
             </button>
           )}
             </>
@@ -448,6 +454,31 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 </button>
               </>
             )}
+          </div>
+        )}
+        {equippedGear.length > 0 && (
+          <div
+            style={{
+              padding: '2px 7px',
+              borderRadius: 999,
+              background: 'rgba(15, 23, 42, 0.76)',
+              border: '1px solid rgba(56, 189, 248, 0.36)',
+              color: '#7dd3fc',
+              fontSize: '0.64rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 3,
+              maxWidth: '100%',
+              overflow: 'hidden',
+            }}
+            title={`已裝備 ${equippedGear.length} 項商店裝備`}
+          >
+            <span>🎒</span>
+            {equippedGear.slice(0, 6).map((gid) => {
+              const g = GEAR_SHOP_CATALOG.find((x) => x.id === gid);
+              return g ? <span key={gid}>{g.icon}</span> : null;
+            })}
+            {equippedGear.length > 6 && <span>+{equippedGear.length - 6}</span>}
           </div>
         )}
         {multiplayer.status === 'connected' && (
