@@ -1552,7 +1552,11 @@ input[type='range'] {
   background: rgba(3, 19, 32, 0.78);
   border: 1px solid rgba(186, 230, 253, 0.25);
   backdrop-filter: blur(10px);
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
   scrollbar-width: none;
 }
 
@@ -1566,6 +1570,7 @@ input[type='range'] {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  touch-action: pan-x;
 }
 
 .compact-compass {
@@ -1746,9 +1751,25 @@ input[type='range'] {
   .compact-hud-bar {
     flex-wrap: wrap;
     gap: 6px;
+    overflow-x: visible;
+  }
+  .compact-hud-metrics {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .compact-hud-metrics::-webkit-scrollbar {
+    display: none;
   }
   .compact-hud-actions {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     flex-wrap: nowrap;
@@ -1757,6 +1778,7 @@ input[type='range'] {
     scrollbar-width: none;
     cursor: grab;
     padding-bottom: 2px;
+    pointer-events: auto;
   }
   .compact-hud-actions::-webkit-scrollbar {
     display: none;
@@ -1770,12 +1792,12 @@ input[type='range'] {
     max-width: 52vw;
   }
   .compact-alert-stack {
-    bottom: max(150px, calc(env(safe-area-inset-bottom) + 142px));
-    width: min(84vw, 340px);
+    bottom: max(192px, calc(env(safe-area-inset-bottom) + 184px));
+    width: min(82vw, 330px);
   }
   .discovery-toast {
-    bottom: max(206px, calc(env(safe-area-inset-bottom) + 198px));
-    max-width: min(84vw, 340px);
+    bottom: max(246px, calc(env(safe-area-inset-bottom) + 238px));
+    max-width: min(82vw, 330px);
   }
   .bcd-btn {
     width: clamp(68px, 19vw, 94px) !important;

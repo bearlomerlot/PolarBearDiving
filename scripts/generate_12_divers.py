@@ -141,14 +141,15 @@ def create_tube_along_points(name, points, radii, mat, parent, segs=12, subsurf=
 
 def build_realistic_fin(name, fin_mat, bcd_mat, parent, h_sc):
     """Builds a sculpted open-heel scuba fin with foot pocket, heel strap, side rails & center ribs."""
-    # 1. Ergonomic Bootie / Foot Pocket
+    # 1. Ergonomic Bootie / Foot Pocket (seamless ankle overlap so zero gap ever appears)
     pocket_rings = [
-        (0.0,  0.04 * h_sc,  0.01, 0.050, 0.052, 0.0, 0.0),
-        (0.0, -0.02 * h_sc,  0.00, 0.056, 0.054, 0.0, 0.0),
-        (0.0, -0.11 * h_sc, -0.02, 0.058, 0.042, 0.0, 0.0),
-        (0.0, -0.17 * h_sc, -0.03, 0.052, 0.024, 0.0, 0.0),
+        (0.0,  0.055 * h_sc,  0.00, 0.043, 0.045, 0.0, 0.0),
+        (0.0,  0.010 * h_sc,  0.00, 0.048, 0.050, 0.0, 0.0),
+        (0.0, -0.040 * h_sc, -0.01, 0.053, 0.048, 0.0, 0.0),
+        (0.0, -0.110 * h_sc, -0.02, 0.055, 0.036, 0.0, 0.0),
+        (0.0, -0.165 * h_sc, -0.026, 0.050, 0.020, 0.0, 0.0),
     ]
-    create_loft_mesh(f"{name}_Pocket", pocket_rings, bcd_mat, parent, segs=16, subsurf=1)
+    create_loft_mesh(f"{name}_Pocket", pocket_rings, bcd_mat, parent, segs=18, subsurf=1)
 
     # Heel strap
     create_tube_along_points(
@@ -497,22 +498,22 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         lvalve.data.materials.append(bcd_mat)
         lvalve.parent = root
 
-    # 6. Seamless Articulated Anatomical Legs (Thigh -> Knee_L/R Ball Joint -> Calf -> Bootie -> Fin_L/R)
-    # Using matching spherical joint caps at exact Knee_L/R origin prevents any tearing/clipping at all bend angles.
+    # 6. Seamless Articulated Anatomical Legs (Overlapping Knee Ball-Joint -> Calf -> Integrated Fin)
+    # Thigh extends slightly past Knee_L/R pivot and Calf starts slightly inside it so zero gap ever opens.
     knees = {}
     for side_label, s in (("L", -1), ("R", 1)):
         hip_x = s * 0.098 * hip_w
-        knee_x = s * 0.108 * hip_w
+        knee_x = s * 0.106 * hip_w
         knee_y = -0.68 * h_sc
-        knee_z = 0.035
+        knee_z = 0.028
 
         thigh_rings = [
-            (hip_x, -0.22 * h_sc, 0.00, 0.092 * hip_w, 0.090 * bulk, 0.0, 0.0),
-            ((hip_x + knee_x) * 0.5, -0.45 * h_sc, 0.015, 0.078 * hip_w, 0.076 * bulk, 0.0, 0.05),
-            (knee_x, knee_y + 0.04 * h_sc, knee_z - 0.005, 0.064 * hip_w, 0.064 * bulk, 0.0, 0.0),
-            (knee_x, knee_y, knee_z, 0.059 * hip_w, 0.059 * bulk, 0.0, 0.0),
+            (hip_x, -0.20 * h_sc, 0.00, 0.094 * hip_w, 0.092 * bulk, 0.0, 0.0),
+            ((hip_x + knee_x) * 0.5, -0.44 * h_sc, 0.012, 0.079 * hip_w, 0.078 * bulk, 0.0, 0.05),
+            (knee_x, knee_y + 0.05 * h_sc, knee_z - 0.004, 0.064 * hip_w, 0.064 * bulk, 0.0, 0.0),
+            (knee_x, knee_y - 0.02 * h_sc, knee_z, 0.056 * hip_w, 0.056 * bulk, 0.0, 0.0),
         ]
-        create_loft_mesh(f"Thigh_{side_label}", thigh_rings, suit_mat, root, segs=22, subsurf=1)
+        create_loft_mesh(f"Thigh_{side_label}", thigh_rings, suit_mat, root, segs=24, subsurf=2)
 
         knee = bpy.data.objects.new(f"Knee_{side_label}", None)
         knee.location = (knee_x, knee_y, knee_z)
@@ -520,31 +521,31 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         knee.parent = root
         knees[side_label] = knee
 
-        # Seamless spherical knee cap inside Knee_L/R pivot
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.060 * hip_w, location=(0, 0, 0))
+        # Seamless spherical knee joint inside Knee_L/R pivot
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=14, radius=0.061 * hip_w, location=(0, 0, 0))
         kcap = bpy.context.active_object
-        kcap.scale = (1.0, 1.05, bulk / max(0.01, hip_w))
+        kcap.scale = (1.0, 1.08, bulk / max(0.01, hip_w))
         kcap.data.materials.append(suit_mat)
         set_smooth(kcap, 1)
         kcap.parent = knee
 
         # Sculpted knee pad
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.050, location=(0, -0.015, -0.040 * bulk))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.048, location=(0, -0.02, -0.042 * bulk))
         kpad = bpy.context.active_object
-        kpad.scale = (1.05, 1.45, 0.42)
+        kpad.scale = (1.02, 1.45, 0.38)
         kpad.data.materials.append(bcd_mat)
         set_smooth(kpad, 1)
         kpad.parent = knee
 
-        ankle_local = (0.0, -0.41 * h_sc, 0.055)
+        ankle_local = (0.0, -0.40 * h_sc, 0.032)
         calf_rings = [
-            (0.0,  0.00,        0.000, 0.059 * hip_w, 0.059 * bulk, 0.0, 0.0),
-            (0.0, -0.06 * h_sc, 0.010, 0.061 * hip_w, 0.062 * bulk, 0.0, 0.0),
-            (0.0, -0.17 * h_sc, 0.024, 0.063 * hip_w, 0.065 * bulk, 0.0, 0.0),
-            (0.0, -0.32 * h_sc, 0.045, 0.044 * hip_w, 0.045 * bulk, 0.0, 0.0),
-            (0.0, -0.41 * h_sc, 0.055, 0.040 * hip_w, 0.042 * bulk, 0.0, 0.0),
+            (0.0,  0.03 * h_sc, -0.004, 0.058 * hip_w, 0.058 * bulk, 0.0, 0.0),
+            (0.0, -0.03 * h_sc,  0.004, 0.061 * hip_w, 0.062 * bulk, 0.0, 0.0),
+            (0.0, -0.16 * h_sc,  0.016, 0.064 * hip_w, 0.066 * bulk, 0.0, 0.0),
+            (0.0, -0.31 * h_sc,  0.026, 0.045 * hip_w, 0.046 * bulk, 0.0, 0.0),
+            (0.0, -0.41 * h_sc,  0.032, 0.042 * hip_w, 0.043 * bulk, 0.0, 0.0),
         ]
-        create_loft_mesh(f"Calf_{side_label}", calf_rings, suit_mat, knee, segs=22, subsurf=1)
+        create_loft_mesh(f"Calf_{side_label}", calf_rings, suit_mat, knee, segs=24, subsurf=2)
 
         fin = bpy.data.objects.new(f"Fin_{side_label}", None)
         fin.location = ankle_local
@@ -552,24 +553,12 @@ def build_realistic_diver(name, gender, h_sc, w_sc, is_drysuit, suit_rgb, fin_rg
         fin.parent = knee
         build_realistic_fin(f"Fin_{side_label}", fin_mat, bcd_mat, fin, h_sc)
 
-    # Bake FlutterKick animation clip on Knee pivots (X-axis up/down flutter)
-    bpy.context.scene.frame_start = 1
-    bpy.context.scene.frame_end = 24
-    for f in (1, 7, 13, 19, 24):
-        phase = ((f - 1) / 23.0) * math.pi * 2
-        ang_l = math.sin(phase) * 0.36
-        ang_r = math.sin(phase + math.pi) * 0.36
-        knees["L"].rotation_euler = (ang_l, 0, 0)
-        knees["R"].rotation_euler = (ang_r, 0, 0)
-        knees["L"].keyframe_insert(data_path="rotation_euler", frame=f)
-        knees["R"].keyframe_insert(data_path="rotation_euler", frame=f)
-
     out_path = os.path.join(OUT_DIR, f"{name}.glb")
     bpy.ops.export_scene.gltf(
         filepath=out_path,
         export_format="GLB",
         export_apply=True,
-        export_animations=True,
+        export_animations=False,
     )
     print(f"Exported realistic {name}.glb ({os.path.getsize(out_path)} bytes)")
 

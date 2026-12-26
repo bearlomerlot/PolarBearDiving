@@ -1934,6 +1934,25 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
       createInlinedDiverInstance(i, 0).then((handle) => {
         if (cancelled) return;
+        // Apply realistic neoprene PBR + fin flex + underwater shading to every buddy diver
+        handle.group.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = (child as THREE.Mesh).material;
+            if (m instanceof THREE.MeshStandardMaterial) {
+              m.roughness = Math.min(m.roughness, 0.45);
+              if (m.name === 'WetsuitMat') {
+                m.normalMap = neoprenePbr.normalMap;
+                m.normalScale.set(0.65, 0.65);
+                m.roughnessMap = neoprenePbr.roughnessMap;
+                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+              } else if (m.name === 'FinMat') {
+                applyFinFlexShader(m, uwUniforms);
+              } else {
+                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
+              }
+            }
+          }
+        });
         // Start buddy nearby in the water so they are visible, then wander freely
         handle.group.position.set(
           offsetX,
@@ -3033,22 +3052,22 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (b.kneeL && b.kneeR) {
           if (activeKick === 'frog') {
             const cycle = t * 2.4 + b.phase;
-            const bend = -0.45 - Math.sin(cycle) * 0.32;
-            const sweep = Math.cos(cycle) * 0.48;
+            const bend = -0.34 - Math.sin(cycle) * 0.26;
+            const sweep = Math.cos(cycle) * 0.28;
             b.kneeL.rotation.set(bend, 0, -sweep);
             b.kneeR.rotation.set(bend, 0, sweep);
             if (b.finL && b.finR) {
-              b.finL.rotation.set(0.2 * Math.sin(cycle), 0, -0.16 * Math.cos(cycle));
-              b.finR.rotation.set(0.2 * Math.sin(cycle), 0, 0.16 * Math.cos(cycle));
+              b.finL.rotation.set(0, 0, 0);
+              b.finR.rotation.set(0, 0, 0);
             }
             b.group.rotation.z = 0;
           } else {
             const cycle = t * 6.2 + b.phase;
-            b.kneeL.rotation.set(-0.22 + Math.sin(cycle) * 0.52, 0, 0);
-            b.kneeR.rotation.set(-0.22 - Math.sin(cycle) * 0.52, 0, 0);
+            b.kneeL.rotation.set(-0.14 + Math.sin(cycle) * 0.36, 0, 0);
+            b.kneeR.rotation.set(-0.14 - Math.sin(cycle) * 0.36, 0, 0);
             if (b.finL && b.finR) {
-              b.finL.rotation.set(Math.sin(cycle - 0.6) * 0.38, 0, 0);
-              b.finR.rotation.set(-Math.sin(cycle - 0.6) * 0.38, 0, 0);
+              b.finL.rotation.set(0, 0, 0);
+              b.finR.rotation.set(0, 0, 0);
             }
             b.group.rotation.z = Math.sin(cycle) * 0.04;
           }
