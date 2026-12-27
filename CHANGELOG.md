@@ -1,5 +1,11 @@
 # Changelog
 
+## [v.4.2.0] - 2026-12-28
+### Diver Trim Silhouette, Boids Rapid-Approach Reaction & Reef Micro-Ecosystem
+- **Diver Trim Silhouette (`DiveSceneCanvas.tsx`):** Added dynamic vertical-velocity glide pitch, breathing micro-trim oscillation, and subtle flutter-kick hip sway for a natural streamlined horizontal Trim posture.
+- **Boids Fish School Rapid-Approach Reaction:** Tracked smoothed 3D diver approach velocity so schools expand their scatter radius and split both radially and vertically when approached rapidly or with DPV, while remaining calm around hovering divers.
+- **Garden Eel & Clownfish Anemone Micro-Ecosystem:** Added 2 sandy Garden Eel colonies (24 eels) that rapidly retract into burrows on diver approach and slowly peek back out, plus 2 swaying Sea Anemone clusters with symbiotic Clownfish that dart protectively into tentacles.
+
 ## [v.4.1.0] - 2026-12-28
 ### In-Game Web + Android AR Camera Overlay & Instant Gyroscope Look
 - **Transparent AR 3D Ocean Compositing (`DiveSceneCanvas.tsx`):** Enabled WebGL alpha compositing over live rear camera feed (`getUserMedia({ video: { facingMode: { ideal: 'environment' } } })`) with automatic underwater dome toggling, oceanic depth tint, and instant cleanup on exit.

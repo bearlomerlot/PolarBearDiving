@@ -1,33 +1,33 @@
 {
-  "version": "4.1.0",
-  "buildId": "2026.12.28.0211",
-  "updatedAt": "2026-12-27T17:11:10.304Z",
+  "version": "4.2.0",
+  "buildId": "2026.12.28.0224",
+  "updatedAt": "2026-12-27T17:24:20.711Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.1.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.2.0/PolarBearDiving.apk",
   "changelog": [
-    "v4.1.0 遊戲內 Web + Android AR 實景海洋疊加：透明 WebGL 3D 珊瑚礁與魚群直接疊加於後鏡頭畫面，並支援陀螺儀 360° 無縫即時切換",
-    "無 HTTPS/無相機權限環境自動優雅退回 3D 海底穹頂，零報錯、全 5 語系完整翻譯"
+    "v4.2.0 潛水員 Trim 水平姿態升級（俯仰滑行與呼吸微調）、Boids 魚群急近驚散反應（緩慢懸停可近距離觀賞，急衝或水推則立體分流閃避）",
+    "新增熱帶礁岩微生態互動：花園鰻群隨潛水員靠近快速縮入沙洞再緩慢探頭、小丑魚與海葵共生互動"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v4.1.0 遊戲內 Web + Android AR 實景海洋疊加：透明 WebGL 3D 珊瑚礁與魚群直接疊加於後鏡頭畫面，並支援陀螺儀 360° 無縫即時切換",
-      "無 HTTPS/無相機權限環境自動優雅退回 3D 海底穹頂，零報錯、全 5 語系完整翻譯"
+      "v4.2.0 潛水員 Trim 水平姿態升級（俯仰滑行與呼吸微調）、Boids 魚群急近驚散反應（緩慢懸停可近距離觀賞，急衝或水推則立體分流閃避）",
+      "新增熱帶礁岩微生態互動：花園鰻群隨潛水員靠近快速縮入沙洞再緩慢探頭、小丑魚與海葵共生互動"
     ],
     "zh-CN": [
-      "v4.1.0 游戏内 Web + Android AR 实景海洋叠加：透明 WebGL 3D 珊瑚礁与鱼群直接叠加于后镜头画面，并支持陀螺仪 360° 无缝即时切换",
-      "无 HTTPS/无相机权限环境自动优雅退回 3D 海底穹顶，零报错、全 5 语系完整翻译"
+      "v4.2.0 潜水员 Trim 水平姿态升级（俯仰滑行与呼吸微调）、Boids 鱼群急近惊散反应（缓慢悬停可近距离观赏，急冲或水推则立体分流闪避）",
+      "新增热带礁岩微生态互动：花园鳗群随潜水员靠近快速缩入沙洞再缓慢探头、小丑鱼与海葵共生互动"
     ],
     "ja": [
-      "v4.1.0 ゲーム内 Web + Android AR カメラ重ね表示：透過 WebGL で 3D サンゴ礁・魚群を実写カメラ映像に合成し、ジャイロ 360° を即時切替",
-      "HTTPS 未対応やカメラ権限拒否時は 3D 水中ドームへ自動フォールバック（エラーなし・5言語対応）"
+      "v4.2.0 ダイバーの水平トリム姿勢を強化（潜降・浮上ピッチ連動＋呼吸マイクロトリム）＆ Boids 魚群の急接近リアクション（静かなホバリングでは接近可能、急接近やDPVで立体回避）",
+      "熱帯リーフの微生態インタラクションを追加：チンアナゴ群が接近時に砂穴へ素早く引っ込み、クマノミがイソギンチャクへ隠れる挙動を実装"
     ],
     "en": [
-      "v4.1.0 In-Game Web + Android AR Camera Overlay: composites transparent 3D reefs & fish schools over live rear camera feed with instant zero-reload 360° Gyroscope toggle",
-      "Gracefully falls back to 3D Ocean Dome when HTTPS/camera permissions are unavailable, with full 5-language i18n"
+      "v4.2.0 Diver Trim Silhouette & Boids Schooling: dynamic glide pitch + breath micro-trim; fish schools split radially & vertically on rapid approach/DPV while staying calm for hovering divers",
+      "Interactive Reef Micro-Ecosystem: Garden Eel colonies duck rapidly into sandy burrows on approach and peek back out; symbiotic Clownfish dart into swaying sea anemone tentacles"
     ],
     "fr": [
-      "v4.1.0 Superposition Caméra AR Web + Android en jeu : récifs et bancs 3D transparents sur flux caméra arrière avec gyroscope 360° instantané",
-      "Repli automatique vers le dôme sous-marin 3D si la caméra ou HTTPS est indisponible, avec traduction complète en 5 langues"
+      "v4.2.0 Posture Trim & Bancs Boids : assiette de glisse dynamique et micro-trim respiratoire ; les bancs se séparent à l’approche rapide/DPV et restent calmes en flottabilité neutre",
+      "Micro-écosystème récifal interactif : colonies d’anguilles jardinières se rétractant dans le sable et poissons-clowns symbiotiques se réfugiant dans les anémones"
     ]
   }
 }

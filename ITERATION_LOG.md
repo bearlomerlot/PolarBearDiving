@@ -21,6 +21,9 @@
 
 ## Round 2 — `v.4.1.0` (2026-12-28 02:10 +09:00)
 ### Completed
-- [x] `v.4.1.0`: Added in-game Web + Android AR Camera Overlay + instant zero-reload Gyroscope Look toggle (`DiveSceneCanvas.tsx`, `DiveHUD.tsx`, `App.tsx`, 5-language `translations.ts`) with graceful fallback when HTTPS / camera permission is unavailable.
-- [ ] `v.4.2.0`: Upgrade Diver Trim silhouette + Boids fish school reaction to rapid approach + Garden Eel / Clownfish anemone interactions.
+- [x] `v.4.1.0`: Added in-game Web + Android AR Camera Overlay + instant zero-reload Gyroscope Look toggle (`DiveSceneCanvas.tsx`, `DiveHUD.tsx`, `App.tsx`, 5-language `translations.ts`) with graceful fallback when HTTPS / camera permission is unavailable. Pushed `main` (`af67ec5`), tag `v4.1.0`, `gh-pages` (`21a23b0`), and GitHub Release `v4.1.0` APK.
+
+## Round 3 — `v.4.2.0` (2026-12-28 02:20 +09:00)
+### Completed
+- [x] `v.4.2.0`: Upgraded Diver Trim silhouette (dynamic glide pitch, breath micro-trim, flutter hip sway), Boids fish school rapid-approach radial+vertical split reaction, and interactive Garden Eel colonies + symbiotic Clownfish-Anemone clusters.
 - [ ] `v.4.3.0`: Upgrade Dive Computer HUD clean-photo toggle + bathymetry dive chart contours & depth profile trail.

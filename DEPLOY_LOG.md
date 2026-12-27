@@ -40,4 +40,9 @@
 ## 2026-12-28 02:13 (+09:00) — `v.4.1.0` Build, APK & GitHub Deployment
 - **Web Build & QA:** `stamp-version.mjs` (`buildId: 2026.12.28.0211`), `tsc -b`, `vite build` (13.99s), `verify-release.mjs`, `check-i18n.mjs` all passed with 0 errors.
 - **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL in 1m 48s`). Output: `releases/PolarBearDiving_v.4.1.0.apk` (56,808,227 bytes), copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
-- **GitHub Push & Release:** Pushing `main`, tag `v4.1.0`, `gh-pages`, and GitHub Release `v4.1.0` with APK assets.
+- **GitHub Push & Release:** Pushed `main` (`af67ec5`), tag `v4.1.0`, `gh-pages` (`21a23b0`), and GitHub Release `v4.1.0` (`https://github.com/bearlomerlot/PolarBearDiving/releases/tag/v4.1.0`).
+
+## 2026-12-28 02:27 (+09:00) — `v.4.2.0` Build, APK & GitHub Deployment
+- **Web Build & QA:** `stamp-version.mjs` (`buildId: 2026.12.28.0224`), `tsc -b`, `vite build` (12.77s), `verify-release.mjs`, `check-i18n.mjs` all passed with 0 errors.
+- **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL in 2m 21s`). Output: `releases/PolarBearDiving_v.4.2.0.apk` (56,809,915 bytes), copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
+- **GitHub Push & Release:** Pushing `main`, tag `v4.2.0`, `gh-pages`, and GitHub Release `v4.2.0` with APK assets.

@@ -2630,6 +2630,149 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       return { mesh, label, collected: false };
     });
 
+    // v4.2.0: Interactive Garden Eel Colonies & Clownfish-Anemone Symbiosis (non-subpolar reefs)
+    const gardenEels: {
+      mesh: THREE.Mesh;
+      baseX: number;
+      baseY: number;
+      baseZ: number;
+      height: number;
+      phase: number;
+      retract: number;
+    }[] = [];
+    const anemoneClusters: {
+      center: THREE.Vector3;
+      tentacles: THREE.Mesh[];
+      clownfish: { group: THREE.Group; phase: number; orbitR: number; hideRatio: number }[];
+    }[] = [];
+
+    if (site.climate !== 'subpolar') {
+      const eelFloorBase = -site.maxDepthM + 2;
+      const eelGeo = new THREE.CylinderGeometry(0.016, 0.024, 0.72, 6, 4);
+      eelGeo.translate(0, 0.36, 0);
+      const eelMat = new THREE.MeshStandardMaterial({
+        color: '#d6d3d1',
+        emissive: '#334155',
+        emissiveIntensity: 0.08,
+        roughness: 0.72,
+      });
+      applyBeerLambertUnderwaterShader(eelMat, uwUniforms, 0.25);
+
+      const eelColonyCenters: [number, number][] = [
+        [9.5, -8.5],
+        [-10.5, -12.0],
+      ];
+      eelColonyCenters.forEach(([cx, cz], colIdx) => {
+        for (let e = 0; e < 12; e++) {
+          const ang = (e / 12) * Math.PI * 2 + colIdx * 0.7;
+          const dist = 0.55 + (e % 4) * 0.52;
+          const ex = cx + Math.cos(ang) * dist;
+          const ez = cz + Math.sin(ang) * dist;
+          const ey = eelFloorBase + getSeabedHeight(ex, ez, site, entryMethod) - 0.04;
+          const mesh = new THREE.Mesh(eelGeo, eelMat);
+          const hScale = 0.78 + (e % 5) * 0.11;
+          mesh.scale.set(1, hScale, 1);
+          mesh.position.set(ex, ey, ez);
+          envGroup.add(mesh);
+          gardenEels.push({
+            mesh,
+            baseX: ex,
+            baseY: ey,
+            baseZ: ez,
+            height: 0.72 * hScale,
+            phase: e * 0.63 + colIdx * 2.1,
+            retract: 0,
+          });
+        }
+      });
+
+      // Symbiotic Sea Anemones + Clownfish pairs
+      const anemoneBaseGeo = new THREE.SphereGeometry(0.46, 12, 8);
+      anemoneBaseGeo.scale(1.2, 0.45, 1.2);
+      const anemoneBaseMat = new THREE.MeshStandardMaterial({
+        color: '#9f4a54',
+        roughness: 0.78,
+      });
+      applyBeerLambertUnderwaterShader(anemoneBaseMat, uwUniforms, 0.22);
+
+      const tentacleGeo = new THREE.ConeGeometry(0.036, 0.36, 6);
+      tentacleGeo.translate(0, 0.18, 0);
+      const tentacleMat = new THREE.MeshStandardMaterial({
+        color: '#d89b78',
+        emissive: '#7c2d12',
+        emissiveIntensity: 0.14,
+        roughness: 0.62,
+      });
+      applyBeerLambertUnderwaterShader(tentacleMat, uwUniforms, 0.24);
+
+      const clownBodyGeo = new THREE.SphereGeometry(0.085, 10, 8);
+      clownBodyGeo.scale(1.55, 0.92, 0.55);
+      const clownBodyMat = new THREE.MeshStandardMaterial({
+        color: '#ea580c',
+        emissive: '#9a3412',
+        emissiveIntensity: 0.16,
+        roughness: 0.48,
+      });
+      const clownStripeGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.035, 8);
+      clownStripeGeo.rotateZ(Math.PI / 2);
+      const clownStripeMat = new THREE.MeshStandardMaterial({
+        color: '#f8fafc',
+        roughness: 0.5,
+      });
+
+      const anemoneSpots: [number, number][] = [
+        [5.2, -6.4],
+        [-6.4, -9.2],
+      ];
+      anemoneSpots.forEach(([ax, az], aIdx) => {
+        const ay = eelFloorBase + getSeabedHeight(ax, az, site, entryMethod) + 0.06;
+        const clusterGrp = new THREE.Group();
+        clusterGrp.position.set(ax, ay, az);
+        const baseMesh = new THREE.Mesh(anemoneBaseGeo, anemoneBaseMat);
+        clusterGrp.add(baseMesh);
+
+        const tentacles: THREE.Mesh[] = [];
+        for (let k = 0; k < 14; k++) {
+          const tAng = (k / 14) * Math.PI * 2;
+          const tRad = 0.1 + (k % 3) * 0.14;
+          const tm = new THREE.Mesh(tentacleGeo, tentacleMat);
+          tm.position.set(Math.cos(tAng) * tRad, 0.12, Math.sin(tAng) * tRad);
+          tm.rotation.set(Math.sin(tAng) * 0.35, 0, -Math.cos(tAng) * 0.35);
+          clusterGrp.add(tm);
+          tentacles.push(tm);
+        }
+
+        const clownfish: { group: THREE.Group; phase: number; orbitR: number; hideRatio: number }[] = [];
+        for (let c = 0; c < 3; c++) {
+          const cf = new THREE.Group();
+          const body = new THREE.Mesh(clownBodyGeo, clownBodyMat);
+          const stripe = new THREE.Mesh(clownStripeGeo, clownStripeMat);
+          cf.add(body, stripe);
+          cf.scale.setScalar(0.85 + c * 0.16);
+          clusterGrp.add(cf);
+          clownfish.push({
+            group: cf,
+            phase: c * 2.1 + aIdx * 1.4,
+            orbitR: 0.36 + c * 0.14,
+            hideRatio: 0,
+          });
+        }
+
+        envGroup.add(clusterGrp);
+        anemoneClusters.push({
+          center: new THREE.Vector3(ax, ay, az),
+          tentacles,
+          clownfish,
+        });
+      });
+    }
+
+    let prevDiverPosX = physicsRef.current.posX;
+    let prevDiverPosZ = physicsRef.current.posZ;
+    let prevDiverDepth = physicsRef.current.depthM;
+    let prevAnimMs = performance.now();
+    let smoothedDiverSpeedMs = 0;
+
     // P2: Lightweight inline Web Worker for off-thread fish-school orbit phase computation
     let fishWorker: Worker | null = null;
     let workerOrbitOffsets: Float32Array | null = null;
@@ -2782,8 +2925,22 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       }
       const t = nowMs * 0.001;
+      const dtAnim = Math.max(0.008, Math.min(0.1, (nowMs - prevAnimMs) * 0.001));
+      prevAnimMs = nowMs;
       const phys = physicsRef.current;
       const ctrl = controlsRef.current;
+
+      // Track instantaneous 3D diver approach speed for Boids & shy reef fauna
+      const rawSpeedMs =
+        Math.hypot(
+          phys.posX - prevDiverPosX,
+          phys.depthM - prevDiverDepth,
+          phys.posZ - prevDiverPosZ
+        ) / dtAnim;
+      smoothedDiverSpeedMs += (Math.min(8.0, rawSpeedMs) - smoothedDiverSpeedMs) * 0.15;
+      prevDiverPosX = phys.posX;
+      prevDiverPosZ = phys.posZ;
+      prevDiverDepth = phys.depthM;
 
       if (gpsTurnDeltaRef.current !== 0) {
         yaw -= gpsTurnDeltaRef.current;
@@ -2831,13 +2988,27 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         playerDiverHandle.group.position.set(phys.posX, currentDiverY, phys.posZ);
         // Align 3rd-person diver facing forward along camera travel direction
         playerDiverHandle.group.rotation.y = yaw;
-        // Vertical head-up posture when returning to the surface (<= 1.3m), or Trim drift tilt
-        const targetSurfPitch = phys.depthM <= 1.3 ? Math.PI / 2 : trimTiltRef.current * 0.48;
+        // v4.2.0: Realistic horizontal Trim silhouette — dynamic glide pitch + breathing micro-trim
+        const horizSpeedEst = ctrl.moveForward || ctrl.moveBackward ? (ctrl.dpvEnabled ? 2.4 : 1.15) : 0.35;
+        const glidePitch = THREE.MathUtils.clamp(
+          Math.atan2(-phys.verticalVelocityMs * 0.65, horizSpeedEst),
+          -0.34,
+          0.34
+        );
+        const breathTrimMicro = Math.sin(phys.breathPhaseRad) * 0.042;
+        const targetSurfPitch =
+          phys.depthM <= 1.3
+            ? Math.PI / 2
+            : trimTiltRef.current * 0.48 + glidePitch + breathTrimMicro;
         playerDiverHandle.group.rotation.x += (targetSurfPitch - playerDiverHandle.group.rotation.x) * 0.12;
-        // Proposal 1: Smooth banking roll when turning left/right
-        const targetBank = ctrl.turnLeft ? 0.24 : ctrl.turnRight ? -0.24 : 0;
+        // Smooth banking roll when turning left/right + subtle fin-stroke hip sway
+        const targetBank = ctrl.turnLeft ? 0.26 : ctrl.turnRight ? -0.26 : 0;
         bankRoll += (targetBank - bankRoll) * 0.15;
-        playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll;
+        const finHipSway =
+          (ctrl.moveForward || ctrl.moveBackward) && ctrl.kickStyle === 'flutter'
+            ? Math.sin(t * 7.5) * 0.045
+            : 0;
+        playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll + finHipSway;
 
         // Fixed Knee Rotation Axis (X-axis up/down bend + Z-axis frog sweep; prevents leg tearing)
         const kickSpeed = ctrl.moveForward || ctrl.moveBackward ? 7.5 : 3.2;
@@ -3453,19 +3624,28 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
           const nx0 = centerX + Math.cos(f.angle) * r;
           const nz0 = centerZ + Math.sin(f.angle) * r;
-          const ny = baseY + Math.sin(t * 3.1 + f.phase) * (f.mode === 'baitball' ? 0.65 : 0.45);
-          // Proposal 9: Fish school scatter impulse when diver or high-beam sweeps close
+          let ny = baseY + Math.sin(t * 3.1 + f.phase) * (f.mode === 'baitball' ? 0.65 : 0.45);
+          // v4.2.0: Boids rapid-approach reaction — calm hovering lets schools glide close; fast approach or DPV splits baitball radially & vertically
           const dxDiv = nx0 - phys.posX;
+          const dyDiv = ny + phys.depthM;
           const dzDiv = nz0 - phys.posZ;
-          const dDiv = Math.hypot(dxDiv, dzDiv, ny + phys.depthM);
-          const scatterRadius = ctrl.flashlightMode === 'high' ? 6.2 : 4.2;
+          const dDiv = Math.hypot(dxDiv, dyDiv, dzDiv);
+          const approachAlert = ctrl.dpvEnabled
+            ? 2.2
+            : Math.max(0, (smoothedDiverSpeedMs - 0.55) * 1.35);
+          const scatterRadius = (ctrl.flashlightMode === 'high' ? 6.2 : 3.8) + Math.min(4.8, approachAlert * 1.45);
           let nx = nx0;
           let nz = nz0;
           if (dDiv < scatterRadius && dDiv > 0.05) {
-            const push = ((scatterRadius - dDiv) / scatterRadius) * 2.1;
+            const proximity = (scatterRadius - dDiv) / scatterRadius;
+            const push = proximity * (1.85 + Math.min(2.6, approachAlert * 0.95));
             nx += (dxDiv / dDiv) * push;
             nz += (dzDiv / dDiv) * push;
-            f.angle += 0.04;
+            // Baitball vertical split when diver surges rapidly through center
+            if (approachAlert > 0.6) {
+              ny += (dyDiv >= 0 ? 1 : -1) * proximity * Math.min(1.6, approachAlert * 0.55);
+            }
+            f.angle += 0.035 + Math.min(0.065, approachAlert * 0.022);
           }
           const tx = -Math.sin(f.angle);
           const tz = Math.cos(f.angle);
@@ -3483,6 +3663,54 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
         instMesh.instanceMatrix.needsUpdate = true;
       });
+
+      // v4.2.0: Animate Garden Eel Colonies (retract into sand burrows when diver approaches)
+      if (gardenEels.length > 0) {
+        const eelSenseDist = 6.2 + Math.min(3.5, smoothedDiverSpeedMs * 1.1);
+        for (let i = 0; i < gardenEels.length; i++) {
+          const eel = gardenEels[i];
+          const dEel = Math.hypot(
+            eel.baseX - phys.posX,
+            eel.baseY + phys.depthM,
+            eel.baseZ - phys.posZ
+          );
+          const targetRetract = dEel < eelSenseDist ? Math.min(1, (eelSenseDist - dEel) / 2.2) : 0;
+          const lerpRate = targetRetract > eel.retract ? 0.16 : 0.035; // Duck quickly, peek slowly
+          eel.retract += (targetRetract - eel.retract) * lerpRate;
+          eel.mesh.position.y = eel.baseY - eel.retract * (eel.height * 0.92);
+          eel.mesh.rotation.z = Math.sin(t * 1.9 + eel.phase) * 0.22 * (1 - eel.retract * 0.7);
+          eel.mesh.rotation.x = Math.cos(t * 1.4 + eel.phase) * 0.14 * (1 - eel.retract * 0.7);
+        }
+      }
+
+      // v4.2.0: Animate Sea Anemones & Symbiotic Clownfish (dart into tentacles when approached)
+      if (anemoneClusters.length > 0) {
+        for (let a = 0; a < anemoneClusters.length; a++) {
+          const cl = anemoneClusters[a];
+          const dAnem = Math.hypot(
+            cl.center.x - phys.posX,
+            cl.center.y + phys.depthM,
+            cl.center.z - phys.posZ
+          );
+          const threat = dAnem < 3.8 ? Math.min(1, (3.8 - dAnem) / 1.8) : 0;
+          for (let k = 0; k < cl.tentacles.length; k++) {
+            const tm = cl.tentacles[k];
+            const tAng = (k / cl.tentacles.length) * Math.PI * 2;
+            const sway = Math.sin(t * 2.4 + k * 0.7 + a) * 0.18;
+            tm.rotation.x = Math.sin(tAng) * 0.35 + sway;
+            tm.rotation.z = -Math.cos(tAng) * 0.35 + sway * 0.7;
+          }
+          for (let c = 0; c < cl.clownfish.length; c++) {
+            const cf = cl.clownfish[c];
+            cf.hideRatio += (threat - cf.hideRatio) * (threat > cf.hideRatio ? 0.14 : 0.05);
+            const ang = t * (1.8 + c * 0.35) + cf.phase;
+            const r = cf.orbitR * (1 - cf.hideRatio * 0.72);
+            const yHover = 0.42 + Math.sin(t * 3.2 + cf.phase) * 0.08 - cf.hideRatio * 0.28;
+            cf.group.position.set(Math.cos(ang) * r, yHover, Math.sin(ang) * r);
+            cf.group.rotation.y = -ang + Math.PI / 2;
+          }
+        }
+      }
 
       // Animate marine snow & micro-bubbles drifting with ocean current direction
       const curRad = (site.currentDirectionDeg * Math.PI) / 180;
