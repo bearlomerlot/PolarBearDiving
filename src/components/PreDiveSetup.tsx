@@ -1569,7 +1569,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </div>
         </div>
       )}
-      <EncyclopediaModal open={encyclopediaOpen} onClose={() => setEncyclopediaOpen(false)} />
+      <EncyclopediaModal open={encyclopediaOpen} lang={lang} onClose={() => setEncyclopediaOpen(false)} />
       <WorldDiveMapModal open={worldMapOpen} onClose={() => setWorldMapOpen(false)} />
       {arPreviewOpen && (
         <div

@@ -1,24 +1,187 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Search, X } from 'lucide-react';
 import { ENCYCLOPEDIA_ENTRIES, EncyclopediaEntry } from '../data/encyclopediaData';
+import { LanguageCode } from '../i18n/translations';
 import { SpeciesPortrait } from './SpeciesPortrait';
 
 interface EncyclopediaModalProps {
   open: boolean;
+  lang?: LanguageCode;
   onClose: () => void;
 }
 
-export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onClose }) => {
+interface EncyUiCopy {
+  title: string;
+  subtitle: string;
+  searchPlaceholder: string;
+  allTab: string;
+  vertTab: string;
+  invertTab: string;
+  plantTab: string;
+  regionAll: string;
+  regionTw: string;
+  regionJp: string;
+  backToList: string;
+  vertLabel: string;
+  invertLabel: string;
+  plantLabel: string;
+  scientificPrefix: string;
+  habitatLabel: string;
+  habitsLabel: string;
+  storyLabel: string;
+  twJpRegion: string;
+  twRegion: string;
+  jpRegion: string;
+}
+
+const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
+  'zh-TW': {
+    title: '🌊 水中生物百科全書（100 種動物 ＋ 50 種植物）',
+    subtitle: '收錄常見脊椎／無脊椎海洋動物與海洋藻類・含學名、習性、棲息地與故事',
+    searchPlaceholder: '搜尋名稱、日文、英文、學名或棲息地...',
+    allTab: '全部 (150)',
+    vertTab: '脊椎動物 (50)',
+    invertTab: '無脊椎動物 (50)',
+    plantTab: '海洋植物/海藻 (50)',
+    regionAll: '🌏 台灣 & 日本',
+    regionTw: '🇹🇼 台灣海域',
+    regionJp: '🇯🇵 日本海域',
+    backToList: '← 返回圖鑑列表',
+    vertLabel: '脊椎動物',
+    invertLabel: '無脊椎動物',
+    plantLabel: '海洋植物／藻類',
+    scientificPrefix: '學名：',
+    habitatLabel: '📍 棲息地',
+    habitsLabel: '🧬 生態習性',
+    storyLabel: '📖 海洋故事與小知識',
+    twJpRegion: '台灣・日本',
+    twRegion: '台灣',
+    jpRegion: '日本',
+  },
+  'zh-CN': {
+    title: '🌊 水下生物百科全书（100 种动物 ＋ 50 种植物）',
+    subtitle: '收录常见脊椎／无脊椎海洋动物与海洋藻类・含学名、习性、栖息地与故事',
+    searchPlaceholder: '搜索名称、日文、英文、学名或栖息地...',
+    allTab: '全部 (150)',
+    vertTab: '脊椎动物 (50)',
+    invertTab: '无脊椎动物 (50)',
+    plantTab: '海洋植物/海藻 (50)',
+    regionAll: '🌏 台湾 & 日本',
+    regionTw: '🇹🇼 台湾海域',
+    regionJp: '🇯🇵 日本海域',
+    backToList: '← 返回图鉴列表',
+    vertLabel: '脊椎动物',
+    invertLabel: '无脊椎动物',
+    plantLabel: '海洋植物／藻类',
+    scientificPrefix: '学名：',
+    habitatLabel: '📍 栖息地',
+    habitsLabel: '🧬 生态习性',
+    storyLabel: '📖 海洋故事与小知识',
+    twJpRegion: '台湾・日本',
+    twRegion: '台湾',
+    jpRegion: '日本',
+  },
+  ja: {
+    title: '🌊 海洋生物百科事典（動物100種 ＋ 植物50種）',
+    subtitle: '代表的な脊椎・無脊椎海洋生物と海藻を収録・学名・生態・生息域・豆知識付き',
+    searchPlaceholder: '和名・英名・学名・生息域で検索...',
+    allTab: 'すべて (150)',
+    vertTab: '脊椎動物 (50)',
+    invertTab: '無脊椎動物 (50)',
+    plantTab: '海洋植物・海藻 (50)',
+    regionAll: '🌏 台湾 & 日本',
+    regionTw: '🇹🇼 台湾海域',
+    regionJp: '🇯🇵 日本海域',
+    backToList: '← 図鑑一覧へ戻る',
+    vertLabel: '脊椎動物',
+    invertLabel: '無脊椎動物',
+    plantLabel: '海洋植物・海藻',
+    scientificPrefix: '学名：',
+    habitatLabel: '📍 生息域',
+    habitsLabel: '🧬 生態・行動',
+    storyLabel: '📖 海の豆知識',
+    twJpRegion: '台湾・日本',
+    twRegion: '台湾',
+    jpRegion: '日本',
+  },
+  en: {
+    title: '🌊 Marine Life Encyclopedia (100 Animals + 50 Plants)',
+    subtitle: 'Vertebrates, invertebrates & marine algae with scientific names, ecology & stories',
+    searchPlaceholder: 'Search name, scientific name, or habitat...',
+    allTab: 'All (150)',
+    vertTab: 'Vertebrates (50)',
+    invertTab: 'Invertebrates (50)',
+    plantTab: 'Marine Algae & Plants (50)',
+    regionAll: '🌏 Taiwan & Japan',
+    regionTw: '🇹🇼 Taiwan Waters',
+    regionJp: '🇯🇵 Japan Waters',
+    backToList: '← Back to Species List',
+    vertLabel: 'Vertebrate',
+    invertLabel: 'Invertebrate',
+    plantLabel: 'Marine Plant / Algae',
+    scientificPrefix: 'Scientific Name: ',
+    habitatLabel: '📍 Habitat',
+    habitsLabel: '🧬 Ecology & Behavior',
+    storyLabel: '📖 Marine Trivia & Story',
+    twJpRegion: 'Taiwan & Japan',
+    twRegion: 'Taiwan',
+    jpRegion: 'Japan',
+  },
+  fr: {
+    title: '🌊 Encyclopédie Marine (100 Animaux + 50 Plantes)',
+    subtitle: 'Vertébrés, invertébrés et algues marines avec noms scientifiques, écologie et récits',
+    searchPlaceholder: 'Rechercher nom, nom scientifique ou habitat...',
+    allTab: 'Tous (150)',
+    vertTab: 'Vertébrés (50)',
+    invertTab: 'Invertébrés (50)',
+    plantTab: 'Plantes / Algues (50)',
+    regionAll: '🌏 Taïwan & Japon',
+    regionTw: '🇹🇼 Eaux de Taïwan',
+    regionJp: '🇯🇵 Eaux du Japon',
+    backToList: '← Retour à la liste',
+    vertLabel: 'Vertébré',
+    invertLabel: 'Invertébré',
+    plantLabel: 'Plante / Algue marine',
+    scientificPrefix: 'Nom scientifique : ',
+    habitatLabel: '📍 Habitat',
+    habitsLabel: '🧬 Écologie et comportement',
+    storyLabel: '📖 Anecdote marine',
+    twJpRegion: 'Taïwan & Japon',
+    twRegion: 'Taïwan',
+    jpRegion: 'Japon',
+  },
+};
+
+function getLocalizedEntryTitle(entry: EncyclopediaEntry, lang: LanguageCode): string {
+  if (lang === 'ja') return entry.nameJa;
+  if (lang === 'en' || lang === 'fr') return entry.nameEn;
+  return entry.nameZh;
+}
+
+function getLocalizedRegion(region: string, copy: EncyUiCopy): string {
+  if (region.includes('台灣') && region.includes('日本')) return copy.twJpRegion;
+  if (region.includes('台灣')) return copy.twRegion;
+  if (region.includes('日本')) return copy.jpRegion;
+  return region;
+}
+
+export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
+  open,
+  lang = 'en',
+  onClose,
+}) => {
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | 'vertebrate' | 'invertebrate' | 'plant'>('all');
-  const [regionFilter, setRegionFilter] = useState<'all' | '台灣' | '日本'>('all');
+  const [regionFilter, setRegionFilter] = useState<'all' | 'tw' | 'jp'>('all');
   const [selected, setSelected] = useState<EncyclopediaEntry | null>(null);
+  const copy = ENCY_COPY[lang] ?? ENCY_COPY.en;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ENCYCLOPEDIA_ENTRIES.filter((item) => {
       if (catFilter !== 'all' && item.category !== catFilter) return false;
-      if (regionFilter !== 'all' && !item.region.includes(regionFilter)) return false;
+      if (regionFilter === 'tw' && !item.region.includes('台灣')) return false;
+      if (regionFilter === 'jp' && !item.region.includes('日本')) return false;
       if (!q) return true;
       return (
         item.nameZh.toLowerCase().includes(q) ||
@@ -77,10 +240,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
             <BookOpen size={20} color="#38bdf8" />
             <div>
               <h2 style={{ margin: 0, fontSize: '1.08rem', color: '#f0f9ff' }}>
-                🌊 水中生物百科全書（100 種動物 ＋ 50 種植物）
+                {copy.title}
               </h2>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                收錄常見脊椎／無脊椎海洋動物與海洋藻類・含學名、習性、棲息地與故事
+                {copy.subtitle}
               </div>
             </div>
           </div>
@@ -124,7 +287,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜尋名稱、日文、英文、學名或棲息地..."
+              placeholder={copy.searchPlaceholder}
               style={{
                 width: '100%',
                 padding: '7px 10px 7px 32px',
@@ -137,10 +300,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
             />
           </div>
           {[
-            { id: 'all', label: '全部 (150)' },
-            { id: 'vertebrate', label: '脊椎動物 (50)' },
-            { id: 'invertebrate', label: '無脊椎動物 (50)' },
-            { id: 'plant', label: '海洋植物/海藻 (50)' },
+            { id: 'all', label: copy.allTab },
+            { id: 'vertebrate', label: copy.vertTab },
+            { id: 'invertebrate', label: copy.invertTab },
+            { id: 'plant', label: copy.plantTab },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -172,9 +335,9 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
               fontSize: '0.78rem',
             }}
           >
-            <option value="all">🌏 台灣 & 日本</option>
-            <option value="台灣">🇹🇼 台灣海域</option>
-            <option value="日本">🇯🇵 日本海域</option>
+            <option value="all">{copy.regionAll}</option>
+            <option value="tw">{copy.regionTw}</option>
+            <option value="jp">{copy.regionJp}</option>
           </select>
         </div>
 
@@ -203,39 +366,41 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
                   fontSize: '0.78rem',
                 }}
               >
-                ← 返回圖鑑列表 ({filtered.length})
+                {copy.backToList} ({filtered.length})
               </button>
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
                 <SpeciesPortrait entry={selected} size={118} />
                 <div style={{ flex: '1 1 260px' }}>
                   <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 700 }}>
-                    {selected.region} ·{' '}
+                    {getLocalizedRegion(selected.region, copy)} ·{' '}
                     {selected.category === 'vertebrate'
-                      ? '脊椎動物'
+                      ? copy.vertLabel
                       : selected.category === 'invertebrate'
-                        ? '無脊椎動物'
-                        : '海洋植物／藻類'}
+                        ? copy.invertLabel
+                        : copy.plantLabel}
                   </div>
-                  <h3 style={{ margin: '4px 0', fontSize: '1.25rem', color: '#ffffff' }}>{selected.nameZh}</h3>
+                  <h3 style={{ margin: '4px 0', fontSize: '1.25rem', color: '#ffffff' }}>
+                    {getLocalizedEntryTitle(selected, lang)}
+                  </h3>
                   <div style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>
                     {selected.nameEn} · {selected.nameJa}
                   </div>
                   <div style={{ fontSize: '0.82rem', fontStyle: 'italic', color: '#7dd3fc', marginTop: 4 }}>
-                    學名：{selected.scientificName}
+                    {copy.scientificPrefix}{selected.scientificName}
                   </div>
                 </div>
               </div>
               <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
                 <div style={{ background: 'rgba(3,19,32,0.75)', padding: 12, borderRadius: 12 }}>
-                  <strong style={{ color: '#38bdf8', fontSize: '0.82rem' }}>📍 棲息地</strong>
+                  <strong style={{ color: '#38bdf8', fontSize: '0.82rem' }}>{copy.habitatLabel}</strong>
                   <p style={{ margin: '4px 0 0', fontSize: '0.86rem', lineHeight: 1.5 }}>{selected.habitat}</p>
                 </div>
                 <div style={{ background: 'rgba(3,19,32,0.75)', padding: 12, borderRadius: 12 }}>
-                  <strong style={{ color: '#34d399', fontSize: '0.82rem' }}>🧬 生態習性</strong>
+                  <strong style={{ color: '#34d399', fontSize: '0.82rem' }}>{copy.habitsLabel}</strong>
                   <p style={{ margin: '4px 0 0', fontSize: '0.86rem', lineHeight: 1.5 }}>{selected.habits}</p>
                 </div>
                 <div style={{ background: 'rgba(3,19,32,0.75)', padding: 12, borderRadius: 12 }}>
-                  <strong style={{ color: '#fbbf24', fontSize: '0.82rem' }}>📖 海洋故事與小知識</strong>
+                  <strong style={{ color: '#fbbf24', fontSize: '0.82rem' }}>{copy.storyLabel}</strong>
                   <p style={{ margin: '4px 0 0', fontSize: '0.86rem', lineHeight: 1.5 }}>{selected.story}</p>
                 </div>
               </div>
@@ -278,10 +443,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ open, onCl
                         color: '#f8fafc',
                       }}
                     >
-                      {item.region}
+                      {getLocalizedRegion(item.region, copy)}
                     </span>
                   </div>
-                  <strong style={{ fontSize: '0.88rem', color: '#f8fafc' }}>{item.nameZh}</strong>
+                  <strong style={{ fontSize: '0.88rem', color: '#f8fafc' }}>
+                    {getLocalizedEntryTitle(item, lang)}
+                  </strong>
                   <span style={{ fontSize: '0.72rem', fontStyle: 'italic', color: '#7dd3fc' }}>
                     {item.scientificName}
                   </span>

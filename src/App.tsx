@@ -229,6 +229,7 @@ export const App: React.FC = () => {
     )
   );
   const physicsRef = useRef<PhysicsState>(physics);
+  const turnaroundWarnedRef = useRef<boolean>(false);
 
   const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>(() =>
     loadPersistedNitrogen<SessionNitrogenState>({
@@ -742,6 +743,7 @@ export const App: React.FC = () => {
     nextEqualizeDepthRef.current = 3.5;
     teddyPhotographedRef.current = false;
     padiExamUsedRef.current = false;
+    turnaroundWarnedRef.current = false;
     setPadiExamDone(false);
     buddySignalUsedRef.current = new Set();
     safetyStopOutOfZoneSecRef.current = 0;
@@ -1183,6 +1185,22 @@ export const App: React.FC = () => {
         } else if (next.depthM > effectiveMaxDepthM + 0.5 && plan.gameMode !== 'zen') {
           lastPhysAlertAtRef.current = now;
           showToast(getToastMsgs(lang).maxCertDepthWarn(effectiveMaxDepthM));
+        } else if (
+          !turnaroundWarnedRef.current &&
+          next.tankPressureBar <= 135 &&
+          plan.gameMode !== 'zen'
+        ) {
+          turnaroundWarnedRef.current = true;
+          lastPhysAlertAtRef.current = now;
+          const turnaroundMsg: Record<LanguageCode, string> = {
+            'zh-TW': '⛽ PADI 三分之一原則：氣壓已達 135 bar 折返點，請開始規劃回程與安全停留！',
+            'zh-CN': '⛽ PADI 三分之一原则：气压已达 135 bar 折返点，请开始规划返程与安全停留！',
+            ja: '⛽ PADI 1/3ルール：残圧 135 bar（折り返し圧）に到達しました。帰路と安全停止を計画してください！',
+            en: '⛽ PADI Rule of Thirds: 135 bar turnaround pressure reached — begin heading back & plan your safety stop!',
+            fr: '⛽ Règle des tiers PADI : 135 bar atteints (pression de demi-tour) — amorcez le retour et le palier !',
+          };
+          showToast(turnaroundMsg[lang] ?? turnaroundMsg.en);
+          audioHaptics.triggerHaptic([30, 30]);
         }
       }
 
