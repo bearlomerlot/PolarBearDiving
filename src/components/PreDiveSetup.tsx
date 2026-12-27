@@ -375,7 +375,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             onClick={() => setEncyclopediaOpen(true)}
             style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
           >
-            📖 水中百科 (150)
+            {getExtraUi(lang).encyclopediaBtnShort}
           </button>
           <button
             type="button"
@@ -383,7 +383,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             onClick={() => setWorldMapOpen(true)}
             style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
           >
-            🌍 世界潛水地圖 (40國)
+            {getExtraUi(lang).worldMapBtnShort}
           </button>
           <button
             type="button"

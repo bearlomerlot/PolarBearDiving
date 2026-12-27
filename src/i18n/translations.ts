@@ -1245,6 +1245,43 @@ export interface ExtraUiText {
   oneClickUpdateApk: string;
   oneClickUpdateWeb: string;
   laterBtn: string;
+  bcdInflateBtn: string;
+  bcdDeflateBtn: string;
+  drysuitInflateBtn: string;
+  drysuitDeflateBtn: string;
+  restoreTrimBtn: string;
+  drysuitLegGasTrimBtn: string;
+  dpvBtn: string;
+  dpvGearUnit: string;
+  padiSkillTitle: string;
+  padiSkillDone: string;
+  padiSkillTodo: string;
+  hoverBtn: string;
+  briefMaxDepth: string;
+  briefVis: string;
+  briefAltitude: string;
+  briefReturnBearing: string;
+  rescueTitle: string;
+  rescueViolations: string;
+  rescueStage1Title: string;
+  rescueStage1Btn: string;
+  rescueStage2aTitle: string;
+  rescueStage2aBtn: string;
+  rescueStage2bTitle: string;
+  rescueStage3Title: string;
+  rescueStage3Btn: string;
+  encyclopediaBtnShort: string;
+  worldMapBtnShort: string;
+  simBadge: string;
+  turnLeftBtn: string;
+  stepPlusBtn: string;
+  stepMinusBtn: string;
+  turnRightBtn: string;
+  thermalColdWarn: string;
+  thermalHotWarn: string;
+  trimLostAlert: string;
+  drysuitGasAlert: string;
+  equippedGearTitle: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1307,6 +1344,43 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     oneClickUpdateApk: '✅ 確定一鍵下載新版 APK',
     oneClickUpdateWeb: '✅ 確定一鍵更新',
     laterBtn: '稍後',
+    bcdInflateBtn: '上浮 BCD+',
+    bcdDeflateBtn: '下潛 BCD−',
+    drysuitInflateBtn: '胸口充氣',
+    drysuitDeflateBtn: '左手洩壓',
+    restoreTrimBtn: '恢復 Trim 姿勢',
+    drysuitLegGasTrimBtn: '乾衣腳部積氣！恢復 Trim 姿勢',
+    dpvBtn: '水推',
+    dpvGearUnit: '檔',
+    padiSkillTitle: 'PADI 水下技巧測驗（單次潛水限 1 次）',
+    padiSkillDone: '✅ 技巧',
+    padiSkillTodo: '🎓 技巧',
+    hoverBtn: '⚖️ 懸浮',
+    briefMaxDepth: '最大深度',
+    briefVis: '能見度',
+    briefAltitude: '🗻 高山淡水湖：海拔',
+    briefReturnBearing: '🏠 返航方位',
+    rescueTitle: 'PADI 救援潛水訓練 (Rescue Mode)',
+    rescueViolations: '違規',
+    rescueStage1Title: '關卡 1：安撫恐慌潛伴',
+    rescueStage1Btn: '✋ 穩定抓握＋遞出備用二級頭 (Octopus)',
+    rescueStage2aTitle: '關卡 2A：搜尋水底無意識潛伴',
+    rescueStage2aBtn: '⬆️ 卸除配重＋幫傷患 BCD 充氣開始打撈',
+    rescueStage2bTitle: '關卡 2B：控制安全上升速率 (≤ 18 m/min)',
+    rescueStage3Title: '關卡 3：水面人工呼吸與拖帶回船/岸',
+    rescueStage3Btn: '💨 執行水面人工呼吸',
+    encyclopediaBtnShort: '📖 水中百科 (150)',
+    worldMapBtnShort: '🌍 世界潛水地圖 (40國)',
+    simBadge: '模擬',
+    turnLeftBtn: '↺左',
+    stepPlusBtn: '+1步',
+    stepMinusBtn: '退步',
+    turnRightBtn: '↻右',
+    thermalColdWarn: '🥶 水溫過冷！請注意保暖',
+    thermalHotWarn: '🥵 水溫過高！防寒衣過厚',
+    trimLostAlert: '⚖️ 失去 Trim！點擊「恢復 Trim 姿勢」',
+    drysuitGasAlert: '🦵 乾衣氣體累積！點擊「恢復 Trim」並左手洩壓',
+    equippedGearTitle: '已裝備商店裝備',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1367,6 +1441,43 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     oneClickUpdateApk: '✅ 确定一键下载新版 APK',
     oneClickUpdateWeb: '✅ 确定一键更新',
     laterBtn: '稍后',
+    bcdInflateBtn: '上浮 BCD+',
+    bcdDeflateBtn: '下潜 BCD−',
+    drysuitInflateBtn: '胸口充气',
+    drysuitDeflateBtn: '左手泄压',
+    restoreTrimBtn: '恢复 Trim 姿势',
+    drysuitLegGasTrimBtn: '干衣脚部积气！恢复 Trim 姿势',
+    dpvBtn: '水推',
+    dpvGearUnit: '档',
+    padiSkillTitle: 'PADI 水下技巧测验（单次潜水限 1 次）',
+    padiSkillDone: '✅ 技巧',
+    padiSkillTodo: '🎓 技巧',
+    hoverBtn: '⚖️ 悬浮',
+    briefMaxDepth: '最大深度',
+    briefVis: '能见度',
+    briefAltitude: '🗻 高山淡水湖：海拔',
+    briefReturnBearing: '🏠 返航方位',
+    rescueTitle: 'PADI 救援潜水训练 (Rescue Mode)',
+    rescueViolations: '违规',
+    rescueStage1Title: '关卡 1：安抚恐慌潜伴',
+    rescueStage1Btn: '✋ 稳定抓握＋递出备用二级头 (Octopus)',
+    rescueStage2aTitle: '关卡 2A：搜寻水底无意识潜伴',
+    rescueStage2aBtn: '⬆️ 卸除配重＋帮伤患 BCD 充气开始打捞',
+    rescueStage2bTitle: '关卡 2B：控制安全上升速率 (≤ 18 m/min)',
+    rescueStage3Title: '关卡 3：水面人工呼吸与拖带回船/岸',
+    rescueStage3Btn: '💨 执行水面人工呼吸',
+    encyclopediaBtnShort: '📖 水中百科 (150)',
+    worldMapBtnShort: '🌍 世界潜水地图 (40国)',
+    simBadge: '模拟',
+    turnLeftBtn: '↺左',
+    stepPlusBtn: '+1步',
+    stepMinusBtn: '退步',
+    turnRightBtn: '↻右',
+    thermalColdWarn: '🥶 水温过冷！请注意保暖',
+    thermalHotWarn: '🥵 水温过高！防寒服过厚',
+    trimLostAlert: '⚖️ 失去 Trim！点击「恢复 Trim 姿势」',
+    drysuitGasAlert: '🦵 干衣气体累积！点击「恢复 Trim」并左手泄压',
+    equippedGearTitle: '已装备商店装备',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1427,6 +1538,43 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     oneClickUpdateApk: '✅ APKをワンタップ更新',
     oneClickUpdateWeb: '✅ 今すぐワンタップ更新',
     laterBtn: 'あとで',
+    bcdInflateBtn: '浮上 BCD+',
+    bcdDeflateBtn: '潜降 BCD−',
+    drysuitInflateBtn: '胸部給気',
+    drysuitDeflateBtn: '左腕排気',
+    restoreTrimBtn: 'トリム姿勢に戻す',
+    drysuitLegGasTrimBtn: '足部エア溜まり！トリム回復',
+    dpvBtn: 'DPV',
+    dpvGearUnit: '速',
+    padiSkillTitle: 'PADI 水中スキルテスト（1ダイブ1回）',
+    padiSkillDone: '✅ スキル',
+    padiSkillTodo: '🎓 スキル',
+    hoverBtn: '⚖️ 中性浮力',
+    briefMaxDepth: '最大水深',
+    briefVis: '透視度',
+    briefAltitude: '🗻 高所淡水湖：標高',
+    briefReturnBearing: '🏠 帰還方位',
+    rescueTitle: 'PADI レスキューダイバー訓練',
+    rescueViolations: '違反',
+    rescueStage1Title: 'ステージ1：パニックダイバー対応',
+    rescueStage1Btn: '✋ 確保してオクトパスを提供',
+    rescueStage2aTitle: 'ステージ2A：意識不明ダイバー捜索',
+    rescueStage2aBtn: '⬆️ ウエイト投棄＋BCD給気で引き上げ開始',
+    rescueStage2bTitle: 'ステージ2B：安全浮上速度維持 (≤ 18 m/min)',
+    rescueStage3Title: 'ステージ3：水面レスキュー呼吸＆曳航',
+    rescueStage3Btn: '💨 レスキュー呼吸を実施',
+    encyclopediaBtnShort: '📖 海洋図鑑 (150)',
+    worldMapBtnShort: '🌍 世界マップ (40ヶ国)',
+    simBadge: '模擬',
+    turnLeftBtn: '↺左',
+    stepPlusBtn: '+1歩',
+    stepMinusBtn: '後退',
+    turnRightBtn: '↻右',
+    thermalColdWarn: '🥶 水温低下！保温に注意',
+    thermalHotWarn: '🥵 水温高め！スーツが厚すぎます',
+    trimLostAlert: '⚖️ トリム崩れ！タップしてトリム回復',
+    drysuitGasAlert: '🦵 ドライ気体溜まり！トリム回復＋左腕排気',
+    equippedGearTitle: '装備中のショップアイテム',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1487,6 +1635,43 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     oneClickUpdateApk: '✅ One-Tap Update APK',
     oneClickUpdateWeb: '✅ Confirm & Update Now',
     laterBtn: 'Later',
+    bcdInflateBtn: 'Ascend BCD+',
+    bcdDeflateBtn: 'Descend BCD−',
+    drysuitInflateBtn: 'Chest Inflate',
+    drysuitDeflateBtn: 'Arm Dump',
+    restoreTrimBtn: 'Restore Trim',
+    drysuitLegGasTrimBtn: 'Leg Gas! Restore Trim',
+    dpvBtn: 'DPV',
+    dpvGearUnit: 'x',
+    padiSkillTitle: 'PADI Underwater Skill Check (Once per dive)',
+    padiSkillDone: '✅ Skills',
+    padiSkillTodo: '🎓 Skills',
+    hoverBtn: '⚖️ Hover',
+    briefMaxDepth: 'Max Depth',
+    briefVis: 'Visibility',
+    briefAltitude: '🗻 High-Altitude Lake: Elev.',
+    briefReturnBearing: '🏠 Return Bearing',
+    rescueTitle: 'PADI Rescue Diver Training',
+    rescueViolations: 'Violations',
+    rescueStage1Title: 'Stage 1: Calm Panicked Diver',
+    rescueStage1Btn: '✋ Stabilize & Deploy Octopus',
+    rescueStage2aTitle: 'Stage 2A: Locate Unresponsive Diver',
+    rescueStage2aBtn: '⬆️ Drop Weights & Inflate Victim BCD',
+    rescueStage2bTitle: 'Stage 2B: Safe Ascent Rate (≤ 18 m/min)',
+    rescueStage3Title: 'Stage 3: Rescue Breaths & Surface Tow',
+    rescueStage3Btn: '💨 Give Rescue Breath',
+    encyclopediaBtnShort: '📖 Marine Life (150)',
+    worldMapBtnShort: '🌍 World Map (40)',
+    simBadge: 'SIM',
+    turnLeftBtn: '↺L',
+    stepPlusBtn: '+1 Step',
+    stepMinusBtn: 'Back',
+    turnRightBtn: '↻R',
+    thermalColdWarn: '🥶 Cold Water! Watch hypothermia',
+    thermalHotWarn: '🥵 Too Warm! Suit too thick',
+    trimLostAlert: '⚖️ Trim Lost! Tap to Restore Trim',
+    drysuitGasAlert: '🦵 Drysuit Leg Gas! Restore Trim & Dump',
+    equippedGearTitle: 'Equipped Shop Gear',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1547,6 +1732,43 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     oneClickUpdateApk: '✅ Mettre à jour APK',
     oneClickUpdateWeb: '✅ Mettre à jour maintenant',
     laterBtn: 'Plus tard',
+    bcdInflateBtn: 'Monter BCD+',
+    bcdDeflateBtn: 'Descendre BCD−',
+    drysuitInflateBtn: 'Gonfler Torse',
+    drysuitDeflateBtn: 'Purge Bras',
+    restoreTrimBtn: 'Rétablir Trim',
+    drysuitLegGasTrimBtn: 'Air aux pieds ! Rétablir Trim',
+    dpvBtn: 'Scooter',
+    dpvGearUnit: 'x',
+    padiSkillTitle: 'Test PADI sous l’eau (1 fois/plongée)',
+    padiSkillDone: '✅ Tests',
+    padiSkillTodo: '🎓 Tests',
+    hoverBtn: '⚖️ Poumon',
+    briefMaxDepth: 'Prof. max',
+    briefVis: 'Visibilité',
+    briefAltitude: '🗻 Lac d’altitude : Alt.',
+    briefReturnBearing: '🏠 Cap retour',
+    rescueTitle: 'Formation PADI Rescue Diver',
+    rescueViolations: 'Fautes',
+    rescueStage1Title: 'Étape 1 : Calmer plongeur paniqué',
+    rescueStage1Btn: '✋ Stabiliser & Donner Octopus',
+    rescueStage2aTitle: 'Étape 2A : Localiser plongeur inconscient',
+    rescueStage2aBtn: '⬆️ Larguer plombs & Gonfler gilet',
+    rescueStage2bTitle: 'Étape 2B : Vitesse de remontée (≤ 18 m/min)',
+    rescueStage3Title: 'Étape 3 : Insufflations & Remorquage',
+    rescueStage3Btn: '💨 Insufflation de sauvetage',
+    encyclopediaBtnShort: '📖 Faune & Flore (150)',
+    worldMapBtnShort: '🌍 Carte Monde (40)',
+    simBadge: 'SIM',
+    turnLeftBtn: '↺G',
+    stepPlusBtn: '+1 Pas',
+    stepMinusBtn: 'Recul',
+    turnRightBtn: '↻D',
+    thermalColdWarn: '🥶 Eau froide ! Attention au froid',
+    thermalHotWarn: '🥵 Trop chaud ! Combi trop épaisse',
+    trimLostAlert: '⚖️ Trim perdu ! Toucher pour rétablir',
+    drysuitGasAlert: '🦵 Air aux pieds ! Rétablir Trim & Purger',
+    equippedGearTitle: 'Équipement équipé',
   },
 };
 

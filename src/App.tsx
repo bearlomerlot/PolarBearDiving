@@ -2055,6 +2055,7 @@ export const App: React.FC = () => {
 
       {plan.gameMode === 'rescue' && (
         <RescueTrainingPanel
+          t={t}
           rescue={rescueState}
           physics={physics}
           onCalmPanickedDiver={() => {

@@ -2,8 +2,10 @@ import React from 'react';
 import { AlertTriangle, Award, Compass, HeartPulse, LifeBuoy, LogOut, Wind } from 'lucide-react';
 import { PhysicsState } from '../types/dive';
 import { RescueTrainingState } from '../engine/rescueEngine';
+import { Translations, getExtraUiForT } from '../i18n/translations';
 
 interface RescueTrainingPanelProps {
+  t: Translations;
   rescue: RescueTrainingState;
   physics: PhysicsState;
   onCalmPanickedDiver: () => void;
@@ -13,6 +15,7 @@ interface RescueTrainingPanelProps {
 }
 
 export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
+  t,
   rescue,
   physics,
   onCalmPanickedDiver,
@@ -52,22 +55,22 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', fontWeight: 800, color: '#fed7aa' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <LifeBuoy size={16} color="#fb923c" /> PADI 救援潛水訓練 (Rescue Mode)
+          <LifeBuoy size={16} color="#fb923c" /> {getExtraUiForT(t).rescueTitle}
         </span>
-        <span>⏱️ {Math.floor(rescue.elapsedSeconds)}s · 違規 {rescue.safeAscentViolations}</span>
+        <span>⏱️ {Math.floor(rescue.elapsedSeconds)}s · {getExtraUiForT(t).rescueViolations}: {rescue.safeAscentViolations}</span>
       </div>
 
       {rescue.stage === 'stage1-panic' && (
         <>
           <div style={{ fontSize: '0.84rem', color: '#fde68a' }}>
-            <AlertTriangle size={14} style={{ verticalAlign: 'middle' }} /> <strong>關卡 1：安撫恐慌潛伴</strong>
+            <AlertTriangle size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage1Title}</strong>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-              潛伴在方位 {targetBearingDeg}°（距離 {rescue.distanceToVictimM.toFixed(1)}m）處恐慌急衝！請游近 &lt; 6m 遞出備用二級頭。
+              {targetBearingDeg}° · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
           {rescue.distanceToVictimM <= 6.5 && (
             <button type="button" className="chip-btn active" onClick={onCalmPanickedDiver}>
-              ✋ 穩定抓握＋遞出備用二級頭 (Octopus)
+              {getExtraUiForT(t).rescueStage1Btn}
             </button>
           )}
         </>
@@ -76,14 +79,14 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
       {rescue.stage === 'stage2-search' && (
         <>
           <div style={{ fontSize: '0.84rem', color: '#fca5a5' }}>
-            <Compass size={14} style={{ verticalAlign: 'middle' }} /> <strong>關卡 2A：搜尋水底無意識潛伴</strong>
+            <Compass size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2aTitle}</strong>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-              依指北針前往方位 <strong>{targetBearingDeg}°</strong>（距離 {rescue.distanceToVictimM.toFixed(1)}m），靠近 &lt; 6m 檢查並充氣打撈。
+              🧭 <strong>{targetBearingDeg}°</strong> · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
           {rescue.distanceToVictimM <= 6.5 && (
             <button type="button" className="chip-btn active" onClick={onInflateVictimBcd}>
-              ⬆️ 卸除配重＋幫傷患 BCD 充氣開始打撈
+              {getExtraUiForT(t).rescueStage2aBtn}
             </button>
           )}
         </>
@@ -91,9 +94,9 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
 
       {rescue.stage === 'stage2-ascend' && (
         <div style={{ fontSize: '0.84rem', color: '#7dd3fc' }}>
-          <Wind size={14} style={{ verticalAlign: 'middle' }} /> <strong>關卡 2B：控制安全上升速率 (≤ 18 m/min)</strong>
+          <Wind size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2bTitle}</strong>
           <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-            目前深度 {physics.depthM.toFixed(1)}m → 請帶傷患平穩上升至水面（&lt; 1.5m），切勿超速！
+            {physics.depthM.toFixed(1)}m → &lt; 1.5m
           </div>
         </div>
       )}
@@ -101,14 +104,14 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
       {rescue.stage === 'stage3-tow' && (
         <>
           <div style={{ fontSize: '0.84rem', color: '#a7f3d0' }}>
-            <HeartPulse size={14} style={{ verticalAlign: 'middle' }} /> <strong>關卡 3：水面人工呼吸與拖帶回船/岸</strong>
+            <HeartPulse size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage3Title}</strong>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-              已吹氣 {rescue.breathsGiven}/2 口；完成後游回起點（目前距起點 {Math.hypot(physics.posX, physics.posZ).toFixed(1)}m，需 &lt; 12m）。
+              {rescue.breathsGiven}/2 · {Math.hypot(physics.posX, physics.posZ).toFixed(1)}m (&lt; 12m)
             </div>
           </div>
           {rescue.breathsGiven < 2 && (
             <button type="button" className="chip-btn active" onClick={onGiveRescueBreath}>
-              💨 執行水面人工呼吸 ({rescue.breathsGiven}/2)
+              {getExtraUiForT(t).rescueStage3Btn} ({rescue.breathsGiven}/2)
             </button>
           )}
         </>

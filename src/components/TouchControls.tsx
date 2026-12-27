@@ -13,7 +13,7 @@ import {
 import { ControlInputs, FlashlightMode } from '../types/dive';
 import { GpsPedometerSnapshot } from '../engine/gpsPedometerEngine';
 import { audioHaptics } from '../engine/audioHaptics';
-import { Translations } from '../i18n/translations';
+import { Translations, getExtraUiForT } from '../i18n/translations';
 
 interface TouchControlsProps {
   t: Translations;
@@ -207,7 +207,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               audioHaptics.triggerHaptic(10);
               onToggleThirdPerson();
             }}
-            title="切換第一／第三人稱視角"
+            title={t.ui.chartViewBtn}
           >
             <span style={{ fontSize: '0.95rem' }}>🎥</span>
             <span style={{ fontSize: '0.6rem' }}>{thirdPerson ? '3P' : '1P'}</span>
@@ -232,7 +232,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               {...bindHold('bcdInflate', true)}
             >
               <ArrowUp size={22} />
-              <span>上浮 BCD+</span>
+              <span>{getExtraUiForT(t).bcdInflateBtn}</span>
             </button>
 
             <button
@@ -241,7 +241,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               {...bindHold('bcdDeflate', false)}
             >
               <ArrowDown size={22} />
-              <span>下潛 BCD−</span>
+              <span>{getExtraUiForT(t).bcdDeflateBtn}</span>
             </button>
 
             {isDrysuit && (
@@ -250,17 +250,17 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   type="button"
                   className={`touch-btn mini-btn ${controls.drysuitInflate ? 'pressed inflate' : ''}`}
                   {...bindHold('drysuitInflate', true)}
-                  title="胸口充氣 (Drysuit Chest Inflate)"
+                  title={getExtraUiForT(t).drysuitInflateBtn}
                 >
-                  <Wind size={14} /> <span>胸口充氣</span>
+                  <Wind size={14} /> <span>{getExtraUiForT(t).drysuitInflateBtn}</span>
                 </button>
                 <button
                   type="button"
                   className={`touch-btn mini-btn ${controls.drysuitDeflate ? 'pressed deflate' : ''}`}
                   {...bindHold('drysuitDeflate', false)}
-                  title="左手洩壓 (Left Arm Dump)"
+                  title={getExtraUiForT(t).drysuitDeflateBtn}
                 >
-                  <Wind size={14} /> <span>左手洩壓</span>
+                  <Wind size={14} /> <span>{getExtraUiForT(t).drysuitDeflateBtn}</span>
                 </button>
               </div>
             )}
@@ -286,7 +286,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   pointerEvents: 'auto',
                 }}
               >
-                ⚖️ {drysuitLegGasHigh ? '乾衣腳部積氣！恢復 Trim 姿勢' : '恢復 Trim 姿勢'}
+                ⚖️ {drysuitLegGasHigh ? getExtraUiForT(t).drysuitLegGasTrimBtn : getExtraUiForT(t).restoreTrimBtn}
               </button>
             )}
           </div>
@@ -308,7 +308,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                 onUpdateControls({ dpvEnabled: !controls.dpvEnabled });
               }}
             >
-              🛵 水推
+              🛵 {getExtraUiForT(t).dpvBtn}
               <span
                 style={{
                   display: 'inline-block',
@@ -348,14 +348,14 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                       onUpdateControls({ dpvSpeedLevel: lvl });
                     }}
                   >
-                    {lvl}檔
+                    {lvl}{getExtraUiForT(t).dpvGearUnit}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="kick-toggle-row" title="切換模式與踢法">
+          <div className="kick-toggle-row" title={t.ui.frogKickBtn + ' / ' + t.ui.flutterKickBtn}>
             <button
               type="button"
               className={`kick-pill ${controls.kickStyle === 'frog' ? 'active' : ''}`}
@@ -512,7 +512,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                     : undefined
                 }
                 aria-label={t.rev}
-                title={controls.kickStyle === 'flutter' ? '自由踢不可後退，請切換至蛙踢或開啟水推' : t.rev}
+                title={controls.kickStyle === 'flutter' ? t.ui.noReverseLabel : t.rev}
                 {...(controls.kickStyle === 'flutter' && !(controls.dpvEnabled && dpvBattery > 0)
                   ? {}
                   : bindHold('moveBackward'))}
@@ -529,7 +529,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   👣 {gpsSnapshot.steps} · {gpsSnapshot.distanceM.toFixed(1)}m · #{gpsSnapshot.unlockedChunks}
                 </span>
                 <span className={`gps-dot ${gpsSnapshot.hasLiveGps ? 'live' : 'sim'}`}>
-                  {gpsSnapshot.hasLiveGps ? 'GPS' : '模擬'}
+                  {gpsSnapshot.hasLiveGps ? 'GPS' : getExtraUiForT(t).simBadge}
                 </span>
               </div>
               {gpsSnapshot.errorReason && (
@@ -541,19 +541,19 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   className="gps-mini-btn"
                   onClick={() => onGpsSetDirection(gpsSnapshot.forwardDirection === 1 ? -1 : 1)}
                 >
-                  {gpsSnapshot.forwardDirection === 1 ? '前進' : '後退'}
+                  {gpsSnapshot.forwardDirection === 1 ? t.fwd : t.rev}
                 </button>
                 <button type="button" className="gps-mini-btn" onClick={() => onGpsSimulateTurn(-25)}>
-                  ↺左
+                  {getExtraUiForT(t).turnLeftBtn}
                 </button>
                 <button type="button" className="gps-mini-btn accent" onClick={() => onGpsSimulateStep(1)}>
-                  +1步
+                  {getExtraUiForT(t).stepPlusBtn}
                 </button>
                 <button type="button" className="gps-mini-btn" onClick={() => onGpsSimulateStep(-1)}>
-                  退步
+                  {getExtraUiForT(t).stepMinusBtn}
                 </button>
                 <button type="button" className="gps-mini-btn" onClick={() => onGpsSimulateTurn(25)}>
-                  ↻右
+                  {getExtraUiForT(t).turnRightBtn}
                 </button>
                 <button type="button" className="gps-mini-btn" onClick={() => onGpsSimulateAdvance(25)}>
                   +25m

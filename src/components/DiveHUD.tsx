@@ -357,7 +357,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               <button type="button" className="hud-pill compact-pill" onClick={onToggleFullscreen} title="Fullscreen">
                 <span>⛶</span>
               </button>
-          <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title="潛水簡報小抄">
+          <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title={getExtraUiForT(t).briefingTitle}>
             <span>📋</span>
           </button>
           <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
@@ -369,9 +369,9 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               className={`hud-pill compact-pill ${padiExamDone ? 'active' : ''}`}
               style={padiExamDone ? { opacity: 0.65 } : undefined}
               onClick={onPadiSkillExam}
-              title="PADI 水下技巧測驗（單次潛水限 1 次）"
+              title={getExtraUiForT(t).padiSkillTitle}
             >
-              <span>{padiExamDone ? '✅ 技巧' : '🎓 技巧'}</span>
+              <span>{padiExamDone ? getExtraUiForT(t).padiSkillDone : getExtraUiForT(t).padiSkillTodo}</span>
             </button>
           )}
             </>
@@ -397,10 +397,10 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
         {briefOpen && (
           <div style={{ pointerEvents: 'auto', padding: '8px 10px', borderRadius: 12, background: 'rgba(2, 16, 28, 0.92)', border: '1px solid rgba(56, 189, 248, 0.45)', fontSize: '0.72rem', color: '#e0f2fe', maxWidth: 260, lineHeight: 1.45 }}>
             <div style={{ fontWeight: 800, color: '#7dd3fc', marginBottom: 3 }}>📋 {site.name}</div>
-            <div>最大深度：{maxAllowedDepthM}m · 能見度：{site.visibilityM}m</div>
-            {site.altitudeM ? <div>🗻 高山淡水湖：海拔 {site.altitudeM}m (淡水)</div> : null}
-            <div>MOD：{physics.modDepthM ?? 56.7}m · CNS：{(physics.cnsPercent ?? 0).toFixed(1)}%</div>
-            {physics.distanceTraveledM > 15 && <div>🏠 返航方位：{Math.round(anchorBearingDeg)}°</div>}
+            <div>{getExtraUiForT(t).briefMaxDepth}: {maxAllowedDepthM}m · {getExtraUiForT(t).briefVis}: {site.visibilityM}m</div>
+            {site.altitudeM ? <div>{getExtraUiForT(t).briefAltitude} {site.altitudeM}m</div> : null}
+            <div>MOD: {physics.modDepthM ?? 56.7}m · CNS: {(physics.cnsPercent ?? 0).toFixed(1)}%</div>
+            {physics.distanceTraveledM > 15 && <div>{getExtraUiForT(t).briefReturnBearing}: {Math.round(anchorBearingDeg)}°</div>}
           </div>
         )}
         {(lunarPhaseLabel || bountyTargetName) && (
@@ -485,7 +485,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               maxWidth: '100%',
               overflow: 'hidden',
             }}
-            title={`已裝備 ${equippedGear.length} 項商店裝備`}
+            title={`${getExtraUiForT(t).equippedGearTitle} (${equippedGear.length})`}
           >
             <span>🎒</span>
             {equippedGear.slice(0, 6).map((gid) => {
@@ -541,7 +541,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                ⚖️ 懸浮
+                {getExtraUiForT(t).hoverBtn}
               </button>
             )}
           </div>
@@ -599,8 +599,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             <Thermometer size={12} />
             <span>
               {thermalWarning === 'cold'
-                ? '🥶 水溫過冷！請注意保暖'
-                : '🥵 水溫過高！防寒衣過厚'}
+                ? getExtraUiForT(t).thermalColdWarn
+                : getExtraUiForT(t).thermalHotWarn}
             </span>
           </div>
         )}
@@ -622,8 +622,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             }}
           >
             {drysuitLegGasHigh
-              ? '🦵 乾衣氣體累積！點擊「恢復 Trim」並左手洩壓'
-              : '⚖️ 失去 Trim！點擊「恢復 Trim 姿勢」'}
+              ? getExtraUiForT(t).drysuitGasAlert
+              : getExtraUiForT(t).trimLostAlert}
           </button>
         )}
       </div>

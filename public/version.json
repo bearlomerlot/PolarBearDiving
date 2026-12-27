@@ -1,12 +1,12 @@
 {
-  "version": "2.7.1",
-  "buildId": "2026.12.27.1258",
-  "updatedAt": "2026-12-27T03:58:47.845Z",
+  "version": "3.0.0",
+  "buildId": "2026.12.27.1309",
+  "updatedAt": "2026-12-27T04:09:52.198Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v2.7.1/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.0.0/PolarBearDiving.apk",
   "changelog": [
-    "修正平板解析度遠景深色摩爾紋／雜訊（焦散遠距指數衰減＋雙面材質與多邊形偏移）",
-    "優化上升過快判定，靜止懸浮（Neutral）不再誤觸發上升過快警告；大幅降低失去 Trim 提醒頻率",
-    "海床升級多色礦物／貝殼／珊瑚沙地紋理、新增 640 株茂密海草草原、細緻圓潤卵石，並加厚陡峭斷層岩壁消除紙片感"
+    "v3.0.0 跨平台大改版：正式導入 Capacitor iOS 專案（含相機／陀螺儀／GPS／相簿權限與 macOS GitHub Actions .ipa 自動建置）與 Android 雙平台支援",
+    "全面深化 5 語系（繁中／簡中／日／英／法）小介面翻譯：完成潛水員 BCD 充排氣、乾衣胸口充氣／左手洩壓、Trim 恢復、水推檔位、PADI 技巧與救援潛水面板全語系在地化",
+    "升級 i18n 自動化雙重偵錯腳本（check-i18n.mjs），強制驗證 EN/FR 零殘留中文與 HUD／觸控元件零硬編碼中文"
   ]
 }
