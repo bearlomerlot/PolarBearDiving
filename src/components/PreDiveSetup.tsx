@@ -193,6 +193,8 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   const [showAdvanced, setShowAdvanced] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 780 : true
   );
+  const [bwrafChecks, setBwrafChecks] = useState<boolean[]>([false, false, false, false, false]);
+  const allBwrafOk = bwrafChecks.every(Boolean);
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     if (sessionNitrogen.diveCount === 0) return;
@@ -1353,10 +1355,66 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           bottom: 8,
           zIndex: 40,
           paddingTop: 8,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 6,
           background: 'linear-gradient(to top, rgba(2, 16, 28, 0.92), transparent)',
         }}
       >
-        <button type="button" className="primary-dive-btn" onClick={onStartDive}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            padding: '5px 10px',
+            borderRadius: 999,
+            background: 'rgba(15, 23, 42, 0.85)',
+            border: `1px solid ${allBwrafOk ? 'rgba(52, 211, 153, 0.65)' : 'rgba(56, 189, 248, 0.3)'}`,
+            fontSize: '0.72rem',
+          }}
+        >
+          <span style={{ color: allBwrafOk ? '#6ee7b7' : '#94a3b8', fontWeight: 700 }}>
+            {allBwrafOk ? ex.bwrafBonusReady : ex.bwrafTitle}
+          </span>
+          {ex.bwrafItems.map((label, idx) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() =>
+                setBwrafChecks((prev) => prev.map((v, i) => (i === idx ? !v : v)))
+              }
+              style={{
+                padding: '2px 7px',
+                borderRadius: 999,
+                border: `1px solid ${bwrafChecks[idx] ? '#34d399' : 'rgba(148,163,184,0.35)'}`,
+                background: bwrafChecks[idx] ? 'rgba(6, 78, 59, 0.78)' : 'rgba(30, 41, 59, 0.7)',
+                color: bwrafChecks[idx] ? '#a7f3d0' : '#cbd5e1',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {bwrafChecks[idx] ? '✓ ' : ''}
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="primary-dive-btn"
+          onClick={() => {
+            try {
+              if (allBwrafOk) sessionStorage.setItem('polarbear_bwraf_ok', '1');
+              else sessionStorage.removeItem('polarbear_bwraf_ok');
+            } catch {
+              // ignore
+            }
+            onStartDive();
+          }}
+        >
           <Play size={20} />
           <span>{t.startDive}</span>
         </button>

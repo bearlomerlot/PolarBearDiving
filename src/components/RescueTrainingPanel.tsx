@@ -121,11 +121,11 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#6ee7b7', fontWeight: 800 }}>
             <Award size={22} color="#fbbf24" />
-            <span>救援訓練完成！PADI Rescue 評級：{rescue.rank} 級</span>
+            <span>{getExtraUiForT(t).rescueCompletedTitle} {rescue.rank}</span>
           </div>
           <button type="button" className="primary-dive-btn" onClick={onFinishRescue}>
             <LogOut size={16} />
-            <span>結束救援訓練並返回</span>
+            <span>{getExtraUiForT(t).rescueFinishBtn}</span>
           </button>
         </div>
       )}

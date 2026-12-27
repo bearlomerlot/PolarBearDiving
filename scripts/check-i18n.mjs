@@ -69,8 +69,13 @@ if (extraEnBad.length || extraFrBad.length) {
   process.exit(1);
 }
 
-// Verify TouchControls.tsx & DiveHUD.tsx have zero hardcoded CJK in UI JSX
-for (const comp of ['src/components/TouchControls.tsx', 'src/components/DiveHUD.tsx']) {
+// Verify TouchControls, DiveHUD, PhotoMiniGameModal & RescueTrainingPanel have zero hardcoded CJK in UI JSX
+for (const comp of [
+  'src/components/TouchControls.tsx',
+  'src/components/DiveHUD.tsx',
+  'src/components/PhotoMiniGameModal.tsx',
+  'src/components/RescueTrainingPanel.tsx',
+]) {
   const cLines = fs.readFileSync(path.join(process.cwd(), comp), 'utf8').split('\n');
   const cjkLines = cLines.filter((l) => cjkRe.test(l) && !l.trim().startsWith('//') && !l.trim().startsWith('*'));
   if (cjkLines.length > 0) {
@@ -79,4 +84,4 @@ for (const comp of ['src/components/TouchControls.tsx', 'src/components/DiveHUD.
   }
 }
 
-console.log('[check-i18n] Verified all 5 languages, zero CJK in EN/FR, and clean TouchControls/DiveHUD!');
+console.log('[check-i18n] Verified all 5 languages, zero CJK in EN/FR, and clean TouchControls/DiveHUD/PhotoModal/Rescue!');

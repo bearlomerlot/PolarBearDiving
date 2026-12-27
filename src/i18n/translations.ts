@@ -1318,6 +1318,11 @@ export interface ExtraUiText {
   photoCaptureBtn: string;
   currentEncounterToast: string;
   fastAscentPenaltyToast: string;
+  bwrafTitle: string;
+  bwrafItems: [string, string, string, string, string];
+  bwrafBonusReady: string;
+  rescueCompletedTitle: string;
+  rescueFinishBtn: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1453,6 +1458,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoCaptureBtn: '按下快門拍攝',
     currentEncounterToast: '🌊 遭遇海流！維持中性浮力 30 秒',
     fastAscentPenaltyToast: '⚠️ 上升速率過快 (>18 m/min)！請放慢並控制排氣 (−10 分)',
+    bwrafTitle: '✅ PADI 下水前潛伴檢查 (BWRAF)',
+    bwrafItems: ['B 浮力衣', 'W 配重', 'R 快卸扣', 'A 氣源', 'F 最後檢查'],
+    bwrafBonusReady: 'BWRAF 完成 (+30分)',
+    rescueCompletedTitle: '救援訓練完成！PADI Rescue 評級：',
+    rescueFinishBtn: '結束救援訓練並返回',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1586,6 +1596,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoCaptureBtn: '按下快门拍摄',
     currentEncounterToast: '🌊 遭遇海流！维持中性浮力 30 秒',
     fastAscentPenaltyToast: '⚠️ 上升速率过快 (>18 m/min)！请放慢并控制排气 (−10 分)',
+    bwrafTitle: '✅ PADI 下水前潜伴检查 (BWRAF)',
+    bwrafItems: ['B 浮力衣', 'W 配重', 'R 快卸扣', 'A 气源', 'F 最后检查'],
+    bwrafBonusReady: 'BWRAF 完成 (+30分)',
+    rescueCompletedTitle: '救援训练完成！PADI Rescue 评级：',
+    rescueFinishBtn: '结束救援训练并返回',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1719,6 +1734,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoCaptureBtn: 'シャッターを切る',
     currentEncounterToast: '🌊 海流発生！中性浮力を30秒維持',
     fastAscentPenaltyToast: '⚠️ 浮上速度超過 (>18 m/min)！排気して減速してください (−10 点)',
+    bwrafTitle: '✅ PADI プレダイブチェック (BWRAF)',
+    bwrafItems: ['B BCD', 'W ウエイト', 'R リリース', 'A エア', 'F 最終確認'],
+    bwrafBonusReady: 'BWRAF 完了 (+30点)',
+    rescueCompletedTitle: 'レスキュー訓練完了！PADI 評価：',
+    rescueFinishBtn: '訓練を終了して戻る',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1852,6 +1872,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoCaptureBtn: 'Capture Photo',
     currentEncounterToast: '🌊 Current Surge! Hold Neutral Buoyancy 30s',
     fastAscentPenaltyToast: '⚠️ Ascent Too Fast (>18 m/min)! Slow down & vent BCD (−10 pts)',
+    bwrafTitle: '✅ PADI Pre-Dive Buddy Check (BWRAF)',
+    bwrafItems: ['B BCD', 'W Weights', 'R Releases', 'A Air', 'F Final OK'],
+    bwrafBonusReady: 'BWRAF Ready (+30 pts)',
+    rescueCompletedTitle: 'Rescue Training Complete! PADI Rank:',
+    rescueFinishBtn: 'Finish Rescue & Return',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1985,6 +2010,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoCaptureBtn: 'Prendre la Photo',
     currentEncounterToast: '🌊 Courant détecté ! Flottabilité neutre 30s',
     fastAscentPenaltyToast: '⚠️ Remontée trop rapide (>18 m/min) ! Purgez (−10 pts)',
+    bwrafTitle: '✅ Check Binôme PADI (BWRAF)',
+    bwrafItems: ['B Gilet', 'W Plombs', 'R Boucles', 'A Air', 'F OK Final'],
+    bwrafBonusReady: 'BWRAF Prêt (+30 pts)',
+    rescueCompletedTitle: 'Formation Rescue terminée ! Rang PADI :',
+    rescueFinishBtn: 'Terminer et Retourner',
   },
 };
 

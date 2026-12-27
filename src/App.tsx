@@ -703,7 +703,7 @@ export const App: React.FC = () => {
     );
     initialPhys.depthM = startDepth;
     if (initialTemp < 10 && gear.suitId === 'wetsuit-3mm') {
-      showToast('🥶 警告：水溫低於 10°C，3mm 濕衣嚴重保暖不足，建議改穿寒帶乾衣！');
+      showToast(getExtraUi(lang).thermalColdWarn);
     }
     physicsRef.current = initialPhys;
     setPhysics(initialPhys);
@@ -715,7 +715,17 @@ export const App: React.FC = () => {
     setLogOpen(false);
     setShowYouTubeRef(false);
     setActiveVideoIndex(0);
-    setScore(0);
+    let bwrafBonus = 0;
+    try {
+      if (sessionStorage.getItem('polarbear_bwraf_ok') === '1') {
+        bwrafBonus = 30;
+        sessionStorage.removeItem('polarbear_bwraf_ok');
+      }
+    } catch {
+      // ignore
+    }
+    scoreRef.current = bwrafBonus;
+    setScore(bwrafBonus);
     scoreRef.current = 0;
     setRarestCatch({ name: '—', tier: 'common' });
     setMissions(generateDiveMissions(activeSite, lang));

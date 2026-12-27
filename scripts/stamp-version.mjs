@@ -16,31 +16,31 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '完成水下攝影挑戰彈窗（PhotoMiniGameModal）5 語系全面翻譯，並去除珊瑚物種「PADI 水中生物觀察家」中文後綴',
-  '將水下遭遇海流挑戰與上升速率過快扣分通知納入 5 語系即時翻譯',
-  '雙重偵錯驗證與網頁／Android APK／iOS 同步建置',
+  '首頁新增「PADI 下水前潛伴檢查 (BWRAF)」互動式五步驟核對列，完成 BCD／配重／快卸扣／氣源／最後檢查即贈 +30 分起手獎勵',
+  '強化 i18n 自動化檢查腳本（check-i18n.mjs），全面納入 PhotoMiniGameModal 與 RescueTrainingPanel 零硬編碼中文驗證',
+  '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '完成水下摄影挑战弹窗（PhotoMiniGameModal）5 语系全面翻译，并去除珊瑚物种「PADI 水中生物观察家」中文后缀',
-    '将水下遭遇海流挑战与上升速率过快扣分通知纳入 5 语系实时翻译',
-    '双重调试验证与网页／Android APK／iOS 同步构建',
+    '首页新增「PADI 下水前潜伴检查 (BWRAF)」交互式五步骤核对栏，完成 BCD／配重／快卸扣／气源／最后检查即赠 +30 分起手奖励',
+    '强化 i18n 自动化检查脚本（check-i18n.mjs），全面纳入 PhotoMiniGameModal 与 RescueTrainingPanel 零硬编码中文验证',
+    '双重调试验证与 Web／Android APK／iOS 同步构建',
   ],
   ja: [
-    '水中フォトチャレンジ画面を5言語に完全対応し、サンゴ種の中国語サフィックスを除去',
-    '海流チャレンジ通知・浮上速度超過ペナルティ通知を5言語に対応',
+    'ホーム画面に「PADI プレダイブセーフティチェック (BWRAF)」インタラクティブ5項目を追加（完了で+30点ボーナス）',
+    'i18n自動検証（check-i18n.mjs）を強化し、フォト画面・レスキュー画面のハードコード中国語ゼロを検証',
     '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
   ],
   en: [
-    'Fully localized the Underwater Photo Challenge modal across 5 languages and stripped leftover Chinese PADI naturalist suffixes',
-    'Localized underwater current surge & fast ascent penalty toast notifications',
+    'Added interactive PADI Pre-Dive Buddy Check (BWRAF) 5-step checklist bar on setup screen (+30 pts starting bonus)',
+    'Expanded automated i18n checks (check-i18n.mjs) to enforce zero hardcoded Chinese in PhotoMiniGameModal & RescueTrainingPanel',
     'Completed double-debug checks and synced Web, Android APK & iOS builds',
   ],
   fr: [
-    'Traduction complète du Défi Photo Sous-Marine en 5 langues et suppression des suffixes chinois',
-    'Traduction des alertes de courant et de vitesse de remontée excessive',
+    'Ajout de la checklist interactive PADI BWRAF (5 étapes) avant plongée (+30 pts bonus)',
+    'Extension de check-i18n.mjs à PhotoMiniGameModal et RescueTrainingPanel (zéro texte chinois codé en dur)',
     'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
   ],
 };
