@@ -569,12 +569,26 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                                 unlockedGear: [...(progression.unlockedGear || []), item.id],
                                 equippedGear: [...(progression.equippedGear || progression.unlockedGear || []), item.id],
                               });
-                              setShopToast(`✅ 已購買並自動裝備「${item.name}」！`);
+                              setShopToast(
+                                lang === 'ja'
+                                  ? `✅ 購入＆装備しました：「${item.name}」！`
+                                  : lang === 'fr'
+                                    ? `✅ Acheté et équipé : ${item.name} !`
+                                    : lang === 'en'
+                                      ? `✅ Purchased & equipped: ${item.name}!`
+                                      : lang === 'zh-CN'
+                                        ? `✅ 已购买并自动装备「${item.name}」！`
+                                        : `✅ 已購買並自動裝備「${item.name}」！`
+                              );
                               setTimeout(() => setShopToast(''), 2800);
                             }
                           }}
                         >
-                          {equipped ? '✅ 已配戴' : owned ? '裝備' : `🪙 ${item.cost} ${ex.unlock}`}
+                          {equipped
+                            ? (lang === 'ja' ? '✅ 装備中' : lang === 'fr' ? '✅ Équipé' : lang === 'en' ? '✅ Equipped' : lang === 'zh-CN' ? '✅ 已佩戴' : '✅ 已配戴')
+                            : owned
+                              ? (lang === 'ja' ? '装備する' : lang === 'fr' ? 'Équiper' : lang === 'en' ? 'Equip' : lang === 'zh-CN' ? '装备' : '裝備')
+                              : `🪙 ${item.cost} ${ex.unlock}`}
                         </button>
                       </div>
                     );
@@ -586,10 +600,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   )}
 
                   <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#7dd3fc', marginTop: 6 }}>
-                    {ex.gearColorsTitle}（即時套用至 3D 潛水員）
+                    {ex.gearColorsTitle}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>防寒衣：</span>
+                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>{lang === 'ja' ? 'スーツ：' : lang === 'fr' ? 'Combinaison : ' : lang === 'en' ? 'Suit: ' : lang === 'zh-CN' ? '防寒衣：' : '防寒衣：'}</span>
                     {['#0f172a', '#0369a1', '#be123c', '#047857', '#4338ca'].map((hex) => (
                       <button
                         key={`suit-${hex}`}
@@ -603,7 +617,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     ))}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>蛙鞋：</span>
+                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>{ex.finLabel}:</span>
                     {['#facc15', '#38bdf8', '#fb7185', '#34d399', '#f97316'].map((hex) => (
                       <button
                         key={`fin-${hex}`}
