@@ -16,31 +16,31 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '統一全系統海洋生物顯示名稱（formatSpeciesDisplayName），徹底去除日／英／法語系下首頁簡報、發現通知與圖鑑中的中文前綴與標籤',
-  '為水推（DPV）控制列加上半透明膠囊底框，與下方蛙踢／自由踢切換列視覺對齊統一',
-  '完成雙重偵錯驗證與 Web／Android APK／iOS 同步打包',
+  '完成水下攝影挑戰彈窗（PhotoMiniGameModal）5 語系全面翻譯，並去除珊瑚物種「PADI 水中生物觀察家」中文後綴',
+  '將水下遭遇海流挑戰與上升速率過快扣分通知納入 5 語系即時翻譯',
+  '雙重偵錯驗證與網頁／Android APK／iOS 同步建置',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '统一全系统海洋生物显示名称（formatSpeciesDisplayName），彻底去除日／英／法语系下首页简报、发现通知与图鉴中的中文前缀与标签',
-    '为水推（DPV）控制列加上半透明胶囊底框，与下方蛙踢／自由踢切换列视觉对齐统一',
-    '完成双重调试验证与 Web／Android APK／iOS 同步打包',
+    '完成水下摄影挑战弹窗（PhotoMiniGameModal）5 语系全面翻译，并去除珊瑚物种「PADI 水中生物观察家」中文后缀',
+    '将水下遭遇海流挑战与上升速率过快扣分通知纳入 5 语系实时翻译',
+    '双重调试验证与网页／Android APK／iOS 同步构建',
   ],
   ja: [
-    '海洋生物名の多言語表示（formatSpeciesDisplayName）を統一し、日・英・仏での中国語表記混在を解消',
-    'DPV（水中スクーター）コントロールバーに半透明カプセル背景を追加しUIを統一',
-    '二重デバッグおよびWeb・Android APK・iOS同期ビルドを完了',
+    '水中フォトチャレンジ画面を5言語に完全対応し、サンゴ種の中国語サフィックスを除去',
+    '海流チャレンジ通知・浮上速度超過ペナルティ通知を5言語に対応',
+    '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
   ],
   en: [
-    'Unified species display names (formatSpeciesDisplayName) to remove leftover Chinese prefixes in JA/EN/FR briefings, spotted toasts & logbook',
-    'Added translucent pill container styling to the DPV scooter control bar to match the kick-style bar',
-    'Completed double-debug checks and synced Web, Android APK & iOS Capacitor builds',
+    'Fully localized the Underwater Photo Challenge modal across 5 languages and stripped leftover Chinese PADI naturalist suffixes',
+    'Localized underwater current surge & fast ascent penalty toast notifications',
+    'Completed double-debug checks and synced Web, Android APK & iOS builds',
   ],
   fr: [
-    'Unification des noms d’espèces (formatSpeciesDisplayName) supprimant les préfixes chinois en JA/EN/FR',
-    'Ajout d’un conteneur pilule translucide pour la barre de contrôle du scooter sous-marin (DPV)',
+    'Traduction complète du Défi Photo Sous-Marine en 5 langues et suppression des suffixes chinois',
+    'Traduction des alertes de courant et de vitesse de remontée excessive',
     'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
   ],
 };

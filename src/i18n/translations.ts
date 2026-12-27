@@ -1308,6 +1308,16 @@ export interface ExtraUiText {
   padiExamAlreadyDone: string;
   padiTagHover: string;
   padiTagMask: string;
+  photoModalTitle: string;
+  photoLowVisWarn: string;
+  photoDarkWarn: string;
+  photoExposure: string;
+  photoFocus: string;
+  photoZeroPts: string;
+  photoCapturedPrefix: string;
+  photoCaptureBtn: string;
+  currentEncounterToast: string;
+  fastAscentPenaltyToast: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1433,6 +1443,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     padiExamAlreadyDone: '🎓 本趟潛水已完成 PADI 實技測驗示範（單次潛水限領 1 次分數）',
     padiTagHover: '5m-中性懸浮',
     padiTagMask: '水下面鏡排水',
+    photoModalTitle: '水下攝影挑戰',
+    photoLowVisWarn: '能見度驟降！請先開啟右側手電筒，否則拍照將得 0 分！',
+    photoDarkWarn: '此生物躲在暗處，建議開啟手電筒補光以獲得高分！',
+    photoExposure: '☀️ 光線／閃燈曝光',
+    photoFocus: '🎯 微距對焦',
+    photoZeroPts: '能見度太低且未開手電筒：0 分！',
+    photoCapturedPrefix: '拍攝成功！獲得',
+    photoCaptureBtn: '按下快門拍攝',
+    currentEncounterToast: '🌊 遭遇海流！維持中性浮力 30 秒',
+    fastAscentPenaltyToast: '⚠️ 上升速率過快 (>18 m/min)！請放慢並控制排氣 (−10 分)',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1556,6 +1576,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     padiExamAlreadyDone: '🎓 本趟潜水已完成 PADI 实技测验示范（单次潜水限领 1 次分数）',
     padiTagHover: '5m-中性悬浮',
     padiTagMask: '水下面镜排水',
+    photoModalTitle: '水下摄影挑战',
+    photoLowVisWarn: '能见度骤降！请先开启右侧手电筒，否则拍照将得 0 分！',
+    photoDarkWarn: '此生物躲在暗处，建议开启手电筒补光以获得高分！',
+    photoExposure: '☀️ 光线／闪灯曝光',
+    photoFocus: '🎯 微距对焦',
+    photoZeroPts: '能见度太低且未开手电筒：0 分！',
+    photoCapturedPrefix: '拍摄成功！获得',
+    photoCaptureBtn: '按下快门拍摄',
+    currentEncounterToast: '🌊 遭遇海流！维持中性浮力 30 秒',
+    fastAscentPenaltyToast: '⚠️ 上升速率过快 (>18 m/min)！请放慢并控制排气 (−10 分)',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1679,6 +1709,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     padiExamAlreadyDone: '🎓 このダイブのPADIスキルテストは完了済みです（1ダイブ1回まで）',
     padiTagHover: '5m中性浮力ホバリング',
     padiTagMask: 'マスククリア',
+    photoModalTitle: '水中フォトチャレンジ',
+    photoLowVisWarn: '透視度急低下！ライトを点灯しないと0点になります！',
+    photoDarkWarn: '暗所に生息しています。ライト点灯で高得点が狙えます！',
+    photoExposure: '☀️ 露出 / ストロボ光量',
+    photoFocus: '🎯 マクロフォーカス',
+    photoZeroPts: 'ライト未点灯のため：0 点！',
+    photoCapturedPrefix: '撮影成功！獲得',
+    photoCaptureBtn: 'シャッターを切る',
+    currentEncounterToast: '🌊 海流発生！中性浮力を30秒維持',
+    fastAscentPenaltyToast: '⚠️ 浮上速度超過 (>18 m/min)！排気して減速してください (−10 点)',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1802,6 +1842,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     padiExamAlreadyDone: '🎓 PADI Skill Check already completed on this dive (once per dive)',
     padiTagHover: '5m Neutral Hover',
     padiTagMask: 'Underwater Mask Clear',
+    photoModalTitle: 'Underwater Photo Challenge',
+    photoLowVisWarn: 'Sudden Silt-Out! Turn on your flashlight or score 0 pts!',
+    photoDarkWarn: 'This creature is in shadow — use your flashlight for higher score!',
+    photoExposure: '☀️ Strobe Exposure',
+    photoFocus: '🎯 Macro Focus',
+    photoZeroPts: 'Low visibility without flashlight: 0 pts!',
+    photoCapturedPrefix: 'Photo Captured!',
+    photoCaptureBtn: 'Capture Photo',
+    currentEncounterToast: '🌊 Current Surge! Hold Neutral Buoyancy 30s',
+    fastAscentPenaltyToast: '⚠️ Ascent Too Fast (>18 m/min)! Slow down & vent BCD (−10 pts)',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1925,6 +1975,16 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     padiExamAlreadyDone: '🎓 Test PADI déjà effectué sur cette plongée (1 fois/plongée)',
     padiTagHover: 'Poumon Ballast 5m',
     padiTagMask: 'Vidage de Masque',
+    photoModalTitle: 'Défi Photo Sous-Marine',
+    photoLowVisWarn: 'Chute de visibilité ! Allumez le phare sinon 0 pt !',
+    photoDarkWarn: 'Espèce dans l’ombre — utilisez votre phare pour plus de points !',
+    photoExposure: '☀️ Exposition Flash',
+    photoFocus: '🎯 Mise au point Macro',
+    photoZeroPts: 'Visibilité faible sans phare : 0 pt !',
+    photoCapturedPrefix: 'Photo réussie !',
+    photoCaptureBtn: 'Prendre la Photo',
+    currentEncounterToast: '🌊 Courant détecté ! Flottabilité neutre 30s',
+    fastAscentPenaltyToast: '⚠️ Remontée trop rapide (>18 m/min) ! Purgez (−10 pts)',
   },
 };
 
@@ -1944,9 +2004,9 @@ export function formatSpeciesDisplayName(commonName: string, lang: LanguageCode)
   if (lang === 'zh-TW' || lang === 'zh-CN') return commonName;
   const paren = commonName.match(/\(([^)]+)\)/);
   if (paren) {
-    return paren[1].replace(/\s*·\s*PADI\s*魚類辨識/g, '').trim();
+    return paren[1].replace(/\s*·\s*PADI\s*(魚類辨識|水中生物觀察家)/g, '').trim();
   }
-  return commonName.replace(/\s*·\s*PADI\s*魚類辨識/g, '').trim();
+  return commonName.replace(/\s*·\s*PADI\s*(魚類辨識|水中生物觀察家)/g, '').trim();
 }
 
 export function formatSpeciesForT(commonName: string, t: Translations): string {

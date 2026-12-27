@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Camera, CheckCircle2, Flashlight, Sparkles, X } from 'lucide-react';
 import { FlashlightMode, SpawnedSpeciesInstance } from '../types/dive';
 import { audioHaptics } from '../engine/audioHaptics';
+import { Translations, formatSpeciesForT, getExtraUiForT } from '../i18n/translations';
 
 interface PhotoMiniGameModalProps {
+  t: Translations;
   instance: SpawnedSpeciesInstance;
   distanceM: number;
   ambientLight: number;
@@ -14,6 +16,7 @@ interface PhotoMiniGameModalProps {
 }
 
 export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
+  t,
   instance,
   distanceM,
   ambientLight,
@@ -88,7 +91,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Camera size={18} color="#38bdf8" />
-            <h3 style={{ margin: 0 }}>水下攝影挑戰 / Underwater Photo</h3>
+            <h3 style={{ margin: 0 }}>{getExtraUiForT(t).photoModalTitle}</h3>
           </div>
           <button type="button" className="icon-close" onClick={onClose}>
             <X size={18} />
@@ -97,7 +100,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
 
         <div className="photo-species-bar">
           <div>
-            <strong>{instance.species.commonName}</strong>
+            <strong>{formatSpeciesForT(instance.species.commonName, t)}</strong>
             <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
               {instance.species.scientificName} · {distanceM.toFixed(1)}m
             </div>
@@ -133,7 +136,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
                 filter: `blur(${blurPx.toFixed(1)}px) brightness(${brightnessPct}%)`,
               }}
             >
-              <span>{instance.species.commonName}</span>
+              <span>{formatSpeciesForT(instance.species.commonName, t)}</span>
             </div>
           )}
           <div className="viewfinder-reticle" />
@@ -143,14 +146,14 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
           <div className="warning-banner">
             <Flashlight size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
             {lowVisibilityActive
-              ? '能見度驟降！請先開啟右側手電筒，否則拍照將得 0 分！'
-              : '此生物躲在暗處，建議開啟手電筒補光以獲得高分！'}
+              ? getExtraUiForT(t).photoLowVisWarn
+              : getExtraUiForT(t).photoDarkWarn}
           </div>
         )}
 
         <div className="slider-row">
           <div className="slider-label">
-            <span>☀️ 光線 / Strobe Exposure</span>
+            <span>{getExtraUiForT(t).photoExposure}</span>
             <strong>{exposure}%</strong>
           </div>
           <input
@@ -164,7 +167,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
 
         <div className="slider-row">
           <div className="slider-label">
-            <span>🎯 對焦 / Macro Focus</span>
+            <span>{getExtraUiForT(t).photoFocus}</span>
             <strong>{focus}%</strong>
           </div>
           <input
@@ -181,14 +184,14 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
             <CheckCircle2 size={18} color={capturedResult.points > 0 ? '#34d399' : '#fb7185'} />
             <span>
               {capturedResult.blockedByNoLight
-                ? '能見度太低且未開手電筒：0 分！'
-                : `拍攝成功！獲得 +${capturedResult.points} 分`}
+                ? getExtraUiForT(t).photoZeroPts
+                : `${getExtraUiForT(t).photoCapturedPrefix} +${capturedResult.points} pts`}
             </span>
           </div>
         ) : (
           <button type="button" className="primary-dive-btn" onClick={handleSnap}>
             <Camera size={18} />
-            <span>按下快門拍攝 / Capture Photo</span>
+            <span>{getExtraUiForT(t).photoCaptureBtn}</span>
           </button>
         )}
       </div>

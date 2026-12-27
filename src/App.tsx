@@ -1018,7 +1018,7 @@ export const App: React.FC = () => {
         showToast(
           ch.level === 'washing-machine'
             ? '🌀 遭遇洗衣機亂流！請維持中性浮力 30 秒 (+550分)'
-            : `🌊 遭遇海流 (${ch.level})！維持中性浮力 30 秒 (+${ch.rewardPoints}分)`
+            : `${getExtraUi(lang).currentEncounterToast} (${ch.level}) (+${ch.rewardPoints})`
         );
       } else if (ch.status === 'active') {
         // Washing machine oscillates up and down; others push steadily up or down
@@ -1249,7 +1249,7 @@ export const App: React.FC = () => {
         scoreRef.current = Math.max(0, scoreRef.current - 10);
         setScore(scoreRef.current);
         audioHaptics.triggerHaptic([45, 25, 45]);
-        showToast('⚠️ 上升速率過快 (>18 m/min)！請放慢並控制排氣 (−10 分)');
+        showToast(getExtraUi(lang).fastAscentPenaltyToast);
       }
 
       // Advance Rescue Diver Training state machine (throttled to UI sync rate, victim stays stationary!)
@@ -2275,6 +2275,7 @@ export const App: React.FC = () => {
 
       {photoTarget && (
         <PhotoMiniGameModal
+          t={t}
           instance={photoTarget}
           distanceM={photoDistanceM}
           ambientLight={physics.ambientLight}
