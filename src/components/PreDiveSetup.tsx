@@ -585,10 +585,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   {GEAR_SHOP_CATALOG.filter((it) => shopCategory === '全部' || it.category === shopCategory).map((item) => {
                     const owned = (progression.unlockedGear || []).includes(item.id);
                     const equipped = (progression.equippedGear || progression.unlockedGear || []).includes(item.id);
+                    const catBadgeMap: Record<string, Record<LanguageCode, string>> = {
+                      '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computer', fr: 'Ordinateur' },
+                      '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
+                      '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Exposure', fr: 'Combinaison' },
+                      '照明/攝影': { 'zh-TW': '照明/攝影', 'zh-CN': '照明/摄影', ja: 'ライト/撮影', en: 'Light/Photo', fr: 'Phare/Photo' },
+                      '安全/導航': { 'zh-TW': '安全/導航', 'zh-CN': '安全/导航', ja: '安全/ナビ', en: 'Safety/Nav', fr: 'Sécurité/Nav' },
+                      '呼吸/配重': { 'zh-TW': '呼吸/配重', 'zh-CN': '呼吸/配重', ja: 'レギュ/ウェイト', en: 'Reg/Weight', fr: 'Dét./Lest' },
+                    };
+                    const catBadge = catBadgeMap[item.category]?.[lang] ?? item.category;
                     return (
                       <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({item.category})</span></div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({catBadge})</span></div>
                           <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.desc}</div>
                         </div>
                         <button
