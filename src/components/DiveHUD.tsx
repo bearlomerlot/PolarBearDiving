@@ -443,7 +443,16 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             <div style={{ fontWeight: 800, color: '#7dd3fc', marginBottom: 3 }}>📋 {site.name}</div>
             <div>{getExtraUiForT(t).briefMaxDepth}: {maxAllowedDepthM}m · {getExtraUiForT(t).briefVis}: {site.visibilityM}m</div>
             {site.altitudeM ? <div>{getExtraUiForT(t).briefAltitude} {site.altitudeM}m</div> : null}
-            <div>MOD: {physics.modDepthM ?? 56.7}m · CNS: {(physics.cnsPercent ?? 0).toFixed(1)}%</div>
+            <div>MOD: {physics.modDepthM ?? 56.7}m · CNS: {(physics.cnsPercent ?? 0).toFixed(1)}% · PG: {pressureGroup}</div>
+            <div>
+              {buoyancyLabel}: {physics.netBuoyancyKg >= 0 ? '+' : ''}
+              {physics.netBuoyancyKg.toFixed(2)} kg · SAC:{' '}
+              {(
+                (Math.max(0, 200 - physics.tankPressureBar) * 11.1) /
+                (Math.max(0.25, physics.elapsedSeconds / 60) * (1 + physics.depthM / 10))
+              ).toFixed(1)}{' '}
+              L/min
+            </div>
             {physics.distanceTraveledM > 15 && <div>{getExtraUiForT(t).briefReturnBearing}: {Math.round(anchorBearingDeg)}°</div>}
           </div>
         )}

@@ -262,6 +262,7 @@ export const App: React.FC = () => {
     apkUrl: string;
     webUrl: string;
     changelog?: string[];
+    changelogByLang?: Partial<Record<LanguageCode, string[]>>;
   } | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -280,6 +281,7 @@ export const App: React.FC = () => {
           apkUrl: string;
           webUrl: string;
           changelog?: string[];
+          changelogByLang?: Partial<Record<LanguageCode, string[]>>;
         };
         if (data && data.buildId) {
           const hasNew = data.buildId !== APP_BUILD_ID;
@@ -1595,26 +1597,35 @@ export const App: React.FC = () => {
                   </div>
                 )}
               </div>
-              {updateInfo?.changelog && updateInfo.changelog.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    background: 'rgba(15, 23, 42, 0.72)',
-                    border: '1px solid rgba(56, 189, 248, 0.25)',
-                  }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#7dd3fc', marginBottom: 6 }}>
-                    {exUi.changelogTitle}
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.55 }}>
-                    {updateInfo.changelog.map((line, idx) => (
-                      <li key={idx}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {(() => {
+                const localizedChangelog =
+                  updateInfo?.changelogByLang?.[lang] ||
+                  updateInfo?.changelogByLang?.en ||
+                  updateInfo?.changelog ||
+                  [];
+                return (
+                  localizedChangelog.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        border: '1px solid rgba(56, 189, 248, 0.25)',
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#7dd3fc', marginBottom: 6 }}>
+                        {exUi.changelogTitle}
+                      </div>
+                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.55 }}>
+                        {localizedChangelog.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                );
+              })()}
               {apkDownloadPct !== null && (
                 <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(56,189,248,0.4)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#7dd3fc', marginBottom: 4 }}>
