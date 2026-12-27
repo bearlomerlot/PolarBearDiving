@@ -119,8 +119,8 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
           <Wind size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2bTitle}</strong>
           <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>{physics.depthM.toFixed(1)}m → &lt; 1.5m</span>
-            <span style={{ color: Math.max(0, physics.verticalVelocityMs * 60) > 9 ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
-              {Math.max(0, physics.verticalVelocityMs * 60).toFixed(1)} / 9.0 m/min
+            <span style={{ color: Math.max(0, -physics.verticalVelocityMs * 60) > 9 ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
+              {Math.max(0, -physics.verticalVelocityMs * 60).toFixed(1)} / 9.0 m/min
             </span>
           </div>
         </div>

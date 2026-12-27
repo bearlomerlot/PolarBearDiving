@@ -269,9 +269,14 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               <div className="neutral-zone-band" />
               <div className="buoyancy-bar-thumb" style={{ left: `${gaugePercent}%` }} />
             </div>
-            <span className="compact-vel">
+            <span className="compact-vel" style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
               {physics.verticalVelocityMs < -0.05 ? (
-                <ArrowUp size={12} color="#34d399" />
+                <>
+                  <ArrowUp size={12} color={-physics.verticalVelocityMs * 60 > 9 ? '#ef4444' : -physics.verticalVelocityMs * 60 > 6 ? '#fbbf24' : '#34d399'} />
+                  <span style={{ fontSize: '0.64rem', fontWeight: 800, color: -physics.verticalVelocityMs * 60 > 9 ? '#fca5a5' : -physics.verticalVelocityMs * 60 > 6 ? '#fde047' : '#6ee7b7' }}>
+                    {Math.round(-physics.verticalVelocityMs * 60)}m/m
+                  </span>
+                </>
               ) : physics.verticalVelocityMs > 0.05 ? (
                 <ArrowDown size={12} color="#fbbf24" />
               ) : (
