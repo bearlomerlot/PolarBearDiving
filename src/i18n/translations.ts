@@ -1939,3 +1939,20 @@ export function getExtraUiForT(t: Translations): ExtraUiText {
   if (t === TRANSLATIONS.fr) return EXTRA_UI.fr;
   return EXTRA_UI.en;
 }
+
+export function formatSpeciesDisplayName(commonName: string, lang: LanguageCode): string {
+  if (lang === 'zh-TW' || lang === 'zh-CN') return commonName;
+  const paren = commonName.match(/\(([^)]+)\)/);
+  if (paren) {
+    return paren[1].replace(/\s*·\s*PADI\s*魚類辨識/g, '').trim();
+  }
+  return commonName.replace(/\s*·\s*PADI\s*魚類辨識/g, '').trim();
+}
+
+export function formatSpeciesForT(commonName: string, t: Translations): string {
+  if (t === TRANSLATIONS['zh-TW']) return formatSpeciesDisplayName(commonName, 'zh-TW');
+  if (t === TRANSLATIONS['zh-CN']) return formatSpeciesDisplayName(commonName, 'zh-CN');
+  if (t === TRANSLATIONS.ja) return formatSpeciesDisplayName(commonName, 'ja');
+  if (t === TRANSLATIONS.fr) return formatSpeciesDisplayName(commonName, 'fr');
+  return formatSpeciesDisplayName(commonName, 'en');
+}

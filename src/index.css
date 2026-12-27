@@ -1731,6 +1731,11 @@ input[type='range'] {
   gap: 4px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(3, 18, 30, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  backdrop-filter: blur(8px);
 }
 
 .dpv-speed-pills {

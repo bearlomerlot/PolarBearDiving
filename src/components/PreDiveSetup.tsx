@@ -69,7 +69,7 @@ import { AdminPhysicsOverrides, DEFAULT_ADMIN_PHYSICS } from '../engine/buoyancy
 import { EncyclopediaModal } from './EncyclopediaModal';
 import { WorldDiveMapModal } from './WorldDiveMapModal';
 import { AdminPanelModal, recordUserEmailActivity } from './AdminPanelModal';
-import { LANGUAGE_LABELS, LanguageCode, Translations, generateRandomFunnyName, getExtraUi } from '../i18n/translations';
+import { LANGUAGE_LABELS, LanguageCode, Translations, formatSpeciesDisplayName, generateRandomFunnyName, getExtraUi } from '../i18n/translations';
 import { getLocalizedSiteInfo } from '../i18n/siteTranslations';
 
 interface PreDiveSetupProps {
@@ -1105,9 +1105,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               {Array.from(
                 new Set(
                   generateSiteMarineLife(site, month).map((s) =>
-                    lang === 'en' || lang === 'fr'
-                      ? s.species.commonName.replace(/^.*\(([^)]+)\).*$/, '$1')
-                      : s.species.commonName
+                    formatSpeciesDisplayName(s.species.commonName, lang)
                   )
                 )
               )

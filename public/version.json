@@ -1,38 +1,38 @@
 {
-  "version": "3.0.5",
-  "buildId": "2026.12.27.1356",
-  "updatedAt": "2026-12-27T04:56:55.677Z",
+  "version": "3.0.6",
+  "buildId": "2026.12.27.1407",
+  "updatedAt": "2026-12-27T05:07:02.633Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.0.5/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.0.6/PolarBearDiving.apk",
   "changelog": [
-    "完成水下探索任務清單（拍照／中性浮力／深淵耶穌／泰迪熊）與 PADI 實技測驗提示的 5 語系在地化",
-    "強化潛水電腦錶教學顯示與 5 語系更新紀錄視窗同步",
-    "雙重偵錯驗證（i18n + QA + TypeScript）與網頁／Android／iOS 同步建置"
+    "統一全系統海洋生物顯示名稱（formatSpeciesDisplayName），徹底去除日／英／法語系下首頁簡報、發現通知與圖鑑中的中文前綴與標籤",
+    "為水推（DPV）控制列加上半透明膠囊底框，與下方蛙踢／自由踢切換列視覺對齊統一",
+    "完成雙重偵錯驗證與 Web／Android APK／iOS 同步打包"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "完成水下探索任務清單（拍照／中性浮力／深淵耶穌／泰迪熊）與 PADI 實技測驗提示的 5 語系在地化",
-      "強化潛水電腦錶教學顯示與 5 語系更新紀錄視窗同步",
-      "雙重偵錯驗證（i18n + QA + TypeScript）與網頁／Android／iOS 同步建置"
+      "統一全系統海洋生物顯示名稱（formatSpeciesDisplayName），徹底去除日／英／法語系下首頁簡報、發現通知與圖鑑中的中文前綴與標籤",
+      "為水推（DPV）控制列加上半透明膠囊底框，與下方蛙踢／自由踢切換列視覺對齊統一",
+      "完成雙重偵錯驗證與 Web／Android APK／iOS 同步打包"
     ],
     "zh-CN": [
-      "完成水下探索任务清单（拍照／中性浮力／深渊耶稣／泰迪熊）与 PADI 实技测验提示的 5 语系本地化",
-      "强化潜水电脑表教学显示与 5 语系更新记录窗口同步",
-      "双重调试验证（i18n + QA + TypeScript）与网页／Android／iOS 同步构建"
+      "统一全系统海洋生物显示名称（formatSpeciesDisplayName），彻底去除日／英／法语系下首页简报、发现通知与图鉴中的中文前缀与标签",
+      "为水推（DPV）控制列加上半透明胶囊底框，与下方蛙踢／自由踢切换列视觉对齐统一",
+      "完成双重调试验证与 Web／Android APK／iOS 同步打包"
     ],
     "ja": [
-      "水中ミッション（撮影・中性浮力・深淵のキリスト・テディベア）とPADIスキルテスト通知を5言語に対応",
-      "ダイブコンピュータ表示と5言語対応アップデート履歴を強化",
-      "二重デバッグ（i18n + QA + TypeScript）およびWeb・Android・iOS同期ビルド完了"
+      "海洋生物名の多言語表示（formatSpeciesDisplayName）を統一し、日・英・仏での中国語表記混在を解消",
+      "DPV（水中スクーター）コントロールバーに半透明カプセル背景を追加しUIを統一",
+      "二重デバッグおよびWeb・Android APK・iOS同期ビルドを完了"
     ],
     "en": [
-      "Localized all underwater dive missions (photos, neutral buoyancy, Christ statue, teddy bear) and PADI skill exam toasts across 5 languages",
-      "Enhanced Dive Computer telemetry & 5-language release notes",
+      "Unified species display names (formatSpeciesDisplayName) to remove leftover Chinese prefixes in JA/EN/FR briefings, spotted toasts & logbook",
+      "Added translucent pill container styling to the DPV scooter control bar to match the kick-style bar",
       "Completed double-debug checks and synced Web, Android APK & iOS Capacitor builds"
     ],
     "fr": [
-      "Traduction complète des missions sous-marines et notifications d’examen PADI en 5 langues",
-      "Amélioration des données de l’ordinateur de plongée et des notes de version multilingues",
+      "Unification des noms d’espèces (formatSpeciesDisplayName) supprimant les préfixes chinois en JA/EN/FR",
+      "Ajout d’un conteneur pilule translucide pour la barre de contrôle du scooter sous-marin (DPV)",
       "Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés"
     ]
   }

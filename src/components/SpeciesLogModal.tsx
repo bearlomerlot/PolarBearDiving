@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Flashlight, X } from 'lucide-react';
 import { SpawnedSpeciesInstance } from '../types/dive';
-import { Translations } from '../i18n/translations';
+import { Translations, formatSpeciesForT } from '../i18n/translations';
 
 interface SpeciesLogModalProps {
   t: Translations;
@@ -32,7 +32,7 @@ export const SpeciesLogModal: React.FC<SpeciesLogModalProps> = ({
           <div className="species-spotlight">
             <div className="spotlight-top">
               <div>
-                <h4>{selected.species.commonName}</h4>
+                <h4>{formatSpeciesForT(selected.species.commonName, t)}</h4>
                 <em>{selected.species.scientificName}</em>
               </div>
               <span
@@ -76,7 +76,7 @@ export const SpeciesLogModal: React.FC<SpeciesLogModalProps> = ({
               />
               <div className="species-row-text">
                 <strong>
-                  {inst.discovered ? inst.species.commonName : t.undiscovered}
+                  {inst.discovered ? formatSpeciesForT(inst.species.commonName, t) : t.undiscovered}
                 </strong>
                 <span>
                   {inst.discovered

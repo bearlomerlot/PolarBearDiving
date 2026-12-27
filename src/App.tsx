@@ -102,7 +102,13 @@ import {
   loadSavedFirebaseConfig,
 } from './engine/multiplayerRoom';
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
-import { LanguageCode, TRANSLATIONS, generateRandomFunnyName, getExtraUi } from './i18n/translations';
+import {
+  LanguageCode,
+  TRANSLATIONS,
+  formatSpeciesDisplayName,
+  generateRandomFunnyName,
+  getExtraUi,
+} from './i18n/translations';
 import { getLocalizedSiteInfo } from './i18n/siteTranslations';
 import { APP_BUILD_ID, APP_VERSION } from './version';
 import {
@@ -1398,9 +1404,9 @@ export const App: React.FC = () => {
           item.instanceId === instance.instanceId ? { ...item, discovered: true } : item
         )
       );
-      showToast(`${t.spottedToast}${instance.species.commonName}`);
+      showToast(`${t.spottedToast}${formatSpeciesDisplayName(instance.species.commonName, lang)}`);
     },
-    [showToast, t.spottedToast]
+    [lang, showToast, t.spottedToast]
   );
 
   // Tapping any creature in 3D space opens the Underwater Photo Mini-Game!
@@ -2003,9 +2009,7 @@ export const App: React.FC = () => {
         }
         bountyTargetName={
           speciesList[0]?.species.commonName
-            ? lang === 'en' || lang === 'fr'
-              ? speciesList[0].species.commonName.replace(/^.*\(([^)]+)\).*$/, '$1')
-              : speciesList[0].species.commonName
+            ? formatSpeciesDisplayName(speciesList[0].species.commonName, lang)
             : undefined
         }
         colorblindMode={colorblindMode}
