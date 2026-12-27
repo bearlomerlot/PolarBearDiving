@@ -1,5 +1,9 @@
 # Changelog
 
+## [v.4.8.0] - 2026-12-28
+### Interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner
+- **Pre-Dive Gas Calculator (`PreDiveSetup.tsx`, `translations.ts`):** Added a collapsible interactive Nitrox planner supporting FO₂ 21%–40% and PO₂ 1.4/1.6 bar, computing real-time Maximum Operating Depth (MOD), Best Mix for the selected dive site, Equivalent Air Depth (EAD), estimated usable gas time (AL80 / HP100 at 18 L/min SAC), and automatic MOD exceedance warnings across all 5 languages.
+
 ## [v.4.7.0] - 2026-12-28
 ### Night Dive Bioluminescent Plankton Sparkles
 - **Bioluminescent Dinoflagellate Field (`DiveSceneCanvas.tsx`):** Added an additive electric-cyan plankton particle field active during night dives that shines brightest when the dive torch is OFF and flares dynamically with diver movement speed, with zero daytime draw-call overhead and clean GPU disposal.

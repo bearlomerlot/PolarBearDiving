@@ -195,6 +195,9 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   );
   const [bwrafChecks, setBwrafChecks] = useState<boolean[]>([false, false, false, false, false]);
   const allBwrafOk = bwrafChecks.every(Boolean);
+  const [gasCalcOpen, setGasCalcOpen] = useState(false);
+  const [gasFo2Pct, setGasFo2Pct] = useState<number>(32);
+  const [gasPo2Limit, setGasPo2Limit] = useState<1.4 | 1.6>(1.4);
   const [siteFilter, setSiteFilter] = useState<'all' | 'fav' | 'tropical' | 'cold' | 'wreck'>('all');
   const [favoriteSiteIds, setFavoriteSiteIds] = useState<string[]>(() => {
     try {
@@ -1275,6 +1278,83 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                 • <strong>當地人文風情與歷史:</strong> {site.culturalHistory}
               </div>
             )}
+          </div>
+
+          {/* v4.8.0: Collapsible Interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner */}
+          <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 11, background: 'rgba(15, 23, 42, 0.62)', border: '1px solid rgba(56, 189, 248, 0.28)' }}>
+            <button
+              type="button"
+              onClick={() => setGasCalcOpen((v) => !v)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                background: 'transparent',
+                border: 'none',
+                color: '#7dd3fc',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              <span>{ex.gasCalcTitle}</span>
+              <span>{gasCalcOpen ? '▲' : '▼'}</span>
+            </button>
+            {gasCalcOpen && (() => {
+              const plannedDepth = Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification]);
+              const fo2 = gasFo2Pct / 100;
+              const modM = Math.max(0, (gasPo2Limit / fo2 - 1) * 10);
+              const bestMixPct = Math.max(21, Math.min(40, Math.floor((gasPo2Limit / (1 + plannedDepth / 10)) * 100)));
+              const eadM = Math.max(0, ((1 - fo2) / 0.79) * (plannedDepth + 10) - 10);
+              const cylLiters = gear.cylinderId === 'steel-hp100' ? 12.9 : 11.1;
+              const usableLiters = cylLiters * 150; // 200 bar -> 50 bar reserve
+              const estMin = Math.round(usableLiters / (18 * (1 + (plannedDepth * 0.65) / 10)));
+              const exceedsMod = plannedDepth > modM;
+              return (
+                <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.76rem', color: '#e2e8f0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span>FO₂: <strong style={{ color: '#38bdf8' }}>{gasFo2Pct}%</strong> {gasFo2Pct === 21 ? '(Air)' : `(EAN${gasFo2Pct})`}</span>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <button
+                        type="button"
+                        className={`chip-btn ${gasPo2Limit === 1.4 ? 'active' : ''}`}
+                        style={{ padding: '2px 7px', fontSize: '0.7rem' }}
+                        onClick={() => setGasPo2Limit(1.4)}
+                      >
+                        PO₂ 1.4
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip-btn ${gasPo2Limit === 1.6 ? 'active' : ''}`}
+                        style={{ padding: '2px 7px', fontSize: '0.7rem' }}
+                        onClick={() => setGasPo2Limit(1.6)}
+                      >
+                        PO₂ 1.6
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={21}
+                    max={40}
+                    step={1}
+                    value={gasFo2Pct}
+                    onChange={(e) => setGasFo2Pct(Number(e.target.value))}
+                  />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+                    <div>📏 {ex.gasCalcMod}: <strong style={{ color: exceedsMod ? '#f87171' : '#34d399' }}>{modM.toFixed(1)}m</strong></div>
+                    <div>🎯 {ex.gasCalcBestMix}: <strong style={{ color: '#fde047' }}>EAN{bestMixPct}</strong></div>
+                    <div>🫧 {ex.gasCalcEad}: <strong>{eadM.toFixed(1)}m</strong></div>
+                    <div>⏱️ {ex.gasCalcEstTime}: <strong>~{estMin} min</strong></div>
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: exceedsMod ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
+                    {exceedsMod ? ex.gasCalcModWarn : ex.gasCalcSafe}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* GPS + Pedometer Mode Toggle (Default OFF) */}

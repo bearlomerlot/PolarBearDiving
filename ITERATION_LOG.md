@@ -45,5 +45,9 @@
 
 ## Round 8 — `v.4.7.0` (2026-12-28 03:24 +09:00)
 ### Completed
-- [x] `v.4.7.0`: Added Night Dive Bioluminescent Plankton Sparkles (`DiveSceneCanvas.tsx`) — dynamic electric-cyan additive particles that shine brightest when the torch is OFF and flare brighter with diver swim speed.
-- [ ] `v.4.8.0`: Next autonomous evolution round — Pre-Dive Nitrox / MOD / Best-Mix Interactive Gas Planner Calculator inside PreDiveSetup across all 5 languages.
+- [x] `v.4.7.0`: Added Night Dive Bioluminescent Plankton Sparkles (`DiveSceneCanvas.tsx`) — dynamic electric-cyan additive particles that shine brightest when the torch is OFF and flare brighter with diver swim speed. Pushed `main` (`d0c5002`), tag `v4.7.0`, `gh-pages` (`51f44cd`), and GitHub Release `v4.7.0` APK.
+
+## Round 9 — `v.4.8.0` (2026-12-28 03:38 +09:00)
+### Completed
+- [x] `v.4.8.0`: Added collapsible interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner Calculator inside `PreDiveSetup.tsx` across all 5 languages.
+- [ ] `v.4.9.0`: Next autonomous evolution round — Surface Rain Ripples & Stormy Weather Underwater Lighting/Surge Realism (`DiveSceneCanvas.tsx`).

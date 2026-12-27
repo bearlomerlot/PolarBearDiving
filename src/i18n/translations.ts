@@ -1318,6 +1318,13 @@ export interface ExtraUiText {
   siteRandomBtn: string;
   siteFavSaved: string;
   siteFavAdd: string;
+  gasCalcTitle: string;
+  gasCalcMod: string;
+  gasCalcBestMix: string;
+  gasCalcEad: string;
+  gasCalcEstTime: string;
+  gasCalcModWarn: string;
+  gasCalcSafe: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1493,6 +1500,13 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     siteRandomBtn: '🎲 隨機潛點',
     siteFavSaved: '⭐ 已收藏',
     siteFavAdd: '☆ 收藏',
+    gasCalcTitle: '🧪 高氧 Nitrox / MOD / 最佳混氣計算機',
+    gasCalcMod: '最大操作深度 MOD',
+    gasCalcBestMix: '潛點最佳混氣',
+    gasCalcEad: '等效空氣深度 EAD',
+    gasCalcEstTime: '預估可用氣時 (18L/m)',
+    gasCalcModWarn: '⚠️ 潛點深度超過此混氣 MOD！請降低氧氣比例或限制深度',
+    gasCalcSafe: '✅ 氧分壓安全範圍內',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1666,6 +1680,13 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     siteRandomBtn: '🎲 随机潜点',
     siteFavSaved: '⭐ 已收藏',
     siteFavAdd: '☆ 收藏',
+    gasCalcTitle: '🧪 高氧 Nitrox / MOD / 最佳混气计算器',
+    gasCalcMod: '最大操作深度 MOD',
+    gasCalcBestMix: '潜点最佳混气',
+    gasCalcEad: '等效空气深度 EAD',
+    gasCalcEstTime: '预估可用气时 (18L/m)',
+    gasCalcModWarn: '⚠️ 潜点深度超过此混气 MOD！请降低氧气比例或限制深度',
+    gasCalcSafe: '✅ 氧分压安全范围内',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1839,6 +1860,13 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     siteRandomBtn: '🎲 ランダム',
     siteFavSaved: '⭐ 登録済',
     siteFavAdd: '☆ お気に入り',
+    gasCalcTitle: '🧪 ナイトロックス MOD / ベストミックス計算機',
+    gasCalcMod: '最大運用水深 MOD',
+    gasCalcBestMix: '推奨ベストミックス',
+    gasCalcEad: '等価空気水深 EAD',
+    gasCalcEstTime: '推定残圧時間 (18L/m)',
+    gasCalcModWarn: '⚠️ 予定水深が MOD を超過！酸素濃度を下げるか水深制限してください',
+    gasCalcSafe: '✅ PO₂ 安全範囲内',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -2012,6 +2040,13 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     siteRandomBtn: '🎲 Random',
     siteFavSaved: '⭐ Saved',
     siteFavAdd: '☆ Favorite',
+    gasCalcTitle: '🧪 Nitrox / MOD / Best-Mix Calculator',
+    gasCalcMod: 'Max Operating Depth (MOD)',
+    gasCalcBestMix: 'Best Mix for Site',
+    gasCalcEad: 'Equiv. Air Depth (EAD)',
+    gasCalcEstTime: 'Est. Gas Time (18L/m)',
+    gasCalcModWarn: '⚠️ Planned depth exceeds MOD! Lower FO₂ or limit depth',
+    gasCalcSafe: '✅ Within safe PO₂ limits',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2185,6 +2220,13 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     siteRandomBtn: '🎲 Aléatoire',
     siteFavSaved: '⭐ Favori',
     siteFavAdd: '☆ Favori',
+    gasCalcTitle: '🧪 Calculateur Nitrox / MOD / Best-Mix',
+    gasCalcMod: 'Prof. Max Opérationnelle (MOD)',
+    gasCalcBestMix: 'Mélange Optimal',
+    gasCalcEad: 'Prof. Air Équiv. (EAD)',
+    gasCalcEstTime: 'Autonomie Est. (18L/m)',
+    gasCalcModWarn: '⚠️ Profondeur supérieure à la MOD ! Réduisez FO₂ ou limitez la prof.',
+    gasCalcSafe: '✅ Dans les limites PO₂ sûres',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',

@@ -1,33 +1,33 @@
 {
-  "version": "4.7.0",
-  "buildId": "2026.12.28.0326",
-  "updatedAt": "2026-12-27T18:26:38.469Z",
+  "version": "4.8.0",
+  "buildId": "2026.12.28.0340",
+  "updatedAt": "2026-12-27T18:40:00.436Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.7.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.8.0/PolarBearDiving.apk",
   "changelog": [
-    "v4.7.0 夜潛生物發光浮游生物（藍眼淚）：夜潛模式新增動態螢光藍浮游粒子，關掉手電筒時星點最為璀璨，並會隨潛水員撥水游動速度增強閃耀尾跡",
-    "日間潛水自動零消耗隱藏，全平台 Web 與 Android APK 流暢運行"
+    "v4.8.0 互動式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 氣體規劃計算機：支援 21%–40% 氧氣濃度與 PO2 1.4/1.6 切換，即時計算最大操作深度、最佳混氣、等效空氣深度與預估可用氣時",
+    "當所選潛點深度超過混氣 MOD 時自動顯示安全警告，全 5 語系完整支援"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v4.7.0 夜潛生物發光浮游生物（藍眼淚）：夜潛模式新增動態螢光藍浮游粒子，關掉手電筒時星點最為璀璨，並會隨潛水員撥水游動速度增強閃耀尾跡",
-      "日間潛水自動零消耗隱藏，全平台 Web 與 Android APK 流暢運行"
+      "v4.8.0 互動式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 氣體規劃計算機：支援 21%–40% 氧氣濃度與 PO2 1.4/1.6 切換，即時計算最大操作深度、最佳混氣、等效空氣深度與預估可用氣時",
+      "當所選潛點深度超過混氣 MOD 時自動顯示安全警告，全 5 語系完整支援"
     ],
     "zh-CN": [
-      "v4.7.0 夜潜生物发光浮游生物（蓝眼泪）：夜潜模式新增动态荧光蓝浮游粒子，关掉手电筒时星点最为璀璨，并会随潜水员拨水游动速度增强闪耀尾迹",
-      "日间潜水自动零消耗隐藏，全平台 Web 与 Android APK 流畅运行"
+      "v4.8.0 交互式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 气体规划计算器：支持 21%–40% 氧气浓度与 PO2 1.4/1.6 切换，实时计算最大操作深度、最佳混气、等效空气深度与预估可用气时",
+      "当所选潜点深度超过混气 MOD 时自动显示安全警告，全 5 语系完整支持"
     ],
     "ja": [
-      "v4.7.0 ナイトダイブ夜光虫（バイオルミネッセンス）：夜間潜水時に青白く光るプランクトン粒子を追加。ライト消灯時に最も美しく輝き、ダイバーの動きに合わせて発光が強まります",
-      "日中ダイブ時は描画コストゼロで自動非表示、Web・Android APK 両対応"
+      "v4.8.0 対話式 PADI ナイトロックス MOD / ベストミックス / EAD 計算機を追加：FO₂ 21%–40% と PO₂ 1.4/1.6 切替で最大運用水深・推奨混気・等価空気水深・推定残圧時間を即座に算出",
+      "予定水深が MOD を超える場合は自動で警告表示、全5言語対応"
     ],
     "en": [
-      "v4.7.0 Night Dive Bioluminescent Plankton: dynamic electric-cyan dinoflagellate sparkles during night dives that shine brightest with flashlight OFF and flare brighter as you swim",
-      "Zero draw-call overhead during daytime dives across Web and Android APK"
+      "v4.8.0 Interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner: live FO₂ (21–40%) & PO₂ (1.4/1.6) calculator for Max Operating Depth, Best Mix, Equivalent Air Depth, and estimated tank runtime",
+      "Automatically alerts when planned site depth exceeds MOD across all 5 languages"
     ],
     "fr": [
-      "v4.7.0 Plancton Bioluminescent en Plongée de Nuit : scintillements cyan électriques qui brillent le plus phare éteint et s’intensifient avec les mouvements du plongeur",
-      "Aucun surcoût graphique de jour sur Web et APK Android"
+      "v4.8.0 Calculateur Nitrox PADI (MOD / Best-Mix / EAD) interactif : FO₂ 21–40 % et PO₂ 1,4/1,6 avec calcul instantané de la MOD, du mélange optimal, de l’EAD et de l’autonomie estimée",
+      "Alerte automatique si la profondeur prévue dépasse la MOD dans les 5 langues"
     ]
   }
 }
