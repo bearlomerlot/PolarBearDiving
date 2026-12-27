@@ -712,7 +712,7 @@ export const App: React.FC = () => {
     setScore(0);
     scoreRef.current = 0;
     setRarestCatch({ name: '—', tier: 'common' });
-    setMissions(generateDiveMissions(activeSite));
+    setMissions(generateDiveMissions(activeSite, lang));
     setEqualizeNeeded(false);
     nextEqualizeDepthRef.current = 3.5;
     teddyPhotographedRef.current = false;
@@ -1976,15 +1976,16 @@ export const App: React.FC = () => {
           showToast(`${msgMap[sig]}（+${pts} 分）`);
         }}
         onPadiSkillExam={() => {
+          const ex = getExtraUi(lang);
           if (padiExamUsedRef.current) {
-            showToast('🎓 本趟潛水已完成 PADI 實技測驗示範（單次潛水限領 1 次分數）');
+            showToast(ex.padiExamAlreadyDone);
             return;
           }
           padiExamUsedRef.current = true;
           setPadiExamDone(true);
           scoreRef.current += 80;
           setScore(Math.round(scoreRef.current));
-          const examTag = physics.buoyancyState === 'Neutral' ? '5m-中性懸浮' : '水下面鏡排水';
+          const examTag = physics.buoyancyState === 'Neutral' ? ex.padiTagHover : ex.padiTagMask;
           const nextP = {
             ...progression,
             diveCoins: progression.diveCoins + 40,

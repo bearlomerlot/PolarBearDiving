@@ -1305,6 +1305,9 @@ export interface ExtraUiText {
   visLabel: string;
   lowVisAlert: string;
   prepSafetyStop: string;
+  padiExamAlreadyDone: string;
+  padiTagHover: string;
+  padiTagMask: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1427,6 +1430,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     visLabel: '能見度',
     lowVisAlert: '🌫️ 能見度驟降！請立即開啟手電筒，否則無法獲得分數！',
     prepSafetyStop: '⏱️ 準備結束潛水：請先調整浮力至 5 米處進行 3 分鐘安全停留',
+    padiExamAlreadyDone: '🎓 本趟潛水已完成 PADI 實技測驗示範（單次潛水限領 1 次分數）',
+    padiTagHover: '5m-中性懸浮',
+    padiTagMask: '水下面鏡排水',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1547,6 +1553,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     visLabel: '能见度',
     lowVisAlert: '🌫️ 能见度骤降！请立即开启手电筒，否则无法获得分数！',
     prepSafetyStop: '⏱️ 准备结束潜水：请先调整浮力至 5 米处进行 3 分钟安全停留',
+    padiExamAlreadyDone: '🎓 本趟潜水已完成 PADI 实技测验示范（单次潜水限领 1 次分数）',
+    padiTagHover: '5m-中性悬浮',
+    padiTagMask: '水下面镜排水',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1667,6 +1676,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     visLabel: '透視度',
     lowVisAlert: '🌫️ 透視度急低下！スコア獲得のためライトを点灯してください！',
     prepSafetyStop: '⏱️ 浮上準備：水深5mで3分間の安全停止を行ってください',
+    padiExamAlreadyDone: '🎓 このダイブのPADIスキルテストは完了済みです（1ダイブ1回まで）',
+    padiTagHover: '5m中性浮力ホバリング',
+    padiTagMask: 'マスククリア',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1787,6 +1799,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     visLabel: 'Visibility',
     lowVisAlert: '🌫️ Sudden Silt-Out! Turn on your flashlight to keep scoring!',
     prepSafetyStop: '⏱️ Ending Dive: Hover at 5m for your 3-minute safety stop',
+    padiExamAlreadyDone: '🎓 PADI Skill Check already completed on this dive (once per dive)',
+    padiTagHover: '5m Neutral Hover',
+    padiTagMask: 'Underwater Mask Clear',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1907,6 +1922,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     visLabel: 'Visibilité',
     lowVisAlert: '🌫️ Chute de visibilité ! Allumez votre phare pour marquer des points !',
     prepSafetyStop: '⏱️ Fin de plongée : Stabilisez-vous à 5m pour le palier de 3 min',
+    padiExamAlreadyDone: '🎓 Test PADI déjà effectué sur cette plongée (1 fois/plongée)',
+    padiTagHover: 'Poumon Ballast 5m',
+    padiTagMask: 'Vidage de Masque',
   },
 };
 
