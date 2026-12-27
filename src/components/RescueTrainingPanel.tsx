@@ -68,10 +68,21 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
               {targetBearingDeg}° · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
-          {rescue.distanceToVictimM <= 6.5 && (
+          {rescue.distanceToVictimM <= 6.5 ? (
             <button type="button" className="chip-btn active" onClick={onCalmPanickedDiver}>
               {getExtraUiForT(t).rescueStage1Btn}
             </button>
+          ) : (
+            <div style={{ height: 6, borderRadius: 999, background: 'rgba(15,23,42,0.85)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${Math.round(Math.max(8, Math.min(100, (1 - Math.max(0, rescue.distanceToVictimM - 6.5) / 15) * 100)))}%`,
+                  height: '100%',
+                  background: '#fbbf24',
+                  transition: 'width 0.25s ease',
+                }}
+              />
+            </div>
           )}
         </>
       )}
@@ -84,10 +95,21 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
               🧭 <strong>{targetBearingDeg}°</strong> · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
-          {rescue.distanceToVictimM <= 6.5 && (
+          {rescue.distanceToVictimM <= 6.5 ? (
             <button type="button" className="chip-btn active" onClick={onInflateVictimBcd}>
               {getExtraUiForT(t).rescueStage2aBtn}
             </button>
+          ) : (
+            <div style={{ height: 6, borderRadius: 999, background: 'rgba(15,23,42,0.85)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${Math.round(Math.max(8, Math.min(100, (1 - Math.max(0, rescue.distanceToVictimM - 6.5) / 15) * 100)))}%`,
+                  height: '100%',
+                  background: '#f87171',
+                  transition: 'width 0.25s ease',
+                }}
+              />
+            </div>
           )}
         </>
       )}
@@ -95,8 +117,11 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
       {rescue.stage === 'stage2-ascend' && (
         <div style={{ fontSize: '0.84rem', color: '#7dd3fc' }}>
           <Wind size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2bTitle}</strong>
-          <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-            {physics.depthM.toFixed(1)}m → &lt; 1.5m
+          <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>{physics.depthM.toFixed(1)}m → &lt; 1.5m</span>
+            <span style={{ color: Math.max(0, physics.verticalVelocityMs * 60) > 9 ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
+              {Math.max(0, physics.verticalVelocityMs * 60).toFixed(1)} / 9.0 m/min
+            </span>
           </div>
         </div>
       )}
