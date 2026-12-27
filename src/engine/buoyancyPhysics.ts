@@ -589,11 +589,18 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     0,
     205
   );
-  const ascentRateAlert = verticalVelocityMs + swimVerticalMs < -0.32;
-  const consecutiveFastAscentSec = ascentRateAlert
+  const totalVerticalSpeed = verticalVelocityMs + swimVerticalMs;
+  const isHoveringNeutral =
+    state.buoyancyState === 'Neutral' && !controls.moveForward && !controls.bcdInflate;
+  const rawFastAscent = !isHoveringNeutral && depthM > 1.5 && totalVerticalSpeed < -0.36;
+  const consecutiveFastAscentSec = rawFastAscent
     ? (state.consecutiveFastAscentSec || 0) + safeDt
     : 0;
-  const forcedDecompHold = Boolean(state.forcedDecompHold || consecutiveFastAscentSec >= 3.0);
+  const ascentRateAlert =
+    !isHoveringNeutral &&
+    depthM > 1.5 &&
+    (consecutiveFastAscentSec >= 0.85 || totalVerticalSpeed < -0.55);
+  const forcedDecompHold = Boolean(state.forcedDecompHold || consecutiveFastAscentSec >= 3.2);
   const o2Fraction = profile.certification === 'nitrox' ? 0.32 : 0.21;
   const modDepthM = Math.round(((1.4 / o2Fraction - surfaceAta) * 10) * 10) / 10;
   const po2Bar = (surfaceAta + depthM / 10) * o2Fraction;

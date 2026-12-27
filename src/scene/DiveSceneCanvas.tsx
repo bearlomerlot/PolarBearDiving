@@ -127,17 +127,37 @@ function buildOceanEnvironmentGroup(
   const geo = new THREE.PlaneGeometry(220, 220, qCfg.seabedSegments, qCfg.seabedSegments);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
+  const isVolcanicSite = /orchid|mikomoto|silfra|norway/i.test(site.id);
+  const sandColors = new Float32Array(pos.count * 3);
+  const sandLight = new THREE.Color(isVolcanicSite ? '#64748b' : '#f3e5c8');
+  const sandMid = new THREE.Color(isVolcanicSite ? '#475569' : '#d6be96');
+  const sandMineral = new THREE.Color(isVolcanicSite ? '#334155' : '#94a38b');
+  const sandShell = new THREE.Color(isVolcanicSite ? '#78716c' : '#e2b89b');
+  const tmpSandCol = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const r = Math.hypot(x, z);
     // Steep outer reef bowl rim rising slightly outside playable radius r>92
     const rimLift = r > 92 ? Math.min(8, (r - 92) * 0.25) : 0;
-    pos.setY(i, getSeabedHeight(x, z, site, entryMethod) + rimLift);
+    const h = getSeabedHeight(x, z, site, entryMethod) + rimLift;
+    pos.setY(i, h);
+    const patch = Math.sin(x * 0.08 + z * 0.06) * 0.5 + Math.cos(x * 0.19 - z * 0.15) * 0.5;
+    const shellPatch = Math.sin(x * 0.14 - z * 0.11 + 1.7);
+    if (h > 2.2 || patch < -0.35) {
+      tmpSandCol.copy(sandMineral).lerp(sandMid, 0.45);
+    } else if (shellPatch > 0.45) {
+      tmpSandCol.copy(sandMid).lerp(sandShell, (shellPatch - 0.45) * 1.4);
+    } else {
+      tmpSandCol.copy(sandMid).lerp(sandLight, Math.max(0, Math.min(1, patch * 0.5 + 0.5)));
+    }
+    sandColors[i * 3] = tmpSandCol.r;
+    sandColors[i * 3 + 1] = tmpSandCol.g;
+    sandColors[i * 3 + 2] = tmpSandCol.b;
   }
+  geo.setAttribute('color', new THREE.BufferAttribute(sandColors, 3));
   geo.computeVertexNormals();
 
-  const isVolcanicSite = /orchid|mikomoto|silfra|norway/i.test(site.id);
   const sandPbr = createProceduralPbrSet(
     'sand',
     isVolcanicSite ? '#475569' : site.panorama.palette.seabed,
@@ -147,13 +167,17 @@ function buildOceanEnvironmentGroup(
   sandPbr.bumpMap.repeat.set(9, 9);
   sandPbr.normalMap.repeat.set(9, 9);
   sandPbr.roughnessMap.repeat.set(9, 9);
+  sandPbr.map.anisotropy = 4;
+  sandPbr.normalMap.anisotropy = 4;
+  sandPbr.roughnessMap.anisotropy = 4;
   const seabedMat = new THREE.MeshStandardMaterial({
     map: sandPbr.map,
     normalMap: sandPbr.normalMap,
-    normalScale: new THREE.Vector2(1.18, 1.18),
+    normalScale: new THREE.Vector2(0.92, 0.92),
     roughnessMap: sandPbr.roughnessMap,
     roughness: 0.9,
     metalness: 0.02,
+    vertexColors: true,
   });
   if (uwUniforms) applyBeerLambertUnderwaterShader(seabedMat, uwUniforms, 0.44);
     const seabed = new THREE.Mesh(geo, seabedMat);
@@ -251,12 +275,19 @@ function buildOceanEnvironmentGroup(
   const coralColors = ['#fb7185', '#f97316', '#facc15', '#a855f7', '#14b8a6', '#ec4899'];
   const coralPbrs = coralColors.map((c) => createProceduralPbrSet('coral', c, '#fef3c7'));
   const rockPbr = createProceduralPbrSet('rock', '#52606d', '#1f5e56');
+  rockPbr.map.repeat.set(3, 3);
+  rockPbr.normalMap.repeat.set(3, 3);
+  rockPbr.roughnessMap.repeat.set(3, 3);
+  rockPbr.map.anisotropy = 4;
+  rockPbr.normalMap.anisotropy = 4;
+  rockPbr.roughnessMap.anisotropy = 4;
   const rockBaseMat = new THREE.MeshStandardMaterial({
     map: rockPbr.map,
     normalMap: rockPbr.normalMap,
-    normalScale: new THREE.Vector2(1.25, 1.25),
+    normalScale: new THREE.Vector2(0.95, 0.95),
     roughnessMap: rockPbr.roughnessMap,
     roughness: 0.88,
+    side: THREE.DoubleSide,
   });
   if (uwUniforms) applyBeerLambertUnderwaterShader(rockBaseMat, uwUniforms, 0.24);
 
@@ -653,13 +684,13 @@ function buildOceanEnvironmentGroup(
           ? -55 + ((i - 32) / 11) * 110
           : -28 + hash01(seed + 1) * 4
         : Math.sin(ang) * r;
-      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.6;
+      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 1.4;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
       coralDummy.scale.set(
-        isOuterRidge ? 6.5 + hash01(seed + 3) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 3) * 3.2 : 2.6 + hash01(seed + 3) * 3.2,
-        isOuterRidge ? 4.8 + hash01(seed + 4) * 4.5 : isFaultCliff ? 6.0 + hash01(seed + 4) * 4.5 : 2.4 + hash01(seed + 4) * 3.4,
-        isOuterRidge ? 6.5 + hash01(seed + 5) * 3.5 : isFaultCliff ? 4.5 + hash01(seed + 5) * 3.2 : 2.6 + hash01(seed + 5) * 3.2
+        isOuterRidge ? 7.2 + hash01(seed + 3) * 3.5 : isFaultCliff ? 6.2 + hash01(seed + 3) * 3.2 : 3.2 + hash01(seed + 3) * 3.2,
+        isOuterRidge ? 4.8 + hash01(seed + 4) * 4.5 : isFaultCliff ? 5.6 + hash01(seed + 4) * 3.8 : 2.6 + hash01(seed + 4) * 3.0,
+        isOuterRidge ? 7.2 + hash01(seed + 5) * 3.5 : isFaultCliff ? 6.2 + hash01(seed + 5) * 3.2 : 3.2 + hash01(seed + 5) * 3.2
       );
       coralDummy.updateMatrix();
       inst2.setMatrixAt(i, coralDummy.matrix);
@@ -750,9 +781,9 @@ function buildOceanEnvironmentGroup(
     });
   });
 
-  // 2E. 320 Small Seabed Items (shells, pebbles, starfish & coral rubble on the sand)
-  const pebbleGeo = new THREE.DodecahedronGeometry(0.18, 0);
-  const pebbleMat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
+  // 2E. 320 Smooth Seabed Pebbles & Shells + Lush Seagrass Meadow across sandy flats
+  const pebbleGeo = new THREE.IcosahedronGeometry(0.18, 2);
+  const pebbleMat = new THREE.MeshStandardMaterial({ roughness: 0.72 });
   const pebbleInst = new THREE.InstancedMesh(pebbleGeo, pebbleMat, 320);
   const pebblePalette = ['#f8fafc', '#fde68a', '#fda4af', '#d6d3d1', '#fed7aa', '#99f6e4'];
   for (let i = 0; i < 320; i++) {
@@ -773,6 +804,48 @@ function buildOceanEnvironmentGroup(
   pebbleInst.instanceMatrix.needsUpdate = true;
   if (pebbleInst.instanceColor) pebbleInst.instanceColor.needsUpdate = true;
   env.add(pebbleInst);
+
+  // Lush Seagrass Meadow on flatter sandy seabed patches
+  const meadowCount = 640;
+  const meadowGeo = new THREE.PlaneGeometry(1.15, 1.35);
+  meadowGeo.translate(0, 0.62, 0);
+  const meadowMat = new THREE.MeshStandardMaterial({
+    map: seagrassTex,
+    alphaTest: 0.35,
+    transparent: false,
+    side: THREE.DoubleSide,
+    roughness: 0.76,
+  });
+  if (uwUniforms) applyBeerLambertUnderwaterShader(meadowMat, uwUniforms, 0.22);
+  const meadowInst = new THREE.InstancedMesh(meadowGeo, meadowMat, meadowCount);
+  const meadowPalette = ['#15803d', '#16a34a', '#22c55e', '#4d7c0f', '#0d9488'];
+  let placedMeadow = 0;
+  for (let i = 0; i < meadowCount * 2 && placedMeadow < meadowCount; i++) {
+    const seed = 79000 + i;
+    const ang = hash01(seed) * Math.PI * 2;
+    const dist = 3.0 + Math.sqrt(hash01(seed + 1)) * 96;
+    const mx = Math.cos(ang) * dist;
+    const mz = Math.sin(ang) * dist;
+    const hC = getSeabedHeight(mx, mz, site, entryMethod);
+    const slope =
+      Math.abs(getSeabedHeight(mx + 1.0, mz, site, entryMethod) - hC) +
+      Math.abs(getSeabedHeight(mx, mz + 1.0, site, entryMethod) - hC);
+    if (slope > 0.65) continue;
+    const my = floorDepth + hC - 0.08;
+    coralDummy.position.set(mx, my, mz);
+    coralDummy.rotation.set((hash01(seed + 2) - 0.5) * 0.22, hash01(seed + 3) * Math.PI, (hash01(seed + 4) - 0.5) * 0.22);
+    const s = 0.75 + hash01(seed + 5) * 1.15;
+    coralDummy.scale.set(s, s * (0.85 + hash01(seed + 6) * 0.55), s);
+    coralDummy.updateMatrix();
+    meadowInst.setMatrixAt(placedMeadow, coralDummy.matrix);
+    coralTint.set(meadowPalette[placedMeadow % meadowPalette.length]);
+    meadowInst.setColorAt(placedMeadow, coralTint);
+    placedMeadow++;
+  }
+  meadowInst.count = placedMeadow;
+  meadowInst.instanceMatrix.needsUpdate = true;
+  if (meadowInst.instanceColor) meadowInst.instanceColor.needsUpdate = true;
+  env.add(meadowInst);
 
   // 2F. Massive Impassable Rock Monolith Plateau on EVERY dive site (-15, -18)
   tryInstantiateMarineGlb('seaRock2', 12.5, { groundAtZero: true }).then((loaded) => {
@@ -1500,6 +1573,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         opacity: 0.14,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     causticPlane.rotation.x = -Math.PI / 2;

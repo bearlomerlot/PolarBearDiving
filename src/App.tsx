@@ -1178,15 +1178,17 @@ export const App: React.FC = () => {
         showToast('💨 靠近沙地未維持中性浮力又用自由踢，揚沙扣分！（−15 分）');
       }
 
-      // Standard mode Trim drift + Drysuit lower-body gas accumulation
+      // Standard mode Trim drift (only accumulates while actively swimming; 75s realistic interval)
       if (plan.gameMode === 'standard') {
-        trimDriftSecRef.current += dt;
-        if (trimDriftSecRef.current >= 24) {
+        if (controlsRef.current.moveForward || controlsRef.current.moveBackward) {
+          trimDriftSecRef.current += dt;
+        }
+        if (trimDriftSecRef.current >= 75) {
           setTrimLost(true);
         }
         if (EXPOSURE_SUITS[gear.suitId]?.isDrysuit) {
-          drysuitLegGasRef.current = Math.min(1, drysuitLegGasRef.current + dt * 0.025);
-          if (drysuitLegGasRef.current >= 0.55) {
+          drysuitLegGasRef.current = Math.min(1, drysuitLegGasRef.current + dt * 0.015);
+          if (drysuitLegGasRef.current >= 0.68) {
             setDrysuitLegGasHigh(true);
           }
         }

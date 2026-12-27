@@ -409,11 +409,12 @@ export function applyBeerLambertUnderwaterShader(
       .replace(
         '#include <fog_fragment>',
         `
-        // 1. Dual-layer world-space projected caustics on upward-facing surfaces
+        // 1. Dual-layer world-space projected caustics on upward-facing surfaces (fade with camera dist to prevent tablet moiré)
         if (uUwCaustics > 0.01 && uUwNight < 0.5) {
           float uwDepthC = max(0.0, -vUwWorldPos.y);
+          float camDistC = length(vUwWorldPos - uUwCamPos);
           float upFacing = smoothstep(0.1, 0.85, vUwWorldNormal.y);
-          float depthFadeC = exp(-uwDepthC * 0.065) * uUwAmbient;
+          float depthFadeC = exp(-uwDepthC * 0.065) * exp(-camDistC * 0.052) * uUwAmbient;
           float c1 = uwCausticWave(vUwWorldPos.xz * 0.42, uUwTime);
           float c2 = uwCausticWave(vUwWorldPos.xz * 0.68 + vec2(3.7, -2.1), -uUwTime * 0.82);
           float causticVal = (c1 * 0.6 + c2 * 0.4) * upFacing * depthFadeC * uUwCaustics;
@@ -437,9 +438,9 @@ export function applyBeerLambertUnderwaterShader(
         if (uUwNight > 0.5 && torch > 0.05) {
           gl_FragColor.rgb += vec3(0.14, 0.88, 0.68) * torch * 0.24;
         }
-        // Proposal 9: Mid/far-field oceanic silhouette aerial perspective
-        float aerial = smoothstep(16.0, 56.0, uwDist) * 0.36 * (1.0 - torch);
-        vec3 aerialCol = mix(vec3(0.03, 0.22, 0.36), vec3(0.01, 0.05, 0.12), uUwNight);
+        // Proposal 9: Mid/far-field oceanic silhouette aerial perspective (smooth, noise-free blend)
+        float aerial = smoothstep(24.0, 74.0, uwDist) * 0.22 * (1.0 - torch);
+        vec3 aerialCol = mix(vec3(0.06, 0.30, 0.46), vec3(0.01, 0.05, 0.12), uUwNight);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialCol, aerial);
         if (uUwRim > 0.01) {
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
