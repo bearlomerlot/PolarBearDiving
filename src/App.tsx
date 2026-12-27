@@ -531,7 +531,14 @@ export const App: React.FC = () => {
           setPhysics(nextState);
         }
         if (unlockedChunks > 0) {
-          setToast(`🗺️ GPS/計步推進解鎖新海底區塊 #${unlockedChunks}`);
+          const chunkMsg: Record<LanguageCode, string> = {
+            'zh-TW': `🗺️ GPS/計步推進解鎖新海底區塊 #${unlockedChunks}`,
+            'zh-CN': `🗺️ GPS/计步推进解锁新海底区块 #${unlockedChunks}`,
+            ja: `🗺️ GPS・歩数連動で新エリア #${unlockedChunks} を解放！`,
+            en: `🗺️ GPS/Pedometer unlocked new seabed sector #${unlockedChunks}`,
+            fr: `🗺️ GPS/Podomètre : nouveau secteur sous-marin #${unlockedChunks} débloqué`,
+          };
+          setToast(chunkMsg[lang] ?? chunkMsg.en);
         }
       },
       onStatusChange: (snap) => setGpsSnapshot(snap),
@@ -547,14 +554,25 @@ export const App: React.FC = () => {
   const handleToggleGpsMode = useCallback(() => {
     setPlan((prev) => {
       const nextEnabled = !prev.gpsModeEnabled;
-      setToast(
-        nextEnabled
-          ? '📍 已切換至 GPS 計步探索模式（保留目前潛水進度）'
-          : '🎮 已切換回傳統按鈕控制模式（保留目前潛水進度）'
-      );
+      const gpsMsg: Record<LanguageCode, string> = nextEnabled
+        ? {
+            'zh-TW': '📍 已切換至 GPS 計步探索模式（保留目前潛水進度）',
+            'zh-CN': '📍 已切换至 GPS 计步探索模式（保留当前潜水进度）',
+            ja: '📍 GPS・歩数探索モードに切り替えました（進行状況保持）',
+            en: '📍 Switched to GPS + Pedometer mode (dive progress kept)',
+            fr: '📍 Mode GPS + Podomètre activé (progression conservée)',
+          }
+        : {
+            'zh-TW': '🎮 已切換回傳統按鈕控制模式（保留目前潛水進度）',
+            'zh-CN': '🎮 已切换回传统按钮控制模式（保留当前潜水进度）',
+            ja: '🎮 通常ボタン操作モードに切り替えました（進行状況保持）',
+            en: '🎮 Switched to Touch Button mode (dive progress kept)',
+            fr: '🎮 Mode boutons tactiles activé (progression conservée)',
+          };
+      setToast(gpsMsg[lang] ?? gpsMsg.en);
       return { ...prev, gpsModeEnabled: nextEnabled };
     });
-  }, []);
+  }, [lang]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
