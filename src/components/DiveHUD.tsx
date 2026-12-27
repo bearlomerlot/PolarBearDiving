@@ -122,6 +122,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   onExitDive,
 }) => {
   const [briefOpen, setBriefOpen] = useState(false);
+  const [signalsOpen, setSignalsOpen] = useState(false);
 
   const buoyancyClass =
     physics.buoyancyState === 'Neutral'
@@ -360,6 +361,16 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title={getExtraUiForT(t).briefingTitle}>
             <span>📋</span>
           </button>
+          {onBuddySignal && (
+            <button
+              type="button"
+              className={`hud-pill compact-pill ${signalsOpen ? 'active' : ''}`}
+              onClick={() => setSignalsOpen((v) => !v)}
+              title={getExtraUiForT(t).signalsBtnTitle}
+            >
+              <span>🖐️</span>
+            </button>
+          )}
           <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
             <span>?</span>
           </button>
@@ -394,6 +405,39 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
 
       {/* TOP-RIGHT PASSIVE STATUS DOCK (Lunar, Bounty, Challenge, Buddy Signals, Room, Instructor) */}
       <div className="hud-passive-dock">
+        {signalsOpen && onBuddySignal && (
+          <div style={{ pointerEvents: 'auto', display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 280, padding: '6px 8px', borderRadius: 12, background: 'rgba(2, 16, 28, 0.92)', border: '1px solid rgba(56, 189, 248, 0.45)' }}>
+            {(
+              [
+                { key: 'ok', label: getExtraUiForT(t).sigOk },
+                { key: 'half-air', label: getExtraUiForT(t).sigUp },
+                { key: 'problem', label: getExtraUiForT(t).sigProblem },
+                { key: 'look', label: getExtraUiForT(t).sigLook },
+              ] as const
+            ).map((sig) => (
+              <button
+                key={sig.key}
+                type="button"
+                onClick={() => {
+                  onBuddySignal(sig.key);
+                  setSignalsOpen(false);
+                }}
+                style={{
+                  padding: '4px 8px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(56, 189, 248, 0.5)',
+                  background: 'rgba(14, 116, 144, 0.4)',
+                  color: '#e0f2fe',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {sig.label}
+              </button>
+            ))}
+          </div>
+        )}
         {briefOpen && (
           <div style={{ pointerEvents: 'auto', padding: '8px 10px', borderRadius: 12, background: 'rgba(2, 16, 28, 0.92)', border: '1px solid rgba(56, 189, 248, 0.45)', fontSize: '0.72rem', color: '#e0f2fe', maxWidth: 260, lineHeight: 1.45 }}>
             <div style={{ fontWeight: 800, color: '#7dd3fc', marginBottom: 3 }}>📋 {site.name}</div>

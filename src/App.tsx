@@ -48,7 +48,20 @@ import { buildYouTube360EmbedUrl } from './scene/panoramaFactory';
 import { PreDiveSetup } from './components/PreDiveSetup';
 import type { LivePhotoResult } from './scene/DiveSceneCanvas';
 const DiveSceneCanvas = React.lazy(() =>
-  import('./scene/DiveSceneCanvas').then((m) => ({ default: m.DiveSceneCanvas }))
+  import('./scene/DiveSceneCanvas')
+    .then((m) => ({ default: m.DiveSceneCanvas }))
+    .catch((err) => {
+      // Auto-recover once if a cached index.html references an older hashed chunk after deploy
+      try {
+        if (!sessionStorage.getItem('chunk_reload_attempted')) {
+          sessionStorage.setItem('chunk_reload_attempted', '1');
+          window.location.reload();
+        }
+      } catch {
+        // ignore storage errors
+      }
+      throw err;
+    })
 );
 import { DiveHUD } from './components/DiveHUD';
 import { TouchControls } from './components/TouchControls';
@@ -1829,12 +1842,12 @@ export const App: React.FC = () => {
               gap: 12,
             }}
           >
-            <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>🤿 正在載入 360° 海底實景…</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>{getExtraUi(lang).loading360Title}</div>
             <div style={{ fontSize: '0.88rem', color: '#7dd3fc', maxWidth: 380 }}>
-              <strong>潛水前潛伴檢查 BWRAF：</strong> BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查
+              {getExtraUi(lang).bwrafBanner}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#94a3b8', maxWidth: 380 }}>
-              📍 {site.name} · 最大深度 {site.maxDepthM}m · {site.description}
+              📍 {site.name} · {t.ui.maxDepthLabel} {site.maxDepthM}m · {site.description}
             </div>
           </div>
         }

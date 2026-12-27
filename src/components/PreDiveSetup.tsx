@@ -293,7 +293,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               cursor: 'default',
             }}
           >
-            🌐 本模擬器總潛水支數：{globalDiveCount + logbook.length}
+            {ex.totalDivesLabel}{globalDiveCount + logbook.length}
           </span>
           <span
             className="chip-btn"
@@ -306,7 +306,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               cursor: 'default',
             }}
           >
-            📶 離線潛點快取已就緒
+            {ex.offlineReadyLabel}
           </span>
         </div>
         <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -334,7 +334,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             className="chip-btn"
             onClick={() => {
               setArPreviewOpen(true);
-              setArStatus('啟動相機中...');
+              setArStatus(ex.arStarting);
               navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
                 .then((stream) => {
                   if (arVideoRef.current) {
@@ -342,11 +342,11 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   }
                   setArStatus('');
                 })
-                .catch(() => setArStatus('⚠️ 無法開啟相機（請確認瀏覽器相機權限或於支援裝置使用 AR 模式）'));
+                .catch(() => setArStatus(ex.arCamError));
             }}
             style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
           >
-            📷 AR 海洋預覽
+            {ex.arPreviewBtn}
           </button>
           <button
             type="button"
@@ -391,7 +391,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             onClick={() => setAdminOpen(true)}
             style={{ padding: '8px 12px', fontSize: '0.84rem', fontWeight: 700 }}
           >
-            🛡️ 管理員
+            {ex.adminBtn}
           </button>
           <button
             type="button"
@@ -1102,11 +1102,19 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               • <strong>{ex.briefingEco}:</strong>{' '}
               {site.climate === 'subpolar' ? ex.briefingEcoCold : ex.briefingEcoTropical}
               {' · '}
-              {Array.from(new Set(generateSiteMarineLife(site, month).map((s) => s.species.commonName)))
+              {Array.from(
+                new Set(
+                  generateSiteMarineLife(site, month).map((s) =>
+                    lang === 'en' || lang === 'fr'
+                      ? s.species.commonName.replace(/^.*\(([^)]+)\).*$/, '$1')
+                      : s.species.commonName
+                  )
+                )
+              )
                 .slice(0, 5)
-                .join('、')}
+                .join(lang === 'en' || lang === 'fr' ? ', ' : '、')}
             </div>
-            {site.culturalHistory && (
+            {site.culturalHistory && (lang === 'zh-TW' || lang === 'zh-CN') && (
               <div>
                 • <strong>當地人文風情與歷史:</strong> {site.culturalHistory}
               </div>

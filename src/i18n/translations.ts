@@ -1282,6 +1282,21 @@ export interface ExtraUiText {
   trimLostAlert: string;
   drysuitGasAlert: string;
   equippedGearTitle: string;
+  totalDivesLabel: string;
+  offlineReadyLabel: string;
+  arPreviewBtn: string;
+  adminBtn: string;
+  arStarting: string;
+  arCamError: string;
+  loading360Title: string;
+  bwrafBanner: string;
+  signalsBtnTitle: string;
+  sigOk: string;
+  sigUp: string;
+  sigDown: string;
+  sigStop: string;
+  sigProblem: string;
+  sigLook: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1381,6 +1396,21 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     trimLostAlert: '⚖️ 失去 Trim！點擊「恢復 Trim 姿勢」',
     drysuitGasAlert: '🦵 乾衣氣體累積！點擊「恢復 Trim」並左手洩壓',
     equippedGearTitle: '已裝備商店裝備',
+    totalDivesLabel: '🌐 本模擬器總潛水支數：',
+    offlineReadyLabel: '📶 離線潛點快取已就緒',
+    arPreviewBtn: '📷 AR 海洋預覽',
+    adminBtn: '🛡️ 管理員',
+    arStarting: '啟動相機中...',
+    arCamError: '⚠️ 無法開啟相機（請確認瀏覽器相機權限或於支援裝置使用 AR 模式）',
+    loading360Title: '🤿 正在載入 360° 海底實景…',
+    bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
+    signalsBtnTitle: 'PADI 水下手勢溝通',
+    sigOk: '👌 OK',
+    sigUp: '👍 上升',
+    sigDown: '👎 下潛',
+    sigStop: '✋ 停止',
+    sigProblem: '〰️ 有狀況',
+    sigLook: '👉 看那邊！',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1478,6 +1508,21 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     trimLostAlert: '⚖️ 失去 Trim！点击「恢复 Trim 姿势」',
     drysuitGasAlert: '🦵 干衣气体累积！点击「恢复 Trim」并左手泄压',
     equippedGearTitle: '已装备商店装备',
+    totalDivesLabel: '🌐 本模拟器总潜水支数：',
+    offlineReadyLabel: '📶 离线潜点缓存已就绪',
+    arPreviewBtn: '📷 AR 海洋预览',
+    adminBtn: '🛡️ 管理员',
+    arStarting: '启动相机中...',
+    arCamError: '⚠️ 无法开启相机（请确认浏览器相机权限或在支持设备上使用 AR 模式）',
+    loading360Title: '🤿 正在加载 360° 海底实景…',
+    bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
+    signalsBtnTitle: 'PADI 水下手势沟通',
+    sigOk: '👌 OK',
+    sigUp: '👍 上升',
+    sigDown: '👎 下潜',
+    sigStop: '✋ 停止',
+    sigProblem: '〰️ 有状况',
+    sigLook: '👉 看那边！',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1575,6 +1620,21 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     trimLostAlert: '⚖️ トリム崩れ！タップしてトリム回復',
     drysuitGasAlert: '🦵 ドライ気体溜まり！トリム回復＋左腕排気',
     equippedGearTitle: '装備中のショップアイテム',
+    totalDivesLabel: '🌐 シミュレーター総潜水本数：',
+    offlineReadyLabel: '📶 オフラインキャッシュ準備完了',
+    arPreviewBtn: '📷 AR海洋プレビュー',
+    adminBtn: '🛡️ 管理者',
+    arStarting: 'カメラ起動中...',
+    arCamError: '⚠️ カメラを起動できません（ブラウザのカメラ権限をご確認ください）',
+    loading360Title: '🤿 360° 水中シーンを読み込み中…',
+    bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
+    signalsBtnTitle: 'PADI 水中ハンドシグナル',
+    sigOk: '👌 OK',
+    sigUp: '👍 浮上',
+    sigDown: '👎 潜降',
+    sigStop: '✋ 停止',
+    sigProblem: '〰️ 異常あり',
+    sigLook: '👉 あれを見て！',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1672,6 +1732,21 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     trimLostAlert: '⚖️ Trim Lost! Tap to Restore Trim',
     drysuitGasAlert: '🦵 Drysuit Leg Gas! Restore Trim & Dump',
     equippedGearTitle: 'Equipped Shop Gear',
+    totalDivesLabel: '🌐 Simulator Total Dives: ',
+    offlineReadyLabel: '📶 Offline Dive Cache Ready',
+    arPreviewBtn: '📷 AR Ocean Preview',
+    adminBtn: '🛡️ Admin',
+    arStarting: 'Starting camera...',
+    arCamError: '⚠️ Unable to open camera (please check browser camera permissions).',
+    loading360Title: '🤿 Loading 360° Underwater Scene…',
+    bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
+    signalsBtnTitle: 'PADI Underwater Hand Signals',
+    sigOk: '👌 OK',
+    sigUp: '👍 Ascend',
+    sigDown: '👎 Descend',
+    sigStop: '✋ Stop',
+    sigProblem: '〰️ Problem',
+    sigLook: '👉 Look!',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1769,6 +1844,21 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     trimLostAlert: '⚖️ Trim perdu ! Toucher pour rétablir',
     drysuitGasAlert: '🦵 Air aux pieds ! Rétablir Trim & Purger',
     equippedGearTitle: 'Équipement équipé',
+    totalDivesLabel: '🌐 Plongées totales : ',
+    offlineReadyLabel: '📶 Cache hors-ligne prêt',
+    arPreviewBtn: '📷 Aperçu AR Océan',
+    adminBtn: '🛡️ Admin',
+    arStarting: 'Démarrage caméra...',
+    arCamError: '⚠️ Impossible d’ouvrir la caméra (vérifiez les autorisations).',
+    loading360Title: '🤿 Chargement de la scène 360°…',
+    bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
+    signalsBtnTitle: 'Signes de Plongée PADI',
+    sigOk: '👌 OK',
+    sigUp: '👍 Monter',
+    sigDown: '👎 Descendre',
+    sigStop: '✋ Stop',
+    sigProblem: '〰️ Problème',
+    sigLook: '👉 Regarde !',
   },
 };
 

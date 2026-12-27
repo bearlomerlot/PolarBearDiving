@@ -1,12 +1,12 @@
 {
-  "version": "3.0.0",
-  "buildId": "2026.12.27.1309",
-  "updatedAt": "2026-12-27T04:09:52.198Z",
+  "version": "3.0.1",
+  "buildId": "2026.12.27.1316",
+  "updatedAt": "2026-12-27T04:16:37.270Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.0.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.0.1/PolarBearDiving.apk",
   "changelog": [
-    "v3.0.0 跨平台大改版：正式導入 Capacitor iOS 專案（含相機／陀螺儀／GPS／相簿權限與 macOS GitHub Actions .ipa 自動建置）與 Android 雙平台支援",
-    "全面深化 5 語系（繁中／簡中／日／英／法）小介面翻譯：完成潛水員 BCD 充排氣、乾衣胸口充氣／左手洩壓、Trim 恢復、水推檔位、PADI 技巧與救援潛水面板全語系在地化",
-    "升級 i18n 自動化雙重偵錯腳本（check-i18n.mjs），強制驗證 EN/FR 零殘留中文與 HUD／觸控元件零硬編碼中文"
+    "修正瀏覽器實測發現的動態 Chunk 404 空白閃退問題：強化 sw.js 隨版本自動清快取機制與 DiveSceneCanvas 載入失敗自動重整恢復",
+    "補齊 EN／FR／JA／簡繁首頁與載入畫面剩餘未翻譯項目（總潛水支數、離線快取、AR 預覽、管理員、物種英文名稱、BWRAF 檢查）",
+    "新增 PADI 水下手勢溝通快捷列（👌 OK／👍 上升／👎 下潛／✋ 停止／〰️ 有狀況／👉 看那邊），強化教學互動與真實性"
   ]
 }
