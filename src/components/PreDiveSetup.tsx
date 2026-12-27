@@ -1489,7 +1489,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     type="search"
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="搜尋潛點、日期、裝備或備註..."
+                    placeholder={lang === 'ja' ? 'スポット・日付・器材・メモを検索...' : lang === 'fr' ? 'Rechercher site, date, équipement ou note...' : lang === 'en' ? 'Search site, date, gear, or notes...' : lang === 'zh-CN' ? '搜索潜点、日期、装备或备注...' : '搜尋潛點、日期、裝備或備註...'}
                     style={{ flex: '1 1 180px', padding: '6px 10px', borderRadius: 8, background: '#0f172a', border: '1px solid rgba(56,189,248,0.3)', color: '#fff', fontSize: '0.8rem' }}
                   />
                   <button
@@ -1513,7 +1513,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       URL.revokeObjectURL(url);
                     }}
                   >
-                    📥 匯出 CSV
+                    📥 {lang === 'ja' ? 'CSV 書き出し' : lang === 'fr' ? 'Exporter CSV' : lang === 'en' ? 'Export CSV' : lang === 'zh-CN' ? '导出 CSV' : '匯出 CSV'}
                   </button>
                 </div>
                 {logbook
