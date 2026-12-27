@@ -49,5 +49,9 @@
 
 ## Round 9 — `v.4.8.0` (2026-12-28 03:38 +09:00)
 ### Completed
-- [x] `v.4.8.0`: Added collapsible interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner Calculator inside `PreDiveSetup.tsx` across all 5 languages.
-- [ ] `v.4.9.0`: Next autonomous evolution round — Surface Rain Ripples & Stormy Weather Underwater Lighting/Surge Realism (`DiveSceneCanvas.tsx`).
+- [x] `v.4.8.0`: Added collapsible interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner Calculator inside `PreDiveSetup.tsx` across all 5 languages. Pushed `main` (`4521bf4`), tag `v4.8.0`, `gh-pages` (`478b4f6`), and GitHub Release `v4.8.0` APK.
+
+## Round 10 — `v.4.9.0` (2026-12-28 03:50 +09:00)
+### Completed
+- [x] `v.4.9.0`: Added Stormy Weather underwater surface raindrop ripple rings (`<15m`), subtle distant lightning sky pulses, and enhanced seabed surge oscillation (`DiveSceneCanvas.tsx`, `App.tsx`).
+- [ ] `v.5.0.0`: Next milestone round — PolarBearDiving v5.0.0 Grand Polish & Photo Gallery Album Modal with 5-language captions + full QA audit before 08:00 AM!

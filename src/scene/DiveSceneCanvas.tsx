@@ -15,6 +15,7 @@ import {
   PhotoFilterMode,
   PhysicsState,
   SpawnedSpeciesInstance,
+  WeatherType,
 } from '../types/dive';
 import { loadBlenderAssetOrFallback } from './blenderAssetLoader';
 import { createInlinedDiverInstance, DiverInstanceHandle } from './diverModelLoader';
@@ -86,6 +87,7 @@ interface DiveSceneCanvasProps {
   rescueVictimPos?: [number, number, number] | null;
   remotePeersRef?: React.MutableRefObject<RemoteDiverState[]>;
   speciesList: SpawnedSpeciesInstance[];
+  weather?: WeatherType;
   gyroEnabled: boolean;
   arCameraEnabled?: boolean;
   onArFallback?: () => void;
@@ -1474,6 +1476,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   rescueVictimPos = null,
   remotePeersRef,
   speciesList,
+  weather = 'sunny',
   gyroEnabled,
   arCameraEnabled = false,
   onArFallback,
@@ -1510,6 +1513,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
   const gyroEnabledRef = useRef<boolean>(gyroEnabled);
   gyroEnabledRef.current = gyroEnabled;
+  const weatherRef = useRef<WeatherType>(weather);
+  weatherRef.current = weather;
   const arVideoRef = useRef<HTMLVideoElement | null>(null);
   const arStreamActiveRef = useRef<boolean>(false);
   const onArFallbackRef = useRef(onArFallback);
@@ -2615,6 +2620,30 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     snellDisc.position.y = -0.18;
     scene.add(snellDisc);
 
+    // v4.9.0: Stormy Weather Surface Raindrop Ripples (visible when looking up underwater during stormy weather)
+    const rainRippleGeo = new THREE.RingGeometry(0.18, 0.28, 20);
+    const rainRipplesGroup = new THREE.Group();
+    const rainRipples = Array.from({ length: 14 }, (_, idx) => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: '#bae6fd',
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(rainRippleGeo, mat);
+      mesh.rotation.x = Math.PI / 2;
+      const ang = (idx / 14) * Math.PI * 2 + (idx % 3) * 0.4;
+      const rad = 1.4 + (idx % 5) * 2.1;
+      const ox = Math.cos(ang) * rad;
+      const oz = Math.sin(ang) * rad;
+      mesh.position.set(ox, -0.22, oz);
+      rainRipplesGroup.add(mesh);
+      return { mesh, mat, ox, oz, phase: idx * 0.47 };
+    });
+    rainRipplesGroup.visible = false;
+    scene.add(rainRipplesGroup);
+
     const trashPickups = Array.from({ length: 5 }, (_, idx) => {
       const ang = (idx / 5) * Math.PI * 2 + 0.4;
       const dist = 12 + idx * 8;
@@ -3093,6 +3122,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       snellDisc.scale.setScalar(snellScale);
       snellMat.uniforms.uTime.value = t;
       snellMat.uniforms.uAmbientLight.value = phys.ambientLight;
+      // v4.9.0: Animate Stormy Surface Raindrop Ripples & subtle distant lightning sky pulse
+      const isStormy = weatherRef.current === 'stormy';
+      if (isStormy && phys.depthM < 15) {
+        rainRipplesGroup.visible = true;
+        rainRipplesGroup.position.set(phys.posX, 0, phys.posZ);
+        for (let r = 0; r < rainRipples.length; r++) {
+          const rp = rainRipples[r];
+          const life = (t * 0.95 + rp.phase) % 1.0;
+          rp.mesh.scale.setScalar(0.35 + life * 2.6);
+          rp.mat.opacity = (1 - life) * (1 - phys.depthM / 16) * 0.52;
+        }
+        const flashGate = Math.sin(t * 0.41) * Math.sin(t * 1.93);
+        if (flashGate > 0.965) {
+          ambientLight.intensity = Math.min(2.6, ambientLight.intensity + 0.45);
+        }
+      } else {
+        rainRipplesGroup.visible = false;
+      }
       trashPickups.forEach((tp) => {
         if (tp.collected) return;
         tp.mesh.rotation.y += 0.006;
@@ -3612,7 +3659,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       passingInst.instanceMatrix.needsUpdate = true;
 
       // Proposal 5 (Round 2): Animate wave-swept seabed sand wisps with 4s back-and-forth ocean surge
-      const surgeWave = Math.sin(t * 1.55) * 0.025;
+      const surgeAmp = weatherRef.current === 'stormy' ? 0.042 : 0.025;
+      const surgeWave = Math.sin(t * 1.55) * surgeAmp;
       const swAttr = sandWispGeo.getAttribute('position') as THREE.BufferAttribute;
       const swArr = swAttr.array as Float32Array;
       for (let i = 0; i < sandWispCount; i++) {
@@ -3983,6 +4031,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       softParticleTex.dispose();
       bioGeo.dispose();
       bioMat.dispose();
+      rainRippleGeo.dispose();
+      rainRipples.forEach((rp) => rp.mat.dispose());
       blenderPanoTex.dispose();
       fishBatches.forEach((b) => {
         b.tex.dispose();

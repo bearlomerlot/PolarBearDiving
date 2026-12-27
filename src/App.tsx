@@ -2086,6 +2086,7 @@ export const App: React.FC = () => {
           rescueVictimPos={plan.gameMode === 'rescue' && rescueState.stage !== 'completed' ? rescueState.victimPos : null}
           remotePeersRef={remotePeersRef}
           speciesList={speciesList}
+          weather={plan.weather}
           gyroEnabled={gyroEnabled}
           arCameraEnabled={arCameraEnabled}
           onArFallback={handleArFallback}

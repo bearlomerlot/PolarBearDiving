@@ -1,5 +1,9 @@
 # Changelog
 
+## [v.4.9.0] - 2026-12-28
+### Stormy Weather Surface Raindrop Ripples & Surge Realism
+- **Surface Rain Ripples & Sky Pulse (`DiveSceneCanvas.tsx`, `App.tsx`):** Added 14 expanding raindrop ripple rings on the underside of the ocean surface during stormy weather (visible below `<15m`), subtle distant lightning ambient pulses, and intensified seabed sand-wisp surge oscillation with zero overhead in calm weather.
+
 ## [v.4.8.0] - 2026-12-28
 ### Interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner
 - **Pre-Dive Gas Calculator (`PreDiveSetup.tsx`, `translations.ts`):** Added a collapsible interactive Nitrox planner supporting FO₂ 21%–40% and PO₂ 1.4/1.6 bar, computing real-time Maximum Operating Depth (MOD), Best Mix for the selected dive site, Equivalent Air Depth (EAD), estimated usable gas time (AL80 / HP100 at 18 L/min SAC), and automatic MOD exceedance warnings across all 5 languages.

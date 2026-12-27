@@ -1,33 +1,33 @@
 {
-  "version": "4.8.0",
-  "buildId": "2026.12.28.0340",
-  "updatedAt": "2026-12-27T18:40:00.436Z",
+  "version": "4.9.0",
+  "buildId": "2026.12.28.0352",
+  "updatedAt": "2026-12-27T18:52:05.260Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.8.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.9.0/PolarBearDiving.apk",
   "changelog": [
-    "v4.8.0 互動式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 氣體規劃計算機：支援 21%–40% 氧氣濃度與 PO2 1.4/1.6 切換，即時計算最大操作深度、最佳混氣、等效空氣深度與預估可用氣時",
-    "當所選潛點深度超過混氣 MOD 時自動顯示安全警告，全 5 語系完整支援"
+    "v4.9.0 暴風雨天候水下真實物理視覺：淺水仰視海面時呈現 14 組動態擴散雨滴漣漪環、微弱遠方雷電天光脈動，並強化海底砂石浪湧幅度",
+    "晴天／陰天自動零額外渲染消耗，完整相容 Web 與 Android APK"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v4.8.0 互動式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 氣體規劃計算機：支援 21%–40% 氧氣濃度與 PO2 1.4/1.6 切換，即時計算最大操作深度、最佳混氣、等效空氣深度與預估可用氣時",
-      "當所選潛點深度超過混氣 MOD 時自動顯示安全警告，全 5 語系完整支援"
+      "v4.9.0 暴風雨天候水下真實物理視覺：淺水仰視海面時呈現 14 組動態擴散雨滴漣漪環、微弱遠方雷電天光脈動，並強化海底砂石浪湧幅度",
+      "晴天／陰天自動零額外渲染消耗，完整相容 Web 與 Android APK"
     ],
     "zh-CN": [
-      "v4.8.0 交互式 PADI 高氧 Nitrox / MOD / Best-Mix / EAD 气体规划计算器：支持 21%–40% 氧气浓度与 PO2 1.4/1.6 切换，实时计算最大操作深度、最佳混气、等效空气深度与预估可用气时",
-      "当所选潜点深度超过混气 MOD 时自动显示安全警告，全 5 语系完整支持"
+      "v4.9.0 暴风雨天候水下真实物理视觉：浅水仰视海面时呈现 14 组动态扩散雨滴涟漪环、微弱远方雷电天光脉动，并强化海底砂石浪涌幅度",
+      "晴天／阴天自动零额外渲染消耗，完整兼容 Web 与 Android APK"
     ],
     "ja": [
-      "v4.8.0 対話式 PADI ナイトロックス MOD / ベストミックス / EAD 計算機を追加：FO₂ 21%–40% と PO₂ 1.4/1.6 切替で最大運用水深・推奨混気・等価空気水深・推定残圧時間を即座に算出",
-      "予定水深が MOD を超える場合は自動で警告表示、全5言語対応"
+      "v4.9.0 荒天・嵐モードの水中演出を強化：浅場から水面を見上げると雨粒の波紋リングが広がり、遠雷の微かな天光パルスと強い底層うねりを再現",
+      "晴天・曇天時は描画負荷ゼロで自動非表示、Web・Android APK 両対応"
     ],
     "en": [
-      "v4.8.0 Interactive PADI Nitrox / MOD / Best-Mix / EAD Gas Planner: live FO₂ (21–40%) & PO₂ (1.4/1.6) calculator for Max Operating Depth, Best Mix, Equivalent Air Depth, and estimated tank runtime",
-      "Automatically alerts when planned site depth exceeds MOD across all 5 languages"
+      "v4.9.0 Stormy Weather Underwater Visuals: expanding surface raindrop ripple rings visible when looking up in shallow water (<15m), subtle distant lightning sky pulses, and stronger seabed surge",
+      "Zero rendering overhead in calm weather across Web and Android APK"
     ],
     "fr": [
-      "v4.8.0 Calculateur Nitrox PADI (MOD / Best-Mix / EAD) interactif : FO₂ 21–40 % et PO₂ 1,4/1,6 avec calcul instantané de la MOD, du mélange optimal, de l’EAD et de l’autonomie estimée",
-      "Alerte automatique si la profondeur prévue dépasse la MOD dans les 5 langues"
+      "v4.9.0 Effets Sous-Marins de Tempête : ondulations de gouttes de pluie en surface visibles par en dessous (<15m), éclairs lointains subtils et houle de fond renforcée",
+      "Aucun surcoût par temps calme sur Web et APK Android"
     ]
   }
 }
