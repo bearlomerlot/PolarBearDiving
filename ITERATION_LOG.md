@@ -33,5 +33,9 @@
 
 ## Round 5 — `v.4.4.0` (2026-12-28 02:48 +09:00)
 ### Completed
-- [x] `v.4.4.0`: Upgraded Underwater Acoustics & Spatial Hydrophone Engine (reef snapping-shrimp crackle ambience, depth-adaptive regulator exhale resonance, stereo pelagic close-pass hydrodynamic whoosh, distant deep-water whale calls) + full 5-language localized Dive Computer voice alerts.
-- [ ] `v.4.5.0`: Next autonomous evolution round — Dive Logbook CSV/JSON Export + Session Statistics Summary Banner (total dives, deepest depth, average SAC, total bottom time across all 5 languages).
+- [x] `v.4.4.0`: Upgraded Underwater Acoustics & Spatial Hydrophone Engine (reef snapping-shrimp crackle ambience, depth-adaptive regulator exhale resonance, stereo pelagic close-pass hydrodynamic whoosh, distant deep-water whale calls) + full 5-language localized Dive Computer voice alerts. Pushed `main` (`abee4a7`), tag `v4.4.0`, `gh-pages` (`c4d9847`), and GitHub Release `v4.4.0` APK.
+
+## Round 6 — `v.4.5.0` (2026-12-28 03:00 +09:00)
+### Completed
+- [x] `v.4.5.0`: Added Dive Logbook Lifetime Statistics Dashboard (Total Dives, Bottom Time, Deepest Depth, Avg SAC Efficiency Tier, Total Photos), one-tap JSON backup export (`exportDiveLogJson`), and localized photo unit across all 5 languages.
+- [ ] `v.4.6.0`: Next autonomous evolution round — Dive Site Favorites / Quick Filter Pills (Climate / Topography / Depth) in PreDiveSetup + 5-language i18n.

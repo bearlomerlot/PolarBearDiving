@@ -1299,6 +1299,17 @@ export interface ExtraUiText {
   chartDepthProfileTitle: string;
   chartTrailLegend: string;
   chartSafetyStopLine: string;
+  logStatsTitle: string;
+  logTotalDives: string;
+  logTotalTime: string;
+  logDeepest: string;
+  logAvgSac: string;
+  logTotalPhotos: string;
+  logExportJson: string;
+  logSacPro: string;
+  logSacOpt: string;
+  logSacRelax: string;
+  logPhotoUnit: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1455,6 +1466,17 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartDepthProfileTitle: '即時深度剖面圖',
     chartTrailLegend: '潛水軌跡',
     chartSafetyStopLine: '5m 安全停留',
+    logStatsTitle: '📊 終身潛水統計總覽',
+    logTotalDives: '總支數',
+    logTotalTime: '累積水下時間',
+    logDeepest: '最深紀錄',
+    logAvgSac: '平均耗氣 SAC',
+    logTotalPhotos: '累積作品',
+    logExportJson: '備份 JSON',
+    logSacPro: '🌿 禪定省氣',
+    logSacOpt: '✅ 穩定標準',
+    logSacRelax: '💨 放慢呼吸',
+    logPhotoUnit: '張',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1609,6 +1631,17 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartDepthProfileTitle: '实时深度剖面图',
     chartTrailLegend: '潜水轨迹',
     chartSafetyStopLine: '5m 安全停留',
+    logStatsTitle: '📊 终身潜水统计总览',
+    logTotalDives: '总支数',
+    logTotalTime: '累积水下时间',
+    logDeepest: '最深记录',
+    logAvgSac: '平均耗气 SAC',
+    logTotalPhotos: '累积作品',
+    logExportJson: '备份 JSON',
+    logSacPro: '🌿 禅定省气',
+    logSacOpt: '✅ 稳定标准',
+    logSacRelax: '💨 放慢呼吸',
+    logPhotoUnit: '张',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1763,6 +1796,17 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartDepthProfileTitle: 'リアルタイム深度プロフィール',
     chartTrailLegend: '潜水軌跡',
     chartSafetyStopLine: '5m 安全停止',
+    logStatsTitle: '📊 累計ダイビング統計',
+    logTotalDives: '総本数',
+    logTotalTime: '累計潜水時間',
+    logDeepest: '最大水深記録',
+    logAvgSac: '平均 SAC',
+    logTotalPhotos: '累計写真',
+    logExportJson: 'JSON出力',
+    logSacPro: '🌿 超省エネ呼吸',
+    logSacOpt: '✅ 安定スタンダード',
+    logSacRelax: '💨 ゆっくり深呼吸',
+    logPhotoUnit: '枚',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -1917,6 +1961,17 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartDepthProfileTitle: 'Live Depth Profile',
     chartTrailLegend: 'Dive Trail',
     chartSafetyStopLine: '5m Safety Stop',
+    logStatsTitle: '📊 Lifetime Dive Statistics',
+    logTotalDives: 'Total Dives',
+    logTotalTime: 'Bottom Time',
+    logDeepest: 'Deepest',
+    logAvgSac: 'Avg SAC',
+    logTotalPhotos: 'Photos',
+    logExportJson: 'Backup JSON',
+    logSacPro: '🌿 Pro Zen Air',
+    logSacOpt: '✅ Optimal Air',
+    logSacRelax: '💨 Slow Breaths',
+    logPhotoUnit: 'photos',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2071,6 +2126,17 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     chartDepthProfileTitle: 'Profil de Profondeur en Direct',
     chartTrailLegend: 'Trajectoire',
     chartSafetyStopLine: 'Palier 5m',
+    logStatsTitle: '📊 Statistiques de Plongée',
+    logTotalDives: 'Plongées',
+    logTotalTime: 'Temps fond',
+    logDeepest: 'Prof. Max',
+    logAvgSac: 'SAC Moy.',
+    logTotalPhotos: 'Photos',
+    logExportJson: 'Export JSON',
+    logSacPro: '🌿 Air Zen Pro',
+    logSacOpt: '✅ Air Optimal',
+    logSacRelax: '💨 Respirer lent.',
+    logPhotoUnit: 'photos',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',

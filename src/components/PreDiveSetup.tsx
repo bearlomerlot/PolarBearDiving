@@ -53,7 +53,7 @@ import {
   formatDirectionLabel,
   generateSiteMarineLife,
 } from '../engine/environmentEngine';
-import { DiveLogEntry, exportDiveLogCsv } from '../engine/diveLogbook';
+import { DiveLogEntry, computeLogbookStats, exportDiveLogCsv, exportDiveLogJson } from '../engine/diveLogbook';
 import {
   FirebaseRoomConfig,
   MultiplayerSnapshot,
@@ -1602,6 +1602,46 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(() => {
+                  const st = computeLogbookStats(logbook);
+                  const sacBadge =
+                    st.sacTier === 'pro'
+                      ? ex.logSacPro
+                      : st.sacTier === 'optimal'
+                        ? ex.logSacOpt
+                        : ex.logSacRelax;
+                  const sacColor =
+                    st.sacTier === 'pro'
+                      ? '#34d399'
+                      : st.sacTier === 'optimal'
+                        ? '#38bdf8'
+                        : '#fbbf24';
+                  return (
+                    <div
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: 'rgba(14, 116, 144, 0.18)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', fontWeight: 700, color: '#7dd3fc' }}>
+                        <span>{ex.logStatsTitle}</span>
+                        <span style={{ color: sacColor, fontSize: '0.72rem' }}>{sacBadge}</span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 6, fontSize: '0.74rem', color: '#e2e8f0' }}>
+                        <div>🤿 {ex.logTotalDives}: <strong>{st.totalDives}</strong></div>
+                        <div>⏱️ {ex.logTotalTime}: <strong>{st.totalBottomMinutes}m</strong></div>
+                        <div>📏 {ex.logDeepest}: <strong>{st.deepestDepthM.toFixed(1)}m</strong></div>
+                        <div>💨 {ex.logAvgSac}: <strong>{st.avgSacLMin.toFixed(1)}</strong></div>
+                        <div>📷 {ex.logTotalPhotos}: <strong>{st.totalPhotos}</strong></div>
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <input
                     type="search"
@@ -1632,6 +1672,24 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     }}
                   >
                     📥 {lang === 'ja' ? 'CSV 書き出し' : lang === 'fr' ? 'Exporter CSV' : lang === 'en' ? 'Export CSV' : lang === 'zh-CN' ? '导出 CSV' : '匯出 CSV'}
+                  </button>
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => {
+                      const json = exportDiveLogJson(logbook);
+                      const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `PolarBearDiving_Logbook_${new Date().toISOString().slice(0, 10)}.json`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    💾 {ex.logExportJson}
                   </button>
                 </div>
                 {logbook
@@ -1678,7 +1736,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       <span>🤿 {t.ui.logBuddy}: {item.buddyName ?? 'Buddy'}</span>
                     </div>
                     <div style={{ marginTop: 5, paddingTop: 4, borderTop: '1px dashed rgba(148, 163, 184, 0.25)', color: '#94a3b8', fontSize: '0.74rem' }}>
-                      📝 {item.notes ?? `${t.ui.missionsLabel} ${item.missionsCompleted} · 📷 ${item.photoCount} 張`}
+                      📝 {item.notes ?? `${t.ui.missionsLabel} ${item.missionsCompleted} · 📷 ${item.photoCount} ${ex.logPhotoUnit}`}
                     </div>
                   </div>
                 ))}

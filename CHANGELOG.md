@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.4.5.0] - 2026-12-28
+### Dive Logbook Lifetime Analytics & JSON Backup Export
+- **Lifetime Diver Statistics Dashboard (`diveLogbook.ts`, `PreDiveSetup.tsx`):** Added `computeLogbookStats()` and a live summary banner inside the Dive Logbook displaying Total Dives, Cumulative Bottom Time, Deepest Depth, Average SAC Rate with efficiency tier badge (`Pro Zen Air` / `Optimal Air` / `Slow Breaths`), and Total Photos.
+- **One-Tap JSON Backup & i18n Polish (`translations.ts`):** Added `exportDiveLogJson()` alongside CSV export and localized the logbook photo count unit across all 5 languages.
+
 ## [v.4.4.0] - 2026-12-28
 ### Underwater Acoustics, Spatial Hydrophone & 5-Language Voice Alerts
 - **Spatial Hydrophone Engine (`audioHaptics.ts`, `DiveSceneCanvas.tsx`):** Added authentic coral reef snapping-shrimp micro-crackles, depth-adaptive regulator exhale resonance, stereo-panned hydrodynamic close-pass whoosh when Mantas, Reef Sharks, or Sea Turtles glide nearby, and ethereal distant whale songs below 8.5m.
