@@ -65,5 +65,9 @@
 
 ## Round 13 — `v.5.2.0` (2026-12-28 04:30 +09:00)
 ### Completed
-- [x] `v.5.2.0`: Created automated physics, unit-conversion & logbook regression test suite (`scripts/test-dive-engines.mjs`, wired to `npm test`) and expanded `scripts/check-i18n.mjs` to enforce 5-language parity across all v4.1–v5.1 feature keys.
-- [ ] Schedule paced health-check & polish cycles until 08:00 AM!
+- [x] `v.5.2.0`: Created automated physics, unit-conversion & logbook regression test suite (`scripts/test-dive-engines.mjs`, wired to `npm test`) and expanded `scripts/check-i18n.mjs` to enforce 5-language parity across all v4.1–v5.1 feature keys. Pushed `main` (`2f198cb`), tag `v5.2.0`, `gh-pages` (`10965f5`), and GitHub Release `v5.2.0` APK.
+
+## Round 14 — `v.5.3.0` (2026-12-28 05:22 +09:00)
+### Completed
+- [x] `v.5.3.0`: Upgraded `SafetyStopComputer.tsx` with a live 0–10m green-zone target corridor marker bar, 3-minute countdown progress bar, and full Metric/Imperial unit sync (including Dive Postcard export).
+- [ ] Next paced autonomous round scheduled at ~06:20 AM!

@@ -7,11 +7,13 @@ import {
 } from '../engine/buoyancyPhysics';
 import { Translations, getExtraUiForT, getLangForT } from '../i18n/translations';
 import { SAFETY_STOP_TEXT } from '../i18n/safetyStopI18n';
+import { UnitSystem, formatDepth, formatPressureFull } from '../engine/diveUnits';
 
 interface SafetyStopComputerProps {
   t: Translations;
   safetyStop: SafetyStopState;
   physics: PhysicsState;
+  unitSystem?: UnitSystem;
   score: number;
   capturedPhotos: string[];
   onClearPhotos: () => void;
@@ -25,6 +27,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
   t,
   safetyStop,
   physics,
+  unitSystem = 'metric',
   score,
   capturedPhotos,
   onClearPhotos,
@@ -161,9 +164,9 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
     ctx.fillText(`PADI Rank: ${padiRank}`, 590, 130);
     ctx.fillStyle = '#e0f2fe';
     ctx.font = '22px sans-serif';
-    ctx.fillText(`${t.ui.maxDepthLabel}: ${safetyStop.maxDepthReachedM.toFixed(1)} m`, 590, 185);
+    ctx.fillText(`${t.ui.maxDepthLabel}: ${formatDepth(safetyStop.maxDepthReachedM, unitSystem)}`, 590, 185);
     ctx.fillText(`${t.ui.logDuration}: ${diveDurationStr}`, 590, 230);
-    ctx.fillText(`${t.ui.remainingAirLabel}: ${Math.round(physics.tankPressureBar)} bar`, 590, 275);
+    ctx.fillText(`${t.ui.remainingAirLabel}: ${formatPressureFull(physics.tankPressureBar, unitSystem)}`, 590, 275);
     ctx.fillText(`${t.ui.totalScoreLabel}: ${score} pts`, 590, 320);
     ctx.fillText(`${exUi.recSurfaceRest}${recommendedSitMin} ${exUi.sitMinUnit}`, 590, 365);
     ctx.fillStyle = '#7dd3fc';
@@ -221,7 +224,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
             <div className="dc-metrics-grid">
               <div>
                 <span>{t.ui.maxDepthLabel}</span>
-                <strong>{safetyStop.maxDepthReachedM.toFixed(1)} m</strong>
+                <strong>{formatDepth(safetyStop.maxDepthReachedM, unitSystem)}</strong>
               </div>
               <div>
                 <span>{t.ui.logDuration}</span>
@@ -229,7 +232,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               </div>
               <div>
                 <span>{t.ui.remainingAirLabel}</span>
-                <strong>{Math.round(physics.tankPressureBar)} bar</strong>
+                <strong>{formatPressureFull(physics.tankPressureBar, unitSystem)}</strong>
               </div>
               <div>
                 <span>{t.ui.totalScoreLabel}</span>
@@ -338,14 +341,44 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               <div className="dc-timer">{timeStr}</div>
               <div className="dc-depth-col">
                 <div>
-                  {st.curDepth} <strong>{physics.depthM.toFixed(1)} m</strong>
+                  {st.curDepth} <strong>{formatDepth(physics.depthM, unitSystem)}</strong>
                 </div>
                 <div>
-                  {st.targetZone} <strong>4.0 – 6.0 m</strong>
+                  {st.targetZone} <strong>{unitSystem === 'imperial' ? '13 – 20 ft' : '4.0 – 6.0 m'}</strong>
                 </div>
                 <div>
-                  {st.remAir} <strong>{Math.round(physics.tankPressureBar)} bar</strong>
+                  {st.remAir} <strong>{formatPressureFull(physics.tankPressureBar, unitSystem)}</strong>
                 </div>
+              </div>
+            </div>
+
+            {/* v5.3.0: Visual Safety-Stop Target Corridor (0-10m) & Countdown Progress Bar */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '4px 0 8px' }}>
+              <div style={{ position: 'relative', height: 14, borderRadius: 999, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(56, 189, 248, 0.35)', overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', left: '40%', width: '20%', top: 0, bottom: 0, background: 'rgba(52, 211, 153, 0.38)', borderLeft: '1px solid #34d399', borderRight: '1px solid #34d399' }} />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: `${Math.max(2, Math.min(98, (physics.depthM / 10) * 100))}%`,
+                    top: 1,
+                    bottom: 1,
+                    width: 6,
+                    transform: 'translateX(-50%)',
+                    borderRadius: 999,
+                    background: safetyStop.inZone ? '#34d399' : '#fbbf24',
+                    boxShadow: safetyStop.inZone ? '0 0 8px #34d399' : '0 0 8px #fbbf24',
+                  }}
+                />
+              </div>
+              <div style={{ height: 5, borderRadius: 999, background: 'rgba(15, 23, 42, 0.85)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${Math.max(0, Math.min(100, ((180 - safetyStop.remainingSeconds) / 180) * 100))}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #38bdf8, #34d399)',
+                    transition: 'width 0.25s ease',
+                  }}
+                />
               </div>
             </div>
 

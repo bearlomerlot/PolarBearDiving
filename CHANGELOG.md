@@ -1,5 +1,9 @@
 # Changelog
 
+## [v.5.3.0] - 2026-12-28
+### Safety Stop Visual Target Corridor & Full Unit Synchronization
+- **Safety Stop Computer (`SafetyStopComputer.tsx`, `App.tsx`):** Added a real-time 0–10m target-zone depth corridor bar (highlighting the 4–6m / 13–20ft green band with a live diver marker) plus a smooth 3-minute countdown progress bar, and synchronized Metric/Imperial units across safety stop telemetry, summary cards, and Dive Postcard exports.
+
 ## [v.5.2.0] - 2026-12-28
 ### Automated Physics, Unit & QA Regression Test Suite
 - **Engine Test Suite (`scripts/test-dive-engines.mjs`, `npm test`):** Added automated esbuild-backed Node tests verifying `diveUnits` conversions, `diveLogbook` lifetime stats & CSV/JSON serialization, and `buoyancyPhysics` neoprene compression & pressure group invariants.

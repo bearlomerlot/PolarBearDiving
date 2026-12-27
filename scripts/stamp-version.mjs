@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v5.2.0 工程品質與物理回歸測試套件（npm test）：新增自動化水下物理、公英制單位換算、潛水日誌統計與 CSV/JSON 匯出單元測試，並擴充全 5 語系 i18n 關鍵字稽核覆蓋率',
-  '確保每次版本迭代皆通過 100% 型別、物理不變量與多語系完整性驗證',
+  'v5.3.0 安全停留潛水電腦視覺升級：新增 0–10m 綠區目標深度走廊游標條與 3 分鐘倒數進度條，並與公制／英制單位（m/bar ↔ ft/psi）及明信片匯出完全同步',
+  '通過全套自動化物理、單位換算與 5 語系回歸測試',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v5.2.0 工程质量与物理回归测试套件（npm test）：新增自动化水下物理、公英制单位换算、潜水日志统计与 CSV/JSON 导出单元测试，并扩充全 5 语系 i18n 关键字稽核覆盖率',
-    '确保每次版本迭代皆通过 100% 类型、物理不变量与多语系完整性验证',
+    'v5.3.0 安全停留潜水电脑视觉升级：新增 0–10m 绿区目标深度走廊游标条与 3 分钟倒数进度条，并与公制／英制单位（m/bar ↔ ft/psi）及明信片导出完全同步',
+    '通过全套自动化物理、单位换算与 5 语系回归测试',
   ],
   ja: [
-    'v5.2.0 自動物理＆QA回帰テストスイート（npm test）：浮力物理・単位変換・ダイブログ統計＆CSV/JSON出力の単体テストと5言語i18n監査を拡充',
-    '全リリースで型・物理不変条件・多言語整合性を100%自動検証',
+    'v5.3.0 安全停止ダイブコンピュータ強化：0〜10mグリーンゾーン深度バー＆3分カウントダウン進捗バーを追加し、メートル法／ヤード・ポンド法とポストカード出力を完全同期',
+    '全自動物理・単位・5言語回帰テスト合格',
   ],
   en: [
-    'v5.2.0 Automated Physics & QA Regression Test Suite (npm test): added unit tests for buoyancy physics invariants, metric/imperial conversions, logbook analytics, and CSV/JSON exports, plus expanded 5-language i18n audits',
-    'Guarantees 100% type safety, physics accuracy, and translation parity on every build',
+    'v5.3.0 Safety Stop Dive Computer Upgrade: added visual 0–10m green-zone depth corridor marker and 3-minute countdown progress bar, fully synced with Metric/Imperial units and Dive Postcard export',
+    'Verified against full automated physics, unit, and 5-language i18n test suite',
   ],
   fr: [
-    'v5.2.0 Suite de Tests Automatisés Physique & QA (npm test) : tests unitaires de flottabilité, conversions métrique/impérial, statistiques du carnet et exports CSV/JSON + audit i18n 5 langues élargi',
-    'Garantit la fiabilité physique et linguistique à chaque version',
+    'v5.3.0 Ordinateur de Palier de Sécurité amélioré : barre visuelle de zone verte 4–6m, jauge de progression 3 min et synchronisation complète Métrique/Impérial y compris sur la carte postale',
+    'Validé par la suite complète de tests physiques et i18n en 5 langues',
   ],
 };
 

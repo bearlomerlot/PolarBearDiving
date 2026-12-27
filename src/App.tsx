@@ -2290,6 +2290,7 @@ export const App: React.FC = () => {
         t={t}
         safetyStop={safetyStop}
         physics={physics}
+        unitSystem={unitSystem}
         score={score}
         capturedPhotos={capturedPhotos}
         onClearPhotos={() => setCapturedPhotos([])}
