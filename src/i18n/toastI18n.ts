@@ -35,6 +35,7 @@ export interface ToastMessages {
   buddyOk: string;
   rescueCalmed: (vx: number, vz: number) => string;
   rescueAscend: string;
+  maxCertDepthWarn: (maxM: number) => string;
 }
 
 export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
@@ -73,6 +74,7 @@ export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
     buddyOk: '👌 已與潛伴互相確認 OK！(+30 分)',
     rescueCalmed: (vx, vz) => `👌 已安撫恐慌潛伴！前往座標 (${vx}m, ${vz}m) 搜尋無意識潛伴`,
     rescueAscend: '⬆️ 傷患已建立正浮力！請控制安全速率帶至水面',
+    maxCertDepthWarn: (m) => `⚠️ 已超過您的 PADI 證照深度上限 (${m}m)！請控制浮力上浮至安全深度`,
   },
   'zh-CN': {
     dailyBonus: '🎁 每日首次潜水登录奖励：+100 潜水币！',
@@ -109,6 +111,7 @@ export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
     buddyOk: '👌 已与潜伴互相确认 OK！(+30 分)',
     rescueCalmed: (vx, vz) => `👌 已安抚恐慌潜伴！前往坐标 (${vx}m, ${vz}m) 搜寻无意识潜伴`,
     rescueAscend: '⬆️ 伤患已建立正浮力！请控制安全速率带至水面',
+    maxCertDepthWarn: (m) => `⚠️ 已超过您的 PADI 证照深度上限 (${m}m)！请控制浮力上浮至安全深度`,
   },
   ja: {
     dailyBonus: '🎁 デイリー初回ログイン報酬：+100 コイン！',
@@ -145,6 +148,7 @@ export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
     buddyOk: '👌 バディとOKサインを確認しました！(+30 点)',
     rescueCalmed: (vx, vz) => `👌 パニックダイバー確保！座標 (${vx}m, ${vz}m) へ向かい捜索してください`,
     rescueAscend: '⬆️ 正浮力を確保！安全速度で水面へ浮上してください',
+    maxCertDepthWarn: (m) => `⚠️ PADI 認定最大水深 (${m}m) を超過しています！安全水深へ浮上してください`,
   },
   en: {
     dailyBonus: '🎁 Daily First-Dive Login Bonus: +100 Dive Coins!',
@@ -181,6 +185,7 @@ export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
     buddyOk: '👌 Buddy OK signal confirmed! (+30 pts)',
     rescueCalmed: (vx, vz) => `👌 Panicked diver calmed! Swim to (${vx}m, ${vz}m) to search`,
     rescueAscend: '⬆️ Positive buoyancy established! Ascend at safe rate',
+    maxCertDepthWarn: (m) => `⚠️ Exceeded your PADI Certification Depth Limit (${m}m)! Ascend to safe depth`,
   },
   fr: {
     dailyBonus: '🎁 Bonus connexion quotidien : +100 Pièces !',
@@ -217,6 +222,7 @@ export const TOAST_MESSAGES: Record<LanguageCode, ToastMessages> = {
     buddyOk: '👌 Signe OK binôme confirmé ! (+30 pts)',
     rescueCalmed: (vx, vz) => `👌 Plongeur calmé ! Nagez vers (${vx}m, ${vz}m)`,
     rescueAscend: '⬆️ Flottabilité positive établie ! Remontez prudemment',
+    maxCertDepthWarn: (m) => `⚠️ Limite de profondeur PADI (${m}m) dépassée ! Remontez prudemment`,
   },
 };
 

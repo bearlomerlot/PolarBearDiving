@@ -692,7 +692,14 @@ export const App: React.FC = () => {
     };
     setSite(activeSite);
 
-    const startDepth = plan.entryMethod === 'shore' ? 1.4 : 8.0;
+    const seabedDepthAtOrigin = Math.max(
+      2.5,
+      activeSite.maxDepthM - 2 - getSeabedHeight(0, 0, activeSite, plan.entryMethod)
+    );
+    const startDepth =
+      plan.entryMethod === 'shore'
+        ? Math.min(1.4, Math.max(0.8, seabedDepthAtOrigin - 2.0))
+        : Math.min(8.0, Math.max(2.2, seabedDepthAtOrigin - 2.4));
     const initialTemp = computeWaterTemperatureC(activeSite, month, startDepth);
     const carriedNitrogen = computeCurrentResidualNitrogenMin(sessionNitrogen);
     const initialPhys = createInitialPhysicsState(
@@ -1171,6 +1178,9 @@ export const App: React.FC = () => {
         } else if (next.forcedDecompHold) {
           lastPhysAlertAtRef.current = now;
           showToast(getToastMsgs(lang).ascentProtected);
+        } else if (next.depthM > effectiveMaxDepthM + 0.5 && plan.gameMode !== 'zen') {
+          lastPhysAlertAtRef.current = now;
+          showToast(getToastMsgs(lang).maxCertDepthWarn(effectiveMaxDepthM));
         }
       }
 
