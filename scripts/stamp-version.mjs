@@ -16,26 +16,26 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '手機直式（390×844）優化：將頂部控制列「結束潛水」按鈕設為右側常駐（Sticky），無需橫向滑動即可一鍵安全停留／結束潛水',
+  '將「結束潛水」按鈕移出橫向捲動容器，在手機直式（390×844）頂部右側真正固定常駐，實測無需任何捲動即可一鍵點擊',
   '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '手机竖屏（390×844）优化：将顶部控制栏「结束潜水」按钮设为右侧常驻（Sticky），无需横向滑动即可一键安全停留／结束潜水',
+    '将「结束潜水」按钮移出横向滚动容器，在手机竖屏（390×844）顶部右侧真正固定常驻，实测无需任何滚动即可一键点击',
     '双重调试验证与 Web／Android APK／iOS 同步构建',
   ],
   ja: [
-    'スマホ縦画面（390×844）UX改善：上部バーの「終了」ボタンを右端に固定し、横スクロール不要でワンタップ終了可能に',
+    '「終了」ボタンを横スクロール領域の外に配置し、スマホ縦画面（390×844）右上に完全固定（スクロール不要）',
     '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
   ],
   en: [
-    'Mobile Portrait (390×844) UX fix: pinned the End Dive button sticky on the right edge of the top HUD bar for 1-tap access without scrolling',
+    'Moved End Dive button outside the horizontal scroller so it stays genuinely pinned on the right edge in mobile portrait (390×844)',
     'Completed double-debug checks and synced Web, Android APK & iOS builds',
   ],
   fr: [
-    'Ergonomie Mobile Portrait (390×844) : bouton Fin de Plongée épinglé à droite de la barre supérieure sans défilement',
+    'Bouton Fin de Plongée déplacé hors du conteneur défilant pour rester toujours fixe à droite en mode portrait (390×844)',
     'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
   ],
 };

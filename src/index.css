@@ -1776,8 +1776,10 @@ input[type='range'] {
     display: none;
   }
   .compact-hud-actions {
-    width: 100%;
-    max-width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    max-width: calc(100vw - 54px);
     overflow-x: auto;
     overflow-y: hidden;
     flex-wrap: nowrap;

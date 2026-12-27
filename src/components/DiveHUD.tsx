@@ -288,7 +288,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           )}
         </div>
 
-        {/* Right: Compact Icon Actions (Draggable/Scrollable in Portrait) */}
+        {/* Right: Compact Icon Actions (Draggable/Scrollable in Portrait) + Pinned End Dive */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, maxWidth: '100%' }}>
         <div
           className="compact-hud-actions"
           onPointerDown={(e) => {
@@ -396,11 +397,11 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           >
             <Eye size={13} />
           </button>
-
+        </div>
           <button
             type="button"
             className="hud-pill danger compact-pill"
-            style={{ position: 'sticky', right: 0, flexShrink: 0, zIndex: 5 }}
+            style={{ flexShrink: 0 }}
             onClick={onExitDive}
             title={t.ui.endDiveBtn}
           >
