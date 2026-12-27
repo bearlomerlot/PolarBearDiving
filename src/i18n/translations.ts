@@ -1323,6 +1323,11 @@ export interface ExtraUiText {
   bwrafBonusReady: string;
   rescueCompletedTitle: string;
   rescueFinishBtn: string;
+  noFlyLabel: string;
+  sitMinUnit: string;
+  nitrogenAccumLabel: string;
+  pgLabel: string;
+  sitKeepOpenNote: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1463,6 +1468,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     bwrafBonusReady: 'BWRAF 完成 (+30分)',
     rescueCompletedTitle: '救援訓練完成！PADI Rescue 評級：',
     rescueFinishBtn: '結束救援訓練並返回',
+    noFlyLabel: '✈️ PADI 禁飛時間 (No-Fly)',
+    sitMinUnit: '分鐘',
+    nitrogenAccumLabel: '🫧 身體氮氣累積時間',
+    pgLabel: '壓力組別',
+    sitKeepOpenNote: '網頁未關閉前，系統會持續追蹤餘氮並在下一支潛水繼續累積。',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1601,6 +1611,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     bwrafBonusReady: 'BWRAF 完成 (+30分)',
     rescueCompletedTitle: '救援训练完成！PADI Rescue 评级：',
     rescueFinishBtn: '结束救援训练并返回',
+    noFlyLabel: '✈️ PADI 禁飞时间 (No-Fly)',
+    sitMinUnit: '分钟',
+    nitrogenAccumLabel: '🫧 身体氮气累积时间',
+    pgLabel: '压力组别',
+    sitKeepOpenNote: '网页未关闭前，系统会持续追踪余氮并在下一支潜水继续累积。',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1739,6 +1754,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     bwrafBonusReady: 'BWRAF 完了 (+30点)',
     rescueCompletedTitle: 'レスキュー訓練完了！PADI 評価：',
     rescueFinishBtn: '訓練を終了して戻る',
+    noFlyLabel: '✈️ PADI 飛行機搭乗禁止時間',
+    sitMinUnit: '分',
+    nitrogenAccumLabel: '🫧 体内残留窒素時間',
+    pgLabel: '圧力グループ',
+    sitKeepOpenNote: 'タブを閉じるまで残留窒素は引き継がれ、反復潜水時に加算されます。',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1877,6 +1897,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     bwrafBonusReady: 'BWRAF Ready (+30 pts)',
     rescueCompletedTitle: 'Rescue Training Complete! PADI Rank:',
     rescueFinishBtn: 'Finish Rescue & Return',
+    noFlyLabel: '✈️ PADI No-Fly Time',
+    sitMinUnit: 'min',
+    nitrogenAccumLabel: '🫧 Residual Nitrogen Time',
+    pgLabel: 'Pressure Group',
+    sitKeepOpenNote: 'Residual nitrogen carries over to your next repetitive dive while this session remains open.',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -2015,6 +2040,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     bwrafBonusReady: 'BWRAF Prêt (+30 pts)',
     rescueCompletedTitle: 'Formation Rescue terminée ! Rang PADI :',
     rescueFinishBtn: 'Terminer et Retourner',
+    noFlyLabel: '✈️ Délai avant vol (No-Fly PADI)',
+    sitMinUnit: 'min',
+    nitrogenAccumLabel: '🫧 Temps d’Azote Résiduel',
+    pgLabel: 'Groupe de Pression',
+    sitKeepOpenNote: 'L’azote résiduel est conservé pour votre prochaine plongée tant que cette session reste ouverte.',
   },
 };
 

@@ -726,7 +726,6 @@ export const App: React.FC = () => {
     }
     scoreRef.current = bwrafBonus;
     setScore(bwrafBonus);
-    scoreRef.current = 0;
     setRarestCatch({ name: '—', tier: 'common' });
     setMissions(generateDiveMissions(activeSite, lang));
     setEqualizeNeeded(false);

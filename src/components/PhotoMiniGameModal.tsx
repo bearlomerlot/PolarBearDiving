@@ -121,7 +121,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
           {!imgError ? (
             <img
               src={instance.species.photoUrl}
-              alt={instance.species.commonName}
+              alt={formatSpeciesForT(instance.species.commonName, t)}
               onError={() => setImgError(true)}
               style={{
                 filter: `blur(${blurPx.toFixed(1)}px) brightness(${brightnessPct}%)`,

@@ -16,31 +16,31 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '首頁新增「PADI 下水前潛伴檢查 (BWRAF)」互動式五步驟核對列，完成 BCD／配重／快卸扣／氣源／最後檢查即贈 +30 分起手獎勵',
-  '強化 i18n 自動化檢查腳本（check-i18n.mjs），全面納入 PhotoMiniGameModal 與 RescueTrainingPanel 零硬編碼中文驗證',
-  '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
+  '修復 BWRAF 五步驟檢查完成後 +30 起手獎勵被覆蓋歸零的 Bug，並移除 PhotoMiniGameModal 圖片 alt 屬性殘留中文',
+  '安全停留完成摘要新增「✈️ PADI 禁飛時間 (No-Fly 12h/18h)」顯示與水面休息／餘氮時間 5 語系翻譯',
+  '雙重偵錯驗證與 Web／Android APK／iOS 同步打包',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '首页新增「PADI 下水前潜伴检查 (BWRAF)」交互式五步骤核对栏，完成 BCD／配重／快卸扣／气源／最后检查即赠 +30 分起手奖励',
-    '强化 i18n 自动化检查脚本（check-i18n.mjs），全面纳入 PhotoMiniGameModal 与 RescueTrainingPanel 零硬编码中文验证',
-    '双重调试验证与 Web／Android APK／iOS 同步构建',
+    '修复 BWRAF 五步骤检查完成后 +30 起手奖励被覆盖归零的 Bug，并移除 PhotoMiniGameModal 图片 alt 属性残留中文',
+    '安全停留完成摘要新增「✈️ PADI 禁飞时间 (No-Fly 12h/18h)」显示与水面休息／余氮时间 5 语系翻译',
+    '双重调试验证与 Web／Android APK／iOS 同步打包',
   ],
   ja: [
-    'ホーム画面に「PADI プレダイブセーフティチェック (BWRAF)」インタラクティブ5項目を追加（完了で+30点ボーナス）',
-    'i18n自動検証（check-i18n.mjs）を強化し、フォト画面・レスキュー画面のハードコード中国語ゼロを検証',
+    'BWRAF 完了時の +30 ボーナスが0に上書きされる不具合を修正し、フォトモーダル alt 属性の中国語残存を解消',
+    '安全停止サマリーに「✈️ PADI 飛行機搭乗禁止時間 (12h/18h)」と水面休息・残留窒素の5言語対応を追加',
     '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
   ],
   en: [
-    'Added interactive PADI Pre-Dive Buddy Check (BWRAF) 5-step checklist bar on setup screen (+30 pts starting bonus)',
-    'Expanded automated i18n checks (check-i18n.mjs) to enforce zero hardcoded Chinese in PhotoMiniGameModal & RescueTrainingPanel',
+    'Fixed BWRAF +30 starting score bonus being overwritten to 0 on dive entry, and localized PhotoMiniGameModal img alt text',
+    'Added PADI No-Fly Time (12h / 18h) and 5-language Surface Interval / Residual Nitrogen readouts to Safety Stop summary',
     'Completed double-debug checks and synced Web, Android APK & iOS builds',
   ],
   fr: [
-    'Ajout de la checklist interactive PADI BWRAF (5 étapes) avant plongée (+30 pts bonus)',
-    'Extension de check-i18n.mjs à PhotoMiniGameModal et RescueTrainingPanel (zéro texte chinois codé en dur)',
+    'Correction du bonus de départ BWRAF (+30 pts) écrasé à 0 et traduction de l’attribut alt de PhotoMiniGameModal',
+    'Ajout du délai avant vol PADI (No-Fly 12h/18h) et traduction complète du résumé d’azote résiduel',
     'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
   ],
 };

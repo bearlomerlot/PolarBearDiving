@@ -5,7 +5,7 @@ import {
   computePressureGroup,
   computeRecommendedSurfaceIntervalMin,
 } from '../engine/buoyancyPhysics';
-import { Translations } from '../i18n/translations';
+import { Translations, getExtraUiForT } from '../i18n/translations';
 
 interface SafetyStopComputerProps {
   t: Translations;
@@ -245,17 +245,23 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem' }}>
-                <span style={{ color: '#bae6fd' }}>⏱️ 建議水面休息時間 (SIT)</span>
-                <strong style={{ color: '#fde047', fontSize: '1.05rem' }}>{recommendedSitMin} 分鐘</strong>
+                <span style={{ color: '#bae6fd' }}>⏱️ {getExtraUiForT(t).recSurfaceRest}</span>
+                <strong style={{ color: '#fde047', fontSize: '1.05rem' }}>{recommendedSitMin} {getExtraUiForT(t).sitMinUnit}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
-                <span style={{ color: '#cbd5e1' }}>🫧 身體氮氣累積時間</span>
+                <span style={{ color: '#cbd5e1' }}>{getExtraUiForT(t).nitrogenAccumLabel}</span>
                 <strong style={{ color: '#7dd3fc' }}>
-                  {physics.nitrogenMinutes.toFixed(1)} 分鐘 (組別 {pressureGroup})
+                  {physics.nitrogenMinutes.toFixed(1)} {getExtraUiForT(t).sitMinUnit} ({getExtraUiForT(t).pgLabel} {pressureGroup})
+                </strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
+                <span style={{ color: '#cbd5e1' }}>{getExtraUiForT(t).noFlyLabel}</span>
+                <strong style={{ color: '#fca5a5' }}>
+                  {safetyStop.maxDepthReachedM > 25 || physics.nitrogenMinutes > 18 ? '18 h' : '12 h'}
                 </strong>
               </div>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                網頁未關閉前，系統會持續追蹤餘氮並在下一支潛水繼續累積。
+                {getExtraUiForT(t).sitKeepOpenNote}
               </div>
             </div>
 
