@@ -1611,6 +1611,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
       {progression && onUpdateProgression && (
         <AdminPanelModal
           open={adminOpen}
+          lang={lang}
           onClose={() => setAdminOpen(false)}
           progression={progression}
           onUpdateProgression={onUpdateProgression}

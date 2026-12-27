@@ -1,9 +1,9 @@
 {
-  "version": "3.1.9",
-  "buildId": "2026.12.27.1705",
-  "updatedAt": "2026-12-27T08:05:25.529Z",
+  "version": "3.2.0",
+  "buildId": "2026.12.27.1721",
+  "updatedAt": "2026-12-27T08:21:20.339Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.1.9/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.2.0/PolarBearDiving.apk",
   "changelog": [
     "將「結束潛水」按鈕移出橫向捲動容器，在手機直式（390×844）頂部右側真正固定常駐，實測無需任何捲動即可一鍵點擊",
     "雙重偵錯驗證與 Web／Android APK／iOS 同步建置"
