@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v4.5.0 潛水日誌終身統計儀表板：自動彙總總支數、累積水下時間、最深紀錄、平均耗氣 SAC 效率評級與作品數，並新增一鍵 JSON 完整備份匯出',
-  '修復潛水日誌多語系照片單位標示，確保 5 語系全程一致零錯漏',
+  'v4.6.0 潛點收藏星號（⭐）與氣候／地形快速篩選列：一鍵篩選收藏、熱帶珊瑚、冷水／高山湖、沉船／峭壁潛點，並支援篩選池內隨機抽籤潛點',
+  '收藏清單自動持久化於本機，並提供全 5 語系完整介面翻譯',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v4.5.0 潜水日志终身统计仪表板：自动汇总总支数、累积水下时间、最深记录、平均耗气 SAC 效率评级与作品数，并新增一键 JSON 完整备份导出',
-    '修复潜水日志多语系照片单位标示，确保 5 语系全程一致零错漏',
+    'v4.6.0 潜点收藏星号（⭐）与气候／地形快速筛选列：一键筛选收藏、热带珊瑚、冷水／高山湖、沉船／峭壁潜点，并支持筛选池内随机抽签潜点',
+    '收藏清单自动持久化于本地，并提供全 5 语系完整界面翻译',
   ],
   ja: [
-    'v4.5.0 累計ダイビング統計ダッシュボードを追加：総本数・累計潜水時間・最大水深・平均SAC効率評価・写真枚数を自動集計＆ワンタップJSONバックアップ出力',
-    'ダイブログ写真枚数単位の多言語表示を修正し、全5言語の表記を完全統一',
+    'v4.6.0 ダイブポイントお気に入り登録（⭐）＆気候・地形クイックフィルター（熱帯サンゴ／寒冷・淡水湖／沈船・ドロップオフ）＋ランダム抽選機能を追加',
+    'お気に入りリストはローカルに自動保存され、全5言語に完全対応',
   ],
   en: [
-    'v4.5.0 Dive Logbook Lifetime Analytics Dashboard: summarizes total dives, bottom time, deepest depth, average SAC efficiency tier, and total photos, plus one-tap JSON backup export',
-    'Fixed photo count unit localization in Dive Logbook entries across all 5 languages',
+    'v4.6.0 Dive Site Favorites (⭐) & Quick Filter Pills: filter by Favorites, Tropical Reef, Cold/Lake, or Wreck/Wall, plus one-tap Random Dive Site picker',
+    'Favorites persist locally with complete 5-language UI localization',
   ],
   fr: [
-    'v4.5.0 Tableau de bord statistique du carnet de plongée : total des plongées, temps fond, profondeur max, efficacité SAC moyenne, photos et sauvegarde JSON en un clic',
-    'Correction de l’unité du compteur photo dans le carnet de plongée pour les 5 langues',
+    'v4.6.0 Favoris de sites (⭐) et filtres rapides : filtrez par Favoris, Récif Tropical, Froid/Lac ou Épave/Tombant, plus sélection aléatoire en un clic',
+    'Les favoris sont enregistrés localement avec traduction complète en 5 langues',
   ],
 };
 

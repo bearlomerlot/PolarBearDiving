@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.4.6.0] - 2026-12-28
+### Dive Site Favorites, Climate/Topography Quick Filters & Random Site Picker
+- **Favorite Dive Sites (`PreDiveSetup.tsx`):** Added persistent `⭐` favorite toggle on the selected site card (saved in `localStorage`) with `⭐` prefix indicators in the site selector.
+- **Quick Filter Pills & Random Picker (`translations.ts`):** Added All / Favorites / Tropical Reef / Cold & Lake / Wreck & Wall filter chips and a one-tap Random Dive Site button across all 5 languages.
+
 ## [v.4.5.0] - 2026-12-28
 ### Dive Logbook Lifetime Analytics & JSON Backup Export
 - **Lifetime Diver Statistics Dashboard (`diveLogbook.ts`, `PreDiveSetup.tsx`):** Added `computeLogbookStats()` and a live summary banner inside the Dive Logbook displaying Total Dives, Cumulative Bottom Time, Deepest Depth, Average SAC Rate with efficiency tier badge (`Pro Zen Air` / `Optimal Air` / `Slow Breaths`), and Total Photos.

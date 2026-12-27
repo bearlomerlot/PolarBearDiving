@@ -37,5 +37,9 @@
 
 ## Round 6 — `v.4.5.0` (2026-12-28 03:00 +09:00)
 ### Completed
-- [x] `v.4.5.0`: Added Dive Logbook Lifetime Statistics Dashboard (Total Dives, Bottom Time, Deepest Depth, Avg SAC Efficiency Tier, Total Photos), one-tap JSON backup export (`exportDiveLogJson`), and localized photo unit across all 5 languages.
-- [ ] `v.4.6.0`: Next autonomous evolution round — Dive Site Favorites / Quick Filter Pills (Climate / Topography / Depth) in PreDiveSetup + 5-language i18n.
+- [x] `v.4.5.0`: Added Dive Logbook Lifetime Statistics Dashboard (Total Dives, Bottom Time, Deepest Depth, Avg SAC Efficiency Tier, Total Photos), one-tap JSON backup export (`exportDiveLogJson`), and localized photo unit across all 5 languages. Pushed `main` (`38788ca`), tag `v4.5.0`, `gh-pages` (`ccc8c5a`), and GitHub Release `v4.5.0` APK.
+
+## Round 7 — `v.4.6.0` (2026-12-28 03:12 +09:00)
+### Completed
+- [x] `v.4.6.0`: Added persistent Dive Site Favorites (`⭐`), Climate/Topography Quick Filter Pills (`All` / `Favorites` / `Tropical` / `Cold & Lake` / `Wreck & Wall`), and one-tap Random Dive Site Picker across all 5 languages.
+- [ ] `v.4.7.0`: Next autonomous evolution round — Dynamic Surface Weather Reflection & Night Dive Bioluminescence Plankton Sparkles in `DiveSceneCanvas.tsx` + `underwaterShaders.ts`.

@@ -195,6 +195,37 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   );
   const [bwrafChecks, setBwrafChecks] = useState<boolean[]>([false, false, false, false, false]);
   const allBwrafOk = bwrafChecks.every(Boolean);
+  const [siteFilter, setSiteFilter] = useState<'all' | 'fav' | 'tropical' | 'cold' | 'wreck'>('all');
+  const [favoriteSiteIds, setFavoriteSiteIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('polarbeardiving_fav_sites_v1');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleFavoriteSite = (siteId: string) => {
+    setFavoriteSiteIds((prev) => {
+      const next = prev.includes(siteId)
+        ? prev.filter((id) => id !== siteId)
+        : [...prev, siteId];
+      try {
+        localStorage.setItem('polarbeardiving_fav_sites_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
+  const allAvailableSites = [...extraSites, ...DIVE_SITES];
+  const filteredSites = allAvailableSites.filter((s) => {
+    if (siteFilter === 'fav') return favoriteSiteIds.includes(s.id);
+    if (siteFilter === 'tropical') return s.climate === 'tropical';
+    if (siteFilter === 'cold') return s.climate === 'subpolar' || s.climate === 'temperate' || Boolean(s.isFreshwater);
+    if (siteFilter === 'wreck') return s.topography === 'shipwreck' || s.topography === 'steep-wall';
+    return true;
+  });
+  const displaySites = filteredSites.length > 0 ? filteredSites : allAvailableSites;
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     if (sessionNitrogen.diveCount === 0) return;
@@ -1068,12 +1099,49 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           </div>
 
           <div className="field-group">
-            <label htmlFor="dive-site-select">{t.ui.siteSelectLabel} ({extraSites.length + DIVE_SITES.length})</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+              <label htmlFor="dive-site-select" style={{ margin: 0 }}>
+                {t.ui.siteSelectLabel} ({displaySites.length}/{allAvailableSites.length})
+              </label>
+              <button
+                type="button"
+                className="chip-btn"
+                style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                onClick={() => {
+                  const pool = displaySites.length > 1 ? displaySites.filter((s) => s.id !== site.id) : displaySites;
+                  const pick = pool[Math.floor(Math.random() * pool.length)];
+                  if (pick) onChangeSite(pick);
+                }}
+              >
+                {ex.siteRandomBtn}
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 6 }}>
+              {(
+                [
+                  { id: 'all', label: ex.siteFilterAll },
+                  { id: 'fav', label: `${ex.siteFilterFav} (${favoriteSiteIds.length})` },
+                  { id: 'tropical', label: ex.siteFilterTropical },
+                  { id: 'cold', label: ex.siteFilterCold },
+                  { id: 'wreck', label: ex.siteFilterWreck },
+                ] as const
+              ).map((flt) => (
+                <button
+                  key={flt.id}
+                  type="button"
+                  className={`chip-btn ${siteFilter === flt.id ? 'active' : ''}`}
+                  style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                  onClick={() => setSiteFilter(flt.id)}
+                >
+                  {flt.label}
+                </button>
+              ))}
+            </div>
             <select
               id="dive-site-select"
-              value={site.id}
+              value={displaySites.some((s) => s.id === site.id) ? site.id : displaySites[0]?.id ?? site.id}
               onChange={(e) => {
-                const found = [...extraSites, ...DIVE_SITES].find((s) => s.id === e.target.value);
+                const found = allAvailableSites.find((s) => s.id === e.target.value);
                 if (found) onChangeSite(found);
               }}
               style={{
@@ -1087,11 +1155,12 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                 fontWeight: 700,
               }}
             >
-              {[...extraSites, ...DIVE_SITES].map((s) => {
+              {displaySites.map((s) => {
                 const loc = getLocalizedSiteInfo(s, lang);
+                const isFav = favoriteSiteIds.includes(s.id);
                 return (
                   <option key={s.id} value={s.id}>
-                    {loc.name} ({s.maxDepthM}{t.maxDepthUnit} · {t.topographies[s.topography] || s.topography})
+                    {isFav ? '⭐ ' : ''}{loc.name} ({s.maxDepthM}{t.maxDepthUnit} · {t.topographies[s.topography] || s.topography})
                   </option>
                 );
               })}
@@ -1100,11 +1169,22 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
 
           {(() => {
             const locSite = getLocalizedSiteInfo(site, lang);
+            const isFav = favoriteSiteIds.includes(site.id);
             return (
               <div className="option-card selected" style={{ marginTop: 4 }}>
-                <div className="option-top">
+                <div className="option-top" style={{ gap: 6 }}>
                   <strong>{locSite.name}</strong>
-                  <span className="tag">{site.maxDepthM}{t.maxDepthUnit}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      className={`chip-btn ${isFav ? 'active' : ''}`}
+                      style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                      onClick={() => toggleFavoriteSite(site.id)}
+                    >
+                      {isFav ? ex.siteFavSaved : ex.siteFavAdd}
+                    </button>
+                    <span className="tag">{site.maxDepthM}{t.maxDepthUnit}</span>
+                  </div>
                 </div>
                 <p>
                   {site.region} · {t.topographies[site.topography] || site.topography.replace('-', ' ')}
