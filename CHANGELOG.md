@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.4.4.0] - 2026-12-28
+### Underwater Acoustics, Spatial Hydrophone & 5-Language Voice Alerts
+- **Spatial Hydrophone Engine (`audioHaptics.ts`, `DiveSceneCanvas.tsx`):** Added authentic coral reef snapping-shrimp micro-crackles, depth-adaptive regulator exhale resonance, stereo-panned hydrodynamic close-pass whoosh when Mantas, Reef Sharks, or Sea Turtles glide nearby, and ethereal distant whale songs below 8.5m.
+- **5-Language Voice Alerts (`App.tsx`):** Localized all Web Speech API Dive Computer alerts (Ear Equalization, High PO2, Low NDL, Fast Ascent) across `zh-TW`, `zh-CN`, `ja`, `en`, and `fr`.
+
 ## [v.4.3.0] - 2026-12-28
 ### Clean-Photo HUD Mode & Upgraded Bathymetry Dive Chart
 - **Clean-Photo Viewfinder Mode (`DiveHUD.tsx`, `App.tsx`):** Added one-tap Clean-Photo Mode (plus desktop shortcut `H`) that hides the HUD bar, passive dock, and touch controls, leaving only a subtle restore pill and floating camera shutter button for unobstructed underwater photography.

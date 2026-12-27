@@ -29,5 +29,9 @@
 
 ## Round 4 — `v.4.3.0` (2026-12-28 02:35 +09:00)
 ### Completed
-- [x] `v.4.3.0`: Upgraded Dive Computer HUD with Clean-Photo uncluttered viewfinder toggle (`EyeOff` / Key `H`) + upgraded Bathymetry Dive Chart with 5m labeled isobaths, depth-colored 2D breadcrumb trail, and live Dive Computer depth-vs-time SVG profile sparkline (with 5m safety stop & thermocline lines) across all 5 languages.
-- [ ] `v.4.4.0`: Next autonomous evolution round — Underwater Acoustics & Spatial Ambience Polish (depth-adaptive regulator exhale pitch, proximity whale/dolphin hydrophone calls, Reef Shark / Manta close-pass dramatic whoosh + 5-lang Audio/Ambience HUD indicator).
+- [x] `v.4.3.0`: Upgraded Dive Computer HUD with Clean-Photo uncluttered viewfinder toggle (`EyeOff` / Key `H`) + upgraded Bathymetry Dive Chart with 5m labeled isobaths, depth-colored 2D breadcrumb trail, and live Dive Computer depth-vs-time SVG profile sparkline (with 5m safety stop & thermocline lines) across all 5 languages. Pushed `main` (`3e571c9`), tag `v4.3.0`, `gh-pages` (`1a9e282`), and GitHub Release `v4.3.0` APK.
+
+## Round 5 — `v.4.4.0` (2026-12-28 02:48 +09:00)
+### Completed
+- [x] `v.4.4.0`: Upgraded Underwater Acoustics & Spatial Hydrophone Engine (reef snapping-shrimp crackle ambience, depth-adaptive regulator exhale resonance, stereo pelagic close-pass hydrodynamic whoosh, distant deep-water whale calls) + full 5-language localized Dive Computer voice alerts.
+- [ ] `v.4.5.0`: Next autonomous evolution round — Dive Logbook CSV/JSON Export + Session Statistics Summary Banner (total dives, deepest depth, average SAC, total bottom time across all 5 languages).

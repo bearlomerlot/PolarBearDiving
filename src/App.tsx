@@ -1338,16 +1338,48 @@ export const App: React.FC = () => {
         if (now - lastCollisionAt > 2400) {
           lastCollisionAt = now;
           audioHaptics.playEarSqueezeAlert();
-          audioHaptics.speakDiveAlert('請立即做耳壓平衡', lang);
+          const eqVoice: Record<LanguageCode, string> = {
+            'zh-TW': '請立即做耳壓平衡',
+            'zh-CN': '请立即做耳压平衡',
+            ja: '今すぐ耳抜きをしてください',
+            en: 'Equalize your ears now',
+            fr: 'Équilibrez vos oreilles maintenant',
+          };
+          audioHaptics.speakDiveAlert(eqVoice[lang] ?? eqVoice.en, lang);
           showToast(getToastMsgs(lang).equalizeForced);
         }
       }
 
-      // E3: Voice alert for critical PO2 / NDL / Ascent Rate
+      // E3: Localized 5-language Voice Alert for critical PO2 / NDL / Ascent Rate
       if (plan.gameMode !== 'zen') {
-        if (next.po2Warning) audioHaptics.speakDiveAlert('氧分壓過高，請上浮', lang);
-        else if (next.ndlMinutes <= 3) audioHaptics.speakDiveAlert('免減壓極限將歸零', lang);
-        else if (next.ascentRateAlert) audioHaptics.speakDiveAlert('上升速度過快', lang);
+        if (next.po2Warning) {
+          const v: Record<LanguageCode, string> = {
+            'zh-TW': '氧分壓過高，請上浮',
+            'zh-CN': '氧分压过高，请上浮',
+            ja: '酸素分圧が高すぎます、浮上してください',
+            en: 'High oxygen partial pressure, ascend now',
+            fr: 'Pression partielle d’oxygène élevée, remontez',
+          };
+          audioHaptics.speakDiveAlert(v[lang] ?? v.en, lang);
+        } else if (next.ndlMinutes <= 3) {
+          const v: Record<LanguageCode, string> = {
+            'zh-TW': '免減壓極限將歸零',
+            'zh-CN': '免减压极限将归零',
+            ja: '無減圧限界が近づいています',
+            en: 'No decompression limit approaching zero',
+            fr: 'Limite de non-décompression presque atteinte',
+          };
+          audioHaptics.speakDiveAlert(v[lang] ?? v.en, lang);
+        } else if (next.ascentRateAlert) {
+          const v: Record<LanguageCode, string> = {
+            'zh-TW': '上升速度過快',
+            'zh-CN': '上升速度过快',
+            ja: '浮上速度が速すぎます',
+            en: 'Ascent rate too fast, slow down',
+            fr: 'Vitesse de remontée trop rapide, ralentissez',
+          };
+          audioHaptics.speakDiveAlert(v[lang] ?? v.en, lang);
+        }
       }
 
       // PADI Ascent Rate (> 18m/min) warning

@@ -16,6 +16,8 @@ class UnderwaterAudioHaptics {
   private uwFlowSource: AudioBufferSourceNode | null = null;
   private uwFlowLfo: OscillatorNode | null = null;
   private uwBubbleTimer: number | null = null;
+  private lastWhooshMs = 0;
+  private lastWhaleMs = 0;
 
   public isMuted(): boolean {
     return this.muted;
@@ -83,7 +85,7 @@ class UnderwaterAudioHaptics {
     lfo.start();
     this.uwFlowLfo = lfo;
 
-    // Soft ambient background bubbles every 0.75-1.5s
+    // Soft ambient background bubbles + authentic coral reef snapping-shrimp crackle
     this.uwBubbleTimer = window.setInterval(() => {
       if (!this.ctx || !this.uwMaster || this.muted || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
@@ -103,6 +105,24 @@ class UnderwaterAudioHaptics {
         g.connect(this.uwMaster);
         osc.start(now + delay);
         osc.stop(now + delay + 0.12);
+      }
+      // Authentic coral reef snapping-shrimp micro-crackles
+      if (Math.random() < 0.65) {
+        const pops = 1 + Math.floor(Math.random() * 3);
+        for (let p = 0; p < pops; p++) {
+          const pDelay = Math.random() * 0.75;
+          const pOsc = this.ctx.createOscillator();
+          const pGain = this.ctx.createGain();
+          pOsc.type = 'triangle';
+          pOsc.frequency.setValueAtTime(2400 + Math.random() * 2100, now + pDelay);
+          pOsc.frequency.exponentialRampToValueAtTime(900, now + pDelay + 0.012);
+          pGain.gain.setValueAtTime(0.014, now + pDelay);
+          pGain.gain.exponentialRampToValueAtTime(0.0005, now + pDelay + 0.014);
+          pOsc.connect(pGain);
+          pGain.connect(this.uwMaster);
+          pOsc.start(now + pDelay);
+          pOsc.stop(now + pDelay + 0.016);
+        }
       }
     }, 950);
   }
@@ -326,14 +346,15 @@ class UnderwaterAudioHaptics {
   }
 
   /**
-   * Procedural scuba regulator exhale bubble burst sound.
+   * Depth-adaptive procedural scuba regulator exhale bubble burst sound.
    */
-  public playExhaleBubbles(): void {
+  public playExhaleBubbles(depthM = 8): void {
     if (this.muted) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    const duration = 0.65;
+    const depthRatio = Math.max(0, Math.min(1, depthM / 35));
+    const duration = 0.65 + depthRatio * 0.14;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -349,9 +370,11 @@ class UnderwaterAudioHaptics {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(340, ctx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + duration);
-    filter.Q.value = 1.6;
+    const startFreq = 370 - depthRatio * 130;
+    const endFreq = 660 - depthRatio * 190;
+    filter.frequency.setValueAtTime(startFreq, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+    filter.Q.value = 1.55 + depthRatio * 0.35;
 
     const gain = ctx.createGain();
     gain.gain.value = 0.09;
@@ -360,6 +383,94 @@ class UnderwaterAudioHaptics {
     filter.connect(gain);
     gain.connect(ctx.destination);
     noise.start();
+  }
+
+  /**
+   * Hydrodynamic low-frequency whoosh when a Manta, Shark, or Sea Turtle glides close.
+   */
+  public playPelagicWhoosh(pan = 0): void {
+    if (this.muted) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastWhooshMs < 9500) return;
+    this.lastWhooshMs = nowMs;
+    this.triggerHaptic([12, 35, 18]);
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const duration = 1.05;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      const t = i / bufferSize;
+      data[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(85, ctx.currentTime);
+    lpf.frequency.exponentialRampToValueAtTime(210, ctx.currentTime + 0.45);
+    lpf.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    noise.connect(lpf);
+    lpf.connect(gain);
+    if (panner) {
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime);
+      gain.connect(panner);
+      panner.connect(ctx.destination);
+    } else {
+      gain.connect(ctx.destination);
+    }
+    noise.start();
+  }
+
+  /**
+   * Ethereal distant whale hydrophone song for deep/pelagic immersion.
+   */
+  public playDistantWhaleCall(pan = 0): void {
+    if (this.muted) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastWhaleMs < 32000) return;
+    this.lastWhaleMs = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lpf = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(175, now);
+    osc.frequency.exponentialRampToValueAtTime(295, now + 0.9);
+    osc.frequency.exponentialRampToValueAtTime(132, now + 2.5);
+
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 340;
+
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(0.032, now + 0.75);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 2.6);
+
+    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    osc.connect(lpf);
+    lpf.connect(gain);
+    if (panner) {
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+      gain.connect(panner);
+      panner.connect(ctx.destination);
+    } else {
+      gain.connect(ctx.destination);
+    }
+    osc.start(now);
+    osc.stop(now + 2.65);
   }
 
   public setDepthLowPass(depthM: number): void {

@@ -3713,6 +3713,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
 
       // Animate marine snow & micro-bubbles drifting with ocean current direction
+      if (phys.depthM > 8.5 && Math.sin(t * 0.17) > 0.996) {
+        audioHaptics.playDistantWhaleCall(Math.sin(t * 0.31) * 0.75);
+      }
       const curRad = (site.currentDirectionDeg * Math.PI) / 180;
       const driftX = Math.sin(curRad) * site.baseCurrentSpeedMs * 0.018;
       const driftZ = -Math.cos(curRad) * site.baseCurrentSpeedMs * 0.018;
@@ -3769,6 +3772,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         const dist = toSpecies.length();
         if (instance.species.id === 'green-sea-turtle' && dist < 2.25 && onTurtleTouch) {
           onTurtleTouch();
+        }
+        // v4.4.0: Spatial hydrodynamic whoosh when large pelagics pass close
+        if (
+          dist < 6.8 &&
+          (instance.species.id === 'reef-manta' ||
+            instance.species.id === 'gray-reef-shark' ||
+            instance.species.id === 'green-sea-turtle')
+        ) {
+          _torchRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+          const stereoPan = THREE.MathUtils.clamp(toSpecies.clone().normalize().dot(_torchRight), -1, 1);
+          audioHaptics.playPelagicWhoosh(stereoPan);
         }
         const align = toSpecies.normalize().dot(camDir);
         const isLitByBeam = ctrl.flashlightMode !== 'off' && dist < 24 && align > 0.88;
