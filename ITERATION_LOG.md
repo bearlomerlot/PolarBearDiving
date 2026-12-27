@@ -57,5 +57,9 @@
 
 ## Round 11 — `v.5.0.0` Milestone (2026-12-28 04:05 +09:00)
 ### Completed
-- [x] `v.5.0.0`: Added In-Dive Underwater Photo Gallery Lightbox (mid-dive preview, download, delete) + Live Return-to-Boat/Shore Bearing & Distance Compass Navigation across all 5 languages.
-- [ ] Continue autonomous evolution / scheduled health-check & polish cycles until 08:00 AM!
+- [x] `v.5.0.0`: Added In-Dive Underwater Photo Gallery Lightbox (mid-dive preview, download, delete) + Live Return-to-Boat/Shore Bearing & Distance Compass Navigation across all 5 languages. Pushed `main` (`0e52600`), tag `v5.0.0`, `gh-pages` (`1ce7fe7`), and GitHub Release `v5.0.0` APK.
+
+## Round 12 — `v.5.1.0` (2026-12-28 04:18 +09:00)
+### Completed
+- [x] `v.5.1.0`: Added Dive Computer Metric / Imperial Unit Switcher (`diveUnits.ts`, `DiveHUD.tsx`, `App.tsx`) converting Depth (`m`/`ft`), Pressure (`bar`/`psi`), Temp (`°C`/`°F`), and Ascent Rate (`m/m`/`f/m`) with persistent preference and 5-language notifications.
+- [ ] Continue autonomous evolution until 08:00 AM!

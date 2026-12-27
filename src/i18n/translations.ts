@@ -1330,6 +1330,9 @@ export interface ExtraUiText {
   photoDownloadBtn: string;
   photoDeleteBtn: string;
   anchorDistLabel: string;
+  unitToggleTitle: string;
+  unitMetricToast: string;
+  unitImperialToast: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1517,6 +1520,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoDownloadBtn: '⬇️ 下載',
     photoDeleteBtn: '🗑️ 刪除',
     anchorDistLabel: '距離返航點',
+    unitToggleTitle: '切換公制 (m/°C/bar) / 英制 (ft/°F/psi)',
+    unitMetricToast: '📏 潛水電腦已切換為公制 (m / °C / bar)',
+    unitImperialToast: '📏 潛水電腦已切換為英制 (ft / °F / psi)',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1702,6 +1708,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoDownloadBtn: '⬇️ 下载',
     photoDeleteBtn: '🗑️ 删除',
     anchorDistLabel: '距离返航点',
+    unitToggleTitle: '切换公制 (m/°C/bar) / 英制 (ft/°F/psi)',
+    unitMetricToast: '📏 潜水电脑已切换为公制 (m / °C / bar)',
+    unitImperialToast: '📏 潜水电脑已切换为英制 (ft / °F / psi)',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1887,6 +1896,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoDownloadBtn: '⬇️ 保存',
     photoDeleteBtn: '🗑️ 削除',
     anchorDistLabel: '帰還地点まで',
+    unitToggleTitle: '単位切替：メートル法 (m/°C/bar) ↔ ヤード・ポンド法 (ft/°F/psi)',
+    unitMetricToast: '📏 ダイブコンピュータをメートル法 (m / °C / bar) に切替',
+    unitImperialToast: '📏 ダイブコンピュータをフィート/PSI (ft / °F / psi) に切替',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -2072,6 +2084,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoDownloadBtn: '⬇️ Save',
     photoDeleteBtn: '🗑️ Delete',
     anchorDistLabel: 'Return Distance',
+    unitToggleTitle: 'Switch Metric (m/°C/bar) / Imperial (ft/°F/psi)',
+    unitMetricToast: '📏 Dive Computer switched to Metric (m / °C / bar)',
+    unitImperialToast: '📏 Dive Computer switched to Imperial (ft / °F / psi)',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2257,6 +2272,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     photoDownloadBtn: '⬇️ Enregistrer',
     photoDeleteBtn: '🗑️ Supprimer',
     anchorDistLabel: 'Distance Retour',
+    unitToggleTitle: 'Basculer Métrique (m/°C/bar) / Impérial (ft/°F/psi)',
+    unitMetricToast: '📏 Ordinateur de plongée en Métrique (m / °C / bar)',
+    unitImperialToast: '📏 Ordinateur de plongée en Impérial (ft / °F / psi)',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',

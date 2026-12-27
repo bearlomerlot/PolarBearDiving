@@ -1,5 +1,9 @@
 # Changelog
 
+## [v.5.1.0] - 2026-12-28
+### Dive Computer Metric / Imperial Unit Switcher
+- **Live Unit Conversion (`diveUnits.ts`, `DiveHUD.tsx`, `App.tsx`):** Added persistent one-tap `m/bar` ↔ `ft/psi` toggle converting Depth (`m`/`ft`), Tank Pressure (`bar`/`psi`), Water Temperature (`°C`/`°F`), and Ascent Rate (`m/m`/`f/m`) in real time across all 5 languages.
+
 ## [v.5.0.0] - 2026-12-28
 ### Milestone Release: In-Dive Photo Gallery Lightbox & Compass Return Navigation
 - **In-Dive Underwater Photo Gallery (`DiveHUD.tsx`, `App.tsx`, `translations.ts`):** Added a live `🖼️` photo counter pill and mid-dive gallery lightbox modal to preview, download, or delete captured underwater photos without ending the dive, localized across all 5 languages.

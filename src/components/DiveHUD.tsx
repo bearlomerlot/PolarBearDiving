@@ -23,6 +23,14 @@ import { formatDirectionLabel } from '../engine/environmentEngine';
 import { computePressureGroup } from '../engine/buoyancyPhysics';
 import { Translations, getExtraUiForT } from '../i18n/translations';
 import { GEAR_SHOP_CATALOG } from '../engine/progressionStore';
+import {
+  UnitSystem,
+  formatAscentRate,
+  formatDepth,
+  formatPressureFull,
+  formatPressureShort,
+  formatTemp,
+} from '../engine/diveUnits';
 
 interface DiveHUDProps {
   t: Translations;
@@ -43,6 +51,8 @@ interface DiveHUDProps {
   qualityMode: 'high' | 'eco';
   proViewMode: boolean;
   cleanPhotoMode?: boolean;
+  unitSystem?: UnitSystem;
+  onToggleUnitSystem?: () => void;
   gameMode: GameMode;
   photoFilter: PhotoFilterMode;
   buddyDistanceM: number;
@@ -99,6 +109,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   qualityMode,
   proViewMode,
   cleanPhotoMode = false,
+  unitSystem = 'metric',
+  onToggleUnitSystem,
   gameMode,
   photoFilter,
   buddyDistanceM,
@@ -239,7 +251,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           </div>
 
           {/* Depth + Arc Gauge */}
-          <div className={`compact-chip ${physics.ascentRateAlert ? 'alert alert-pulse' : ''}`} title={`Depth ${physics.depthM.toFixed(1)}m / Max ${maxAllowedDepthM}m · NDL ${Math.round(physics.ndlMinutes)}m`}>
+          <div className={`compact-chip ${physics.ascentRateAlert ? 'alert alert-pulse' : ''}`} title={`Depth ${formatDepth(physics.depthM, unitSystem)} / Max ${formatDepth(maxAllowedDepthM, unitSystem)} · NDL ${Math.round(physics.ndlMinutes)}m`}>
             <svg width="18" height="18" viewBox="0 0 20 20">
               <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2.6" />
               <circle
@@ -253,7 +265,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 transform="rotate(-90 10 10)"
               />
             </svg>
-            <strong>{physics.depthM.toFixed(1)}m</strong>
+            <strong>{formatDepth(physics.depthM, unitSystem)}</strong>
           </div>
 
           {/* Real-Time Dive Timer + 3-Color Tissue Nitrogen Bar */}
@@ -283,7 +295,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           {/* Tank Pressure + Arc Gauge */}
           <div
             className={`compact-chip ${criticalAlert && (tankLow || physics.lowAirWarning !== 'none') ? 'alert alert-pulse' : ''}`}
-            title={`Tank ${Math.round(physics.tankPressureBar)} bar · BCD ${physics.bcdAirLiters.toFixed(1)}L`}
+            title={`Tank ${formatPressureFull(physics.tankPressureBar, unitSystem)} · BCD ${physics.bcdAirLiters.toFixed(1)}L`}
           >
             <svg width="18" height="18" viewBox="0 0 20 20">
               <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2.6" />
@@ -298,7 +310,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 transform="rotate(-90 10 10)"
               />
             </svg>
-            <strong>{Math.round(physics.tankPressureBar)}</strong>
+            <strong>{formatPressureShort(physics.tankPressureBar, unitSystem)}</strong>
           </div>
 
           {/* Graphical Buoyancy Balance + Vertical Velocity */}
@@ -312,7 +324,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
                 <>
                   <ArrowUp size={12} color={-physics.verticalVelocityMs * 60 > 9 ? '#ef4444' : -physics.verticalVelocityMs * 60 > 6 ? '#fbbf24' : '#34d399'} />
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: -physics.verticalVelocityMs * 60 > 9 ? '#fca5a5' : -physics.verticalVelocityMs * 60 > 6 ? '#fde047' : '#6ee7b7' }}>
-                    {Math.round(-physics.verticalVelocityMs * 60)}m/m
+                    {formatAscentRate(-physics.verticalVelocityMs * 60, unitSystem)}
                   </span>
                 </>
               ) : physics.verticalVelocityMs > 0.05 ? (
@@ -324,9 +336,9 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           </div>
 
           {!proViewMode && (
-            <div className="compact-chip hide-xs" title={`Water Temp · Current ${currentDir}`}>
+            <div className="compact-chip hide-xs" title={`Water Temp ${formatTemp(physics.waterTempC, unitSystem)} · Current ${currentDir}`}>
               <Thermometer size={12} color="#7dd3fc" />
-              <strong>{Math.round(physics.waterTempC)}°</strong>
+              <strong>{formatTemp(physics.waterTempC, unitSystem)}</strong>
             </div>
           )}
         </div>
@@ -392,6 +404,16 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               >
                 <span>{qualityMode === 'high' ? 'HD' : 'ECO'}</span>
               </button>
+              {onToggleUnitSystem && (
+                <button
+                  type="button"
+                  className={`hud-pill compact-pill ${unitSystem === 'imperial' ? 'active' : ''}`}
+                  onClick={onToggleUnitSystem}
+                  title={getExtraUiForT(t).unitToggleTitle}
+                >
+                  <span>{unitSystem === 'imperial' ? 'ft/psi' : 'm/bar'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className={`hud-pill compact-pill ${gyroEnabled ? 'active' : ''}`}

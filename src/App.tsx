@@ -124,6 +124,7 @@ import {
   queueOfflineLeaderboardEntry,
   recordTelemetryEvent,
 } from './engine/telemetryQueue';
+import { UnitSystem, loadUnitSystem, saveUnitSystem } from './engine/diveUnits';
 
 const LEADERBOARD_KEY = 'pelagic360_leaderboard_v1';
 
@@ -269,6 +270,7 @@ export const App: React.FC = () => {
   const [thirdPerson, setThirdPerson] = useState(false);
   const [arCameraEnabled, setArCameraEnabled] = useState(false);
   const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
+  const [unitSystem, setUnitSystem] = useState<UnitSystem>(loadUnitSystem);
   const [photoGalleryOpen, setPhotoGalleryOpen] = useState(false);
   const [diveTrail, setDiveTrail] = useState<DiveTrailPoint[]>([]);
   const lastTrailSampleSecRef = useRef<number>(-10);
@@ -2146,6 +2148,14 @@ export const App: React.FC = () => {
         qualityMode={qualityMode}
         proViewMode={proViewMode}
         cleanPhotoMode={cleanPhotoMode}
+        unitSystem={unitSystem}
+        onToggleUnitSystem={() => {
+          const nextU: UnitSystem = unitSystem === 'metric' ? 'imperial' : 'metric';
+          setUnitSystem(nextU);
+          saveUnitSystem(nextU);
+          const ex = getExtraUi(lang);
+          showToast(nextU === 'imperial' ? ex.unitImperialToast : ex.unitMetricToast);
+        }}
         gameMode={plan.gameMode}
         photoFilter={photoFilter}
         buddyDistanceM={buddyDistanceM}
