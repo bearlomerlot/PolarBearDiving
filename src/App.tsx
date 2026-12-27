@@ -230,6 +230,7 @@ export const App: React.FC = () => {
   );
   const physicsRef = useRef<PhysicsState>(physics);
   const turnaroundWarnedRef = useRef<boolean>(false);
+  const ndlWarnedRef = useRef<boolean>(false);
 
   const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>(() =>
     loadPersistedNitrogen<SessionNitrogenState>({
@@ -744,6 +745,7 @@ export const App: React.FC = () => {
     teddyPhotographedRef.current = false;
     padiExamUsedRef.current = false;
     turnaroundWarnedRef.current = false;
+    ndlWarnedRef.current = false;
     setPadiExamDone(false);
     buddySignalUsedRef.current = new Set();
     safetyStopOutOfZoneSecRef.current = 0;
@@ -1201,6 +1203,22 @@ export const App: React.FC = () => {
           };
           showToast(turnaroundMsg[lang] ?? turnaroundMsg.en);
           audioHaptics.triggerHaptic([30, 30]);
+        } else if (
+          !ndlWarnedRef.current &&
+          next.ndlMinutes <= 5 &&
+          plan.gameMode !== 'zen'
+        ) {
+          ndlWarnedRef.current = true;
+          lastPhysAlertAtRef.current = now;
+          const ndlMsg: Record<LanguageCode, string> = {
+            'zh-TW': '⏱️ PADI 免減壓極限警告：NDL 僅剩 ≤ 5 分鐘，請緩慢上升至較淺水域！',
+            'zh-CN': '⏱️ PADI 免减压极限警告：NDL 仅剩 ≤ 5 分钟，请缓慢上升至较浅水域！',
+            ja: '⏱️ PADI NDL 警告：無減圧限界まで残り 5 分以下です。ゆっくり浅場へ浮上してください！',
+            en: '⏱️ PADI NDL Alert: ≤ 5 min No-Decompression Limit remaining — ascend slowly to shallower water!',
+            fr: '⏱️ Alerte LND PADI : ≤ 5 min avant décompression — remontez lentement vers une zone moins profonde !',
+          };
+          showToast(ndlMsg[lang] ?? ndlMsg.en);
+          audioHaptics.triggerHaptic([40, 30, 40]);
         }
       }
 
