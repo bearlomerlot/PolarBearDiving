@@ -2052,6 +2052,14 @@ export function getExtraUi(lang: LanguageCode): ExtraUiText {
   return EXTRA_UI[lang] ?? EXTRA_UI.en;
 }
 
+export function getLangForT(t: Translations): LanguageCode {
+  if (t === TRANSLATIONS['zh-TW']) return 'zh-TW';
+  if (t === TRANSLATIONS['zh-CN']) return 'zh-CN';
+  if (t === TRANSLATIONS.ja) return 'ja';
+  if (t === TRANSLATIONS.fr) return 'fr';
+  return 'en';
+}
+
 export function getExtraUiForT(t: Translations): ExtraUiText {
   if (t === TRANSLATIONS['zh-TW']) return EXTRA_UI['zh-TW'];
   if (t === TRANSLATIONS['zh-CN']) return EXTRA_UI['zh-CN'];

@@ -5,7 +5,138 @@ import {
   computePressureGroup,
   computeRecommendedSurfaceIntervalMin,
 } from '../engine/buoyancyPhysics';
-import { Translations, getExtraUiForT } from '../i18n/translations';
+import { LanguageCode, Translations, getExtraUiForT, getLangForT } from '../i18n/translations';
+
+const SAFETY_STOP_TEXT: Record<
+  LanguageCode,
+  {
+    headerTitle: string;
+    completedSub: string;
+    curDepth: string;
+    targetZone: string;
+    remAir: string;
+    dsmbTitle: string;
+    dsmbDeployed: string;
+    dsmbOrange: string;
+    dsmbYellow: string;
+    dsmbNone: string;
+    dsmbDeployBtn: string;
+    dsmbDeploying: string;
+    postcardBtn: string;
+    photosCountPrefix: string;
+    photosCountSuffix: string;
+    confirmSave: (n: number) => string;
+    guideDeep: (d: string) => string;
+    guideShallow: (d: string) => string;
+    guideInZone: string;
+  }
+> = {
+  'zh-TW': {
+    headerTitle: 'DIVE COMPUTER · 5M 安全停留',
+    completedSub: '已完成 5 米 / 3 分鐘減壓安全停留',
+    curDepth: '目前深度：',
+    targetZone: '目標停留：',
+    remAir: '剩餘殘壓：',
+    dsmbTitle: '浮力帶 (DSMB) 選擇與施放',
+    dsmbDeployed: '已施放 (+150 pts)',
+    dsmbOrange: '🟠 橘色標準 DSMB',
+    dsmbYellow: '🟡 黃色夜潛 DSMB',
+    dsmbNone: '不使用',
+    dsmbDeployBtn: '🎈 立即施放浮力帶 (2秒動畫)',
+    dsmbDeploying: '🎈 正在施放浮力帶升至水面…',
+    postcardBtn: '🖼️ 一鍵生成潛水戰報圖卡 (可分享 LINE/IG)',
+    photosCountPrefix: '本次拍攝 ',
+    photosCountSuffix: ' 張水下照片',
+    confirmSave: (n) => `您拍攝了 ${n} 張水下照片，要在結束前儲存嗎？（電腦存於下載資料夾／手機存至相簿）`,
+    guideDeep: (d) => `請使用 BCD + 緩慢上升 ${d}m 至 5.0m 停留區間`,
+    guideShallow: (d) => `過淺！請使用 BCD − 微幅下沉 ${d}m 回到 5.0m 區間`,
+    guideInZone: '已進入 4.0m–6.0m 安全停留區間，請維持中性浮力！',
+  },
+  'zh-CN': {
+    headerTitle: 'DIVE COMPUTER · 5M 安全停留',
+    completedSub: '已完成 5 米 / 3 分钟减压安全停留',
+    curDepth: '当前深度：',
+    targetZone: '目标停留：',
+    remAir: '剩余残压：',
+    dsmbTitle: '浮力袋 (DSMB) 选择与施放',
+    dsmbDeployed: '已施放 (+150 pts)',
+    dsmbOrange: '🟠 橙色标准 DSMB',
+    dsmbYellow: '🟡 黄色夜潜 DSMB',
+    dsmbNone: '不使用',
+    dsmbDeployBtn: '🎈 立即施放浮力袋 (2秒动画)',
+    dsmbDeploying: '🎈 正在施放浮力袋升至水面…',
+    postcardBtn: '🖼️ 一键生成潜水战报图卡 (可分享微信/小红书)',
+    photosCountPrefix: '本次拍摄 ',
+    photosCountSuffix: ' 张水下照片',
+    confirmSave: (n) => `您拍摄了 ${n} 张水下照片，要在结束前保存吗？`,
+    guideDeep: (d) => `请使用 BCD + 缓慢上升 ${d}m 至 5.0m 停留区间`,
+    guideShallow: (d) => `过浅！请使用 BCD − 微幅下沉 ${d}m 回到 5.0m 区间`,
+    guideInZone: '已进入 4.0m–6.0m 安全停留区间，请维持中性浮力！',
+  },
+  ja: {
+    headerTitle: 'DIVE COMPUTER · 5M 安全停止',
+    completedSub: '水深5m / 3分間の安全停止が完了しました',
+    curDepth: '現在水深：',
+    targetZone: '目標範囲：',
+    remAir: '残圧：',
+    dsmbTitle: 'シグナルフロート (DSMB) 選択＆打上げ',
+    dsmbDeployed: '展開完了 (+150 pts)',
+    dsmbOrange: '🟠 オレンジ標準 DSMB',
+    dsmbYellow: '🟡 イエロー夜間 DSMB',
+    dsmbNone: '使用しない',
+    dsmbDeployBtn: '🎈 今すぐフロートを打上げる (2秒)',
+    dsmbDeploying: '🎈 フロートを水面へ展開中…',
+    postcardBtn: '🖼️ ダイブ戦績カード画像を生成',
+    photosCountPrefix: '撮影枚数：',
+    photosCountSuffix: ' 枚',
+    confirmSave: (n) => `${n}枚の水中写真を終了前に保存しますか？`,
+    guideDeep: (d) => `BCD + で ${d}m ゆっくり浮上して 5.0m 付近へ移動してください`,
+    guideShallow: (d) => `浅すぎます！BCD − で ${d}m 潜降して 5.0m 範囲へ戻ってください`,
+    guideInZone: '4.0m–6.0m 安全停止ゾーンに入りました。中性浮力を維持してください！',
+  },
+  en: {
+    headerTitle: 'DIVE COMPUTER · 5M SAFETY STOP',
+    completedSub: '5m / 3-minute decompression safety stop completed',
+    curDepth: 'Depth:',
+    targetZone: 'Target:',
+    remAir: 'Tank:',
+    dsmbTitle: 'Surface Marker Buoy (DSMB)',
+    dsmbDeployed: 'Deployed (+150 pts)',
+    dsmbOrange: '🟠 Orange Standard DSMB',
+    dsmbYellow: '🟡 Yellow Night DSMB',
+    dsmbNone: 'None',
+    dsmbDeployBtn: '🎈 Deploy DSMB Now (2s Anim)',
+    dsmbDeploying: '🎈 Deploying DSMB to surface…',
+    postcardBtn: '🖼️ Export Dive Summary Card (JPG)',
+    photosCountPrefix: 'Captured ',
+    photosCountSuffix: ' underwater photos',
+    confirmSave: (n) => `Save ${n} captured underwater photos before exiting?`,
+    guideDeep: (d) => `Use BCD + to ascend slowly ${d}m into the 5.0m stop zone`,
+    guideShallow: (d) => `Too shallow! Use BCD − to descend ${d}m back into the 5.0m zone`,
+    guideInZone: 'In 4.0m–6.0m safety stop zone — hold neutral buoyancy!',
+  },
+  fr: {
+    headerTitle: 'ORDINATEUR · PALIER DE SÉCURITÉ 5M',
+    completedSub: 'Palier de sécurité 5m / 3 min terminé',
+    curDepth: 'Prof. :',
+    targetZone: 'Cible :',
+    remAir: 'Bloc :',
+    dsmbTitle: 'Parachute de Palier (DSMB)',
+    dsmbDeployed: 'Déployé (+150 pts)',
+    dsmbOrange: '🟠 DSMB Orange Standard',
+    dsmbYellow: '🟡 DSMB Jaune Nuit',
+    dsmbNone: 'Aucun',
+    dsmbDeployBtn: '🎈 Lancer le DSMB (2s)',
+    dsmbDeploying: '🎈 Envoi du parachute en surface…',
+    postcardBtn: '🖼️ Exporter la Carte Bilan (JPG)',
+    photosCountPrefix: 'Photos prises : ',
+    photosCountSuffix: '',
+    confirmSave: (n) => `Enregistrer les ${n} photos sous-marines avant de quitter ?`,
+    guideDeep: (d) => `Utilisez BCD + pour remonter doucement de ${d}m vers 5.0m`,
+    guideShallow: (d) => `Trop peu profond ! Utilisez BCD − pour descendre de ${d}m vers 5.0m`,
+    guideInZone: 'Dans la zone 4.0m–6.0m — maintenez la flottabilité neutre !',
+  },
+};
 
 interface SafetyStopComputerProps {
   t: Translations;
@@ -177,13 +308,15 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
     document.body.removeChild(a);
   };
 
+  const lang = getLangForT(t);
+  const st = SAFETY_STOP_TEXT[lang];
   const depthDiff = physics.depthM - 5.0;
   const guideHint =
     physics.depthM > 6.0
-      ? `請使用 BCD + 緩慢上升 ${Math.abs(depthDiff).toFixed(1)}m 至 5.0m 停留區間`
+      ? st.guideDeep(Math.abs(depthDiff).toFixed(1))
       : physics.depthM < 4.0
-        ? `過淺！請使用 BCD − 微幅下沉 ${Math.abs(depthDiff).toFixed(1)}m 回到 5.0m 區間`
-        : '已進入 4.0m–6.0m 安全停留區間，請維持中性浮力！';
+        ? st.guideShallow(Math.abs(depthDiff).toFixed(1))
+        : st.guideInZone;
 
   return (
     <div className="dive-computer-overlay">
@@ -191,7 +324,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
         <div className="dc-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <Clock size={16} color="#38bdf8" />
-            <span>DIVE COMPUTER · 5M 安全停留</span>
+            <span>{st.headerTitle}</span>
           </div>
           <span className="dc-badge">
             {safetyStop.phase === 'completed'
@@ -209,7 +342,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               <div>
                 <strong>{t.ui.safetyStopComplete}</strong>
                 <div style={{ fontSize: '0.76rem', color: '#a7f3d0' }}>
-                  已完成 5 米 / 3 分鐘減壓安全停留
+                  {st.completedSub}
                 </div>
               </div>
             </div>
@@ -220,7 +353,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                 <strong>{safetyStop.maxDepthReachedM.toFixed(1)} m</strong>
               </div>
               <div>
-                <span>潛水時間</span>
+                <span>{t.ui.logDuration}</span>
                 <strong>{diveDurationStr}</strong>
               </div>
               <div>
@@ -292,14 +425,14 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               onClick={handleGeneratePostcard}
               style={{ width: '100%', padding: '7px 10px', fontSize: '0.82rem' }}
             >
-              🖼️ 一鍵生成潛水戰報圖卡 (可分享 LINE/IG)
+              {st.postcardBtn}
             </button>
 
             {capturedPhotos.length > 0 && (
               <div style={{ padding: 10, borderRadius: 10, background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: '#bae6fd' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Camera size={14} /> 本次拍攝 {capturedPhotos.length} 張水下照片
+                    <Camera size={14} /> {st.photosCountPrefix}{capturedPhotos.length}{st.photosCountSuffix}
                   </span>
                   <button type="button" className="ghost-btn" style={{ padding: '2px 8px', fontSize: '0.72rem' }} onClick={onClearPhotos}>
                     {t.ui.discardPhotosBtn}
@@ -334,13 +467,13 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               <div className="dc-timer">{timeStr}</div>
               <div className="dc-depth-col">
                 <div>
-                  目前深度：<strong>{physics.depthM.toFixed(1)} m</strong>
+                  {st.curDepth} <strong>{physics.depthM.toFixed(1)} m</strong>
                 </div>
                 <div>
-                  目標停留：<strong>4.0 – 6.0 m</strong>
+                  {st.targetZone} <strong>4.0 – 6.0 m</strong>
                 </div>
                 <div>
-                  剩餘殘壓：<strong>{Math.round(physics.tankPressureBar)} bar</strong>
+                  {st.remAir} <strong>{Math.round(physics.tankPressureBar)} bar</strong>
                 </div>
               </div>
             </div>
@@ -357,10 +490,10 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
             <div className="dc-dsmb-box" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.72)', border: '1px solid rgba(125, 211, 252, 0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.9rem', fontWeight: 700 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Flag size={16} color="#fb923c" /> 浮力帶 (DSMB) 選擇與施放
+                  <Flag size={16} color="#fb923c" /> {st.dsmbTitle}
                 </span>
                 {safetyStop.dsmbDeployed && (
-                  <span style={{ color: '#34d399', fontSize: '0.82rem' }}>已施放 (+150 pts)</span>
+                  <span style={{ color: '#34d399', fontSize: '0.82rem' }}>{st.dsmbDeployed}</span>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -372,7 +505,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                     style={{ fontSize: '0.85rem', padding: '6px 12px' }}
                     onClick={() => onSelectDsmb(c)}
                   >
-                    {c === 'orange' ? '🟠 橘色標準 DSMB' : c === 'yellow' ? '🟡 黃色夜潛 DSMB' : '不使用'}
+                    {c === 'orange' ? st.dsmbOrange : c === 'yellow' ? st.dsmbYellow : st.dsmbNone}
                   </button>
                 ))}
                 {safetyStop.dsmbChoice !== 'none' && !safetyStop.dsmbDeployed && dsmbAnimPct === null && (
@@ -382,7 +515,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                     style={{ padding: '6px 14px', fontSize: '0.88rem', width: 'auto' }}
                     onClick={triggerDsmbDeployAnim}
                   >
-                    🎈 立即施放浮力帶 (2秒動畫)
+                    {st.dsmbDeployBtn}
                   </button>
                 )}
               </div>
@@ -424,7 +557,7 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                     <circle cx="150" cy={82 - (dsmbAnimPct / 100) * 62} r="3" fill="#bae6fd" opacity="0.7" />
                   </svg>
                   <div style={{ fontSize: '0.76rem', color: '#7dd3fc', textAlign: 'center', marginTop: 4 }}>
-                    🎈 正在施放浮力帶升至水面… ({dsmbAnimPct}%)
+                    {st.dsmbDeploying} ({dsmbAnimPct}%)
                   </div>
                 </div>
               )}
@@ -442,12 +575,12 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                 type="button"
                 className="dc-emergency-btn"
                 onClick={async () => {
-                  if (capturedPhotos.length > 0 && window.confirm(`您拍攝了 ${capturedPhotos.length} 張水下照片，要在結束前儲存嗎？（電腦存於下載資料夾／手機存至相簿）`)) {
+                  if (capturedPhotos.length > 0 && window.confirm(st.confirmSave(capturedPhotos.length))) {
                     await handleSaveAllPhotos();
                   }
                   onFinishExit();
                 }}
-                title="緊急或測試直接出水"
+                title={t.ui.emergencyExitBtn}
               >
                 <ShieldAlert size={13} /> {t.ui.emergencyExitBtn}
               </button>
