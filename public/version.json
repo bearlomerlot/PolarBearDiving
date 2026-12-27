@@ -1,33 +1,33 @@
 {
-  "version": "4.2.0",
-  "buildId": "2026.12.28.0224",
-  "updatedAt": "2026-12-27T17:24:20.711Z",
+  "version": "4.3.0",
+  "buildId": "2026.12.28.0237",
+  "updatedAt": "2026-12-27T17:37:50.304Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.2.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.3.0/PolarBearDiving.apk",
   "changelog": [
-    "v4.2.0 潛水員 Trim 水平姿態升級（俯仰滑行與呼吸微調）、Boids 魚群急近驚散反應（緩慢懸停可近距離觀賞，急衝或水推則立體分流閃避）",
-    "新增熱帶礁岩微生態互動：花園鰻群隨潛水員靠近快速縮入沙洞再緩慢探頭、小丑魚與海葵共生互動"
+    "v4.3.0 潛水電腦 HUD 純淨攝影隱藏模式（一鍵或快捷鍵 H 隱藏介面，僅留快門與恢復鈕），打造無遮擋水下廣角攝影取景窗",
+    "升級 2D 海底地形海圖：新增 5m 主等深線數值標註、依深度漸層變色的潛水麵包屑軌跡，以及內建 5m 安全停留參考線的即時深度剖面圖"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v4.2.0 潛水員 Trim 水平姿態升級（俯仰滑行與呼吸微調）、Boids 魚群急近驚散反應（緩慢懸停可近距離觀賞，急衝或水推則立體分流閃避）",
-      "新增熱帶礁岩微生態互動：花園鰻群隨潛水員靠近快速縮入沙洞再緩慢探頭、小丑魚與海葵共生互動"
+      "v4.3.0 潛水電腦 HUD 純淨攝影隱藏模式（一鍵或快捷鍵 H 隱藏介面，僅留快門與恢復鈕），打造無遮擋水下廣角攝影取景窗",
+      "升級 2D 海底地形海圖：新增 5m 主等深線數值標註、依深度漸層變色的潛水麵包屑軌跡，以及內建 5m 安全停留參考線的即時深度剖面圖"
     ],
     "zh-CN": [
-      "v4.2.0 潜水员 Trim 水平姿态升级（俯仰滑行与呼吸微调）、Boids 鱼群急近惊散反应（缓慢悬停可近距离观赏，急冲或水推则立体分流闪避）",
-      "新增热带礁岩微生态互动：花园鳗群随潜水员靠近快速缩入沙洞再缓慢探头、小丑鱼与海葵共生互动"
+      "v4.3.0 潜水电脑 HUD 纯净摄影隐藏模式（一键或快捷键 H 隐藏界面，仅留快门与恢复钮），打造无遮挡水下广角摄影取景窗",
+      "升级 2D 海底地形海图：新增 5m 主等深线数值标注、依深度渐变变色的潜水面包屑轨迹，以及内置 5m 安全停留参考线的实时深度剖面图"
     ],
     "ja": [
-      "v4.2.0 ダイバーの水平トリム姿勢を強化（潜降・浮上ピッチ連動＋呼吸マイクロトリム）＆ Boids 魚群の急接近リアクション（静かなホバリングでは接近可能、急接近やDPVで立体回避）",
-      "熱帯リーフの微生態インタラクションを追加：チンアナゴ群が接近時に砂穴へ素早く引っ込み、クマノミがイソギンチャクへ隠れる挙動を実装"
+      "v4.3.0 クリーン撮影モードを追加（ワンタップまたはHキーでHUDを非表示にし、シャッターのみ残す水中広角ファインダー）",
+      "2D海底地形チャートを刷新：5m等深線ラベル、深度カラーグラデーション潜水軌跡、5m安全停止ライン付きリアルタイム深度プロフィールを搭載"
     ],
     "en": [
-      "v4.2.0 Diver Trim Silhouette & Boids Schooling: dynamic glide pitch + breath micro-trim; fish schools split radially & vertically on rapid approach/DPV while staying calm for hovering divers",
-      "Interactive Reef Micro-Ecosystem: Garden Eel colonies duck rapidly into sandy burrows on approach and peek back out; symbiotic Clownfish dart into swaying sea anemone tentacles"
+      "v4.3.0 Clean-Photo HUD Mode: one-tap (or Key H) uncluttered viewfinder hiding HUD & touch controls while keeping a floating shutter & restore pill",
+      "Upgraded Bathymetry Dive Chart: 5m major isobath depth labels, depth-colored 2D dive breadcrumb trail, and live Dive Computer depth-vs-time profile sparkline with 5m safety stop line"
     ],
     "fr": [
-      "v4.2.0 Posture Trim & Bancs Boids : assiette de glisse dynamique et micro-trim respiratoire ; les bancs se séparent à l’approche rapide/DPV et restent calmes en flottabilité neutre",
-      "Micro-écosystème récifal interactif : colonies d’anguilles jardinières se rétractant dans le sable et poissons-clowns symbiotiques se réfugiant dans les anémones"
+      "v4.3.0 Mode Photo Épuré : masquage du HUD en un geste (ou touche H) pour un viseur sous-marin dégagé avec déclencheur flottant",
+      "Carte bathymétrique améliorée : courbes de niveau 5m étiquetées, trace colorée par profondeur et profil de profondeur en direct avec ligne de palier 5m"
     ]
   }
 }

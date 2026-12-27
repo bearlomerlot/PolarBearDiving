@@ -5,6 +5,13 @@ import { getReefObstacles, getSeabedHeight } from '../engine/reefObstacles';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
 import { getExtraUi } from '../i18n/translations';
 
+export interface DiveTrailPoint {
+  x: number;
+  z: number;
+  depthM: number;
+  tSec: number;
+}
+
 interface DiveChartModalProps {
   open: boolean;
   title: string;
@@ -14,6 +21,7 @@ interface DiveChartModalProps {
   physics: PhysicsState;
   headingDeg: number;
   remotePeers: RemoteDiverState[];
+  diveTrail?: DiveTrailPoint[];
   onClose: () => void;
 }
 
@@ -26,6 +34,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
   physics,
   headingDeg,
   remotePeers,
+  diveTrail = [],
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -92,8 +101,9 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
       ctx.stroke();
     }
 
-    // 3. Bathymetric contour lines every 2.5m
+    // 3. Bathymetric contour lines every 2.5m + labeled 5m isobath depth badges
     const step = 5;
+    let contourLabelCount = 0;
     for (let wz = -RANGE_M; wz < RANGE_M; wz += step) {
       for (let wx = -RANGE_M; wx < RANGE_M; wx += step) {
         const h0 = getSeabedHeight(wx, wz, site, entryMethod);
@@ -102,12 +112,29 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
         const b0 = Math.floor(h0 / 2.5);
         if (b0 !== Math.floor(hX / 2.5) || b0 !== Math.floor(hZ / 2.5)) {
           const [px, pz] = toPx(wx, wz);
-          ctx.strokeStyle = h0 > 1.5 ? 'rgba(103, 232, 249, 0.52)' : 'rgba(56, 189, 248, 0.34)';
-          ctx.lineWidth = 1.2;
+          const absD = Math.max(2, Math.round(-(floorDepth + h0)));
+          const isMajor = absD % 5 === 0;
+          ctx.strokeStyle = isMajor
+            ? 'rgba(125, 211, 252, 0.72)'
+            : h0 > 1.5
+              ? 'rgba(103, 232, 249, 0.45)'
+              : 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = isMajor ? 1.6 : 1.0;
           ctx.beginPath();
           ctx.moveTo(px, pz);
           ctx.lineTo(px + 4.5, pz + 3.5);
           ctx.stroke();
+
+          if (isMajor && contourLabelCount < 10 && Math.abs(wx) % 25 === 0 && Math.abs(wz) % 25 === 0) {
+            contourLabelCount++;
+            ctx.fillStyle = 'rgba(2, 16, 28, 0.65)';
+            ctx.fillRect(px - 11, pz - 6, 22, 11);
+            ctx.fillStyle = '#bae6fd';
+            ctx.font = 'bold 8px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${absD}m`, px, pz);
+          }
         }
       }
     }
@@ -205,6 +232,31 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
       ctx.fill();
     });
 
+    // 6B. Diver Breadcrumb Trail (depth-colored segments)
+    if (diveTrail.length >= 2) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < diveTrail.length; i++) {
+        const p0 = diveTrail[i - 1];
+        const p1 = diveTrail[i];
+        const [x0, z0] = toPx(p0.x, p0.z);
+        const [x1, z1] = toPx(p1.x, p1.z);
+        const dRatio = Math.min(1, p1.depthM / Math.max(12, site.maxDepthM));
+        ctx.strokeStyle =
+          dRatio < 0.38 ? '#38bdf8' : dRatio < 0.72 ? '#60a5fa' : '#a78bfa';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x0, z0);
+        ctx.lineTo(x1, z1);
+        ctx.stroke();
+      }
+      const [sx, sz] = toPx(diveTrail[0].x, diveTrail[0].z);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(sx, sz, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // 7. Player Position + Sight FOV Cone + Heading Arrow
     const [dx, dz] = toPx(physics.posX, physics.posZ);
     const rad = (headingDeg * Math.PI) / 180;
@@ -230,7 +282,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-  }, [open, site, entryMethod, physics.posX, physics.posZ, headingDeg, remotePeers]);
+  }, [open, site, entryMethod, physics.posX, physics.posZ, headingDeg, remotePeers, diveTrail]);
 
   if (!open) return null;
 
@@ -268,13 +320,100 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
         {(() => {
           const langAttr = (typeof document !== 'undefined' ? document.documentElement.lang : 'en') as 'zh-TW' | 'zh-CN' | 'ja' | 'en' | 'fr';
           const ex = getExtraUi(langAttr in { 'zh-TW': 1, 'zh-CN': 1, ja: 1, en: 1, fr: 1 } ? langAttr : 'en');
+          const maxProfileD = Math.max(
+            10,
+            site.maxDepthM,
+            ...diveTrail.map((p) => p.depthM),
+            physics.depthM
+          );
+          const pts =
+            diveTrail.length >= 2
+              ? diveTrail
+              : [
+                  { x: physics.posX, z: physics.posZ, depthM: physics.depthM, tSec: 0 },
+                  { x: physics.posX, z: physics.posZ, depthM: physics.depthM, tSec: Math.max(1, physics.elapsedSeconds) },
+                ];
+          const maxT = Math.max(10, pts[pts.length - 1].tSec);
+          const svgW = 340;
+          const svgH = 74;
+          const polyPts = pts
+            .map((p) => {
+              const x = (p.tSec / maxT) * (svgW - 12) + 6;
+              const y = (p.depthM / maxProfileD) * (svgH - 16) + 8;
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(' ');
+          const areaPts = `6,8 ${polyPts} ${(svgW - 6).toFixed(1)},8`;
+          const safetyY = (5 / maxProfileD) * (svgH - 16) + 8;
+          const thermoY = (Math.min(maxProfileD, site.thermoclineDepthM) / maxProfileD) * (svgH - 16) + 8;
+          const peakDepth = Math.max(physics.depthM, ...pts.map((p) => p.depthM));
           return (
-            <div style={{ fontSize: '0.74rem', color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-              <span>🟨 {ex.chartDiver} ({physics.posX.toFixed(0)}m, {physics.posZ.toFixed(0)}m)</span>
-              <span>🟠 {ex.chartMegaRock}</span>
-              <span>🕳️ {ex.chartCave}</span>
-              <span>🧸 {ex.chartTeddy}</span>
-            </div>
+            <>
+              <div
+                style={{
+                  marginTop: 6,
+                  padding: '6px 8px',
+                  borderRadius: 10,
+                  background: 'rgba(2, 16, 28, 0.72)',
+                  border: '1px solid rgba(56, 189, 248, 0.28)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: '0.7rem',
+                    color: '#7dd3fc',
+                    marginBottom: 4,
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>📈 {ex.chartDepthProfileTitle}</span>
+                  <span>
+                    {physics.depthM.toFixed(1)}m / MAX {peakDepth.toFixed(1)}m
+                  </span>
+                </div>
+                <svg
+                  width="100%"
+                  height={svgH}
+                  viewBox={`0 0 ${svgW} ${svgH}`}
+                  style={{ display: 'block', borderRadius: 6, background: '#020617' }}
+                >
+                  <line
+                    x1="4"
+                    y1={safetyY}
+                    x2={svgW - 4}
+                    y2={safetyY}
+                    stroke="#34d399"
+                    strokeDasharray="4 3"
+                    strokeWidth="1"
+                    opacity="0.7"
+                  />
+                  <text x="8" y={Math.max(10, safetyY - 2)} fill="#6ee7b7" fontSize="8" fontWeight="700">
+                    {ex.chartSafetyStopLine}
+                  </text>
+                  <line
+                    x1="4"
+                    y1={thermoY}
+                    x2={svgW - 4}
+                    y2={thermoY}
+                    stroke="#38bdf8"
+                    strokeDasharray="2 4"
+                    strokeWidth="0.9"
+                    opacity="0.45"
+                  />
+                  <polygon points={areaPts} fill="rgba(56, 189, 248, 0.22)" />
+                  <polyline points={polyPts} fill="none" stroke="#38bdf8" strokeWidth="2" />
+                </svg>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                <span>🟨 {ex.chartDiver} ({physics.posX.toFixed(0)}m, {physics.posZ.toFixed(0)}m)</span>
+                <span>〰️ {ex.chartTrailLegend} ({diveTrail.length})</span>
+                <span>🟠 {ex.chartMegaRock}</span>
+                <span>🕳️ {ex.chartCave}</span>
+                <span>🧸 {ex.chartTeddy}</span>
+              </div>
+            </>
           );
         })()}
       </div>

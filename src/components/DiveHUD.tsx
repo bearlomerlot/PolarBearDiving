@@ -7,6 +7,7 @@ import {
   Clock,
   Compass,
   Eye,
+  EyeOff,
   Flashlight,
   LogOut,
   Smartphone,
@@ -39,6 +40,7 @@ interface DiveHUDProps {
   showYouTubeRef: boolean;
   qualityMode: 'high' | 'eco';
   proViewMode: boolean;
+  cleanPhotoMode?: boolean;
   gameMode: GameMode;
   photoFilter: PhotoFilterMode;
   buddyDistanceM: number;
@@ -63,6 +65,7 @@ interface DiveHUDProps {
   onToggleYouTubeRef: () => void;
   onToggleQuality: () => void;
   onToggleProView: () => void;
+  onToggleCleanPhoto?: () => void;
   onCyclePhotoFilter: () => void;
   onToggleFullscreen: () => void;
   onInstructorDepthChange: (depthM: number) => void;
@@ -91,6 +94,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   showYouTubeRef,
   qualityMode,
   proViewMode,
+  cleanPhotoMode = false,
   gameMode,
   photoFilter,
   buddyDistanceM,
@@ -115,6 +119,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   onToggleYouTubeRef,
   onToggleQuality,
   onToggleProView,
+  onToggleCleanPhoto,
   onCyclePhotoFilter,
   onToggleFullscreen,
   onInstructorDepthChange,
@@ -168,6 +173,28 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
     0,
     Math.min(100, 50 + (physics.netBuoyancyKg / 5) * 50)
   );
+
+  if (cleanPhotoMode && onToggleCleanPhoto) {
+    return (
+      <div
+        className="dive-hud compact-hud-root"
+        style={{ pointerEvents: 'none', justifyContent: 'flex-end', alignItems: 'flex-start' }}
+      >
+        <div style={{ position: 'fixed', top: 10, right: 10, pointerEvents: 'auto', display: 'flex', gap: 6, zIndex: 35 }}>
+          <button
+            type="button"
+            className="hud-pill active compact-pill"
+            style={{ background: 'rgba(2, 16, 28, 0.62)', backdropFilter: 'blur(6px)' }}
+            onClick={onToggleCleanPhoto}
+            title={getExtraUiForT(t).cleanPhotoExitBtn}
+          >
+            <Eye size={13} />
+            <span>{getExtraUiForT(t).cleanPhotoExitBtn}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`dive-hud compact-hud-root ${colorblindMode ? 'colorblind-mode' : ''} ${physics.isNightDive ? 'night-vision-hud' : ''}`}>
@@ -418,6 +445,16 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           >
             <Eye size={13} />
           </button>
+          {onToggleCleanPhoto && (
+            <button
+              type="button"
+              className="hud-pill compact-pill"
+              onClick={onToggleCleanPhoto}
+              title={getExtraUiForT(t).cleanPhotoBtn}
+            >
+              <EyeOff size={13} />
+            </button>
+          )}
         </div>
           <button
             type="button"

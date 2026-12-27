@@ -25,5 +25,9 @@
 
 ## Round 3 — `v.4.2.0` (2026-12-28 02:20 +09:00)
 ### Completed
-- [x] `v.4.2.0`: Upgraded Diver Trim silhouette (dynamic glide pitch, breath micro-trim, flutter hip sway), Boids fish school rapid-approach radial+vertical split reaction, and interactive Garden Eel colonies + symbiotic Clownfish-Anemone clusters.
-- [ ] `v.4.3.0`: Upgrade Dive Computer HUD clean-photo toggle + bathymetry dive chart contours & depth profile trail.
+- [x] `v.4.2.0`: Upgraded Diver Trim silhouette (dynamic glide pitch, breath micro-trim, flutter hip sway), Boids fish school rapid-approach radial+vertical split reaction, and interactive Garden Eel colonies + symbiotic Clownfish-Anemone clusters. Pushed `main` (`16a0a60`), tag `v4.2.0`, `gh-pages` (`15d76c4`), and GitHub Release `v4.2.0` APK.
+
+## Round 4 — `v.4.3.0` (2026-12-28 02:35 +09:00)
+### Completed
+- [x] `v.4.3.0`: Upgraded Dive Computer HUD with Clean-Photo uncluttered viewfinder toggle (`EyeOff` / Key `H`) + upgraded Bathymetry Dive Chart with 5m labeled isobaths, depth-colored 2D breadcrumb trail, and live Dive Computer depth-vs-time SVG profile sparkline (with 5m safety stop & thermocline lines) across all 5 languages.
+- [ ] `v.4.4.0`: Next autonomous evolution round — Underwater Acoustics & Spatial Ambience Polish (depth-adaptive regulator exhale pitch, proximity whale/dolphin hydrophone calls, Reef Shark / Manta close-pass dramatic whoosh + 5-lang Audio/Ambience HUD indicator).

@@ -70,7 +70,7 @@ import { PhotoMiniGameModal } from './components/PhotoMiniGameModal';
 import { SafetyStopComputer } from './components/SafetyStopComputer';
 import { BoatEntryStyle, EntryTransitionModal } from './components/EntryTransitionModal';
 import { GameTutorialModal } from './components/GameTutorialModal';
-import { DiveChartModal } from './components/DiveChartModal';
+import { DiveChartModal, DiveTrailPoint } from './components/DiveChartModal';
 import { RescueTrainingPanel } from './components/RescueTrainingPanel';
 import { PadiSkillModal } from './components/PadiSkillModal';
 import {
@@ -268,8 +268,17 @@ export const App: React.FC = () => {
   const [useJoystick, setUseJoystick] = useState(false);
   const [thirdPerson, setThirdPerson] = useState(false);
   const [arCameraEnabled, setArCameraEnabled] = useState(false);
+  const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
+  const [diveTrail, setDiveTrail] = useState<DiveTrailPoint[]>([]);
+  const lastTrailSampleSecRef = useRef<number>(-10);
   useEffect(() => {
-    if (mode !== 'diving') setArCameraEnabled(false);
+    if (mode !== 'diving') {
+      setArCameraEnabled(false);
+      setCleanPhotoMode(false);
+    } else {
+      setDiveTrail([]);
+      lastTrailSampleSecRef.current = -10;
+    }
   }, [mode]);
   const [updateInfo, setUpdateInfo] = useState<{
     version?: string;
@@ -1443,6 +1452,18 @@ export const App: React.FC = () => {
         setScore(Math.round(scoreRef.current));
         setCurrentChallenge({ ...ch });
         setSafetyStop({ ...ss });
+        if (next.elapsedSeconds - lastTrailSampleSecRef.current >= 1.5) {
+          lastTrailSampleSecRef.current = next.elapsedSeconds;
+          setDiveTrail((prevT) => {
+            const pt: DiveTrailPoint = {
+              x: next.posX,
+              z: next.posZ,
+              depthM: next.depthM,
+              tSec: next.elapsedSeconds,
+            };
+            return prevT.length >= 240 ? [...prevT.slice(1), pt] : [...prevT, pt];
+          });
+        }
       }
     };
 
@@ -1476,6 +1497,9 @@ export const App: React.FC = () => {
           order[(order.indexOf(controlsRef.current.flashlightMode) + 1) % order.length];
         audioHaptics.playFlashlightClick();
         updateControls({ flashlightMode: next });
+      }
+      if (k === 'h') {
+        setCleanPhotoMode((v) => !v);
       }
     };
 
@@ -1879,6 +1903,7 @@ export const App: React.FC = () => {
         physics={physics}
         headingDeg={headingDeg}
         remotePeers={multiplayer.peers}
+        diveTrail={diveTrail}
         onClose={() => setChartOpen(false)}
       />
         {isInAppBrowser && (
@@ -2083,6 +2108,7 @@ export const App: React.FC = () => {
         showYouTubeRef={showYouTubeRef}
         qualityMode={qualityMode}
         proViewMode={proViewMode}
+        cleanPhotoMode={cleanPhotoMode}
         gameMode={plan.gameMode}
         photoFilter={photoFilter}
         buddyDistanceM={buddyDistanceM}
@@ -2153,6 +2179,7 @@ export const App: React.FC = () => {
         onToggleYouTubeRef={() => setShowYouTubeRef((v) => !v)}
         onToggleQuality={() => setQualityMode((q) => (q === 'high' ? 'eco' : 'high'))}
         onToggleProView={() => setProViewMode((v) => !v)}
+        onToggleCleanPhoto={() => setCleanPhotoMode((v) => !v)}
         onCyclePhotoFilter={() => {
           const order: PhotoFilterMode[] = ['natural', 'red-filter', 'vivid'];
           setPhotoFilter((f) => order[(order.indexOf(f) + 1) % order.length]);
@@ -2291,6 +2318,35 @@ export const App: React.FC = () => {
 
       {toast && <div className="discovery-toast">{toast}</div>}
 
+      {cleanPhotoMode ? (
+        <button
+          type="button"
+          className="hud-pill active compact-pill"
+          style={{
+            position: 'fixed',
+            bottom: 18,
+            right: 18,
+            zIndex: 35,
+            padding: '10px 14px',
+            borderRadius: 999,
+            background: 'rgba(2, 16, 28, 0.72)',
+            backdropFilter: 'blur(6px)',
+            fontSize: '0.88rem',
+            fontWeight: 700,
+          }}
+          onClick={() => {
+            capturePhotoRequestRef.current = (res: LivePhotoResult) => {
+              setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);
+              scoreRef.current += res.photoScore;
+              setScore(Math.round(scoreRef.current));
+              if (res.spottedSpecies) handleSpeciesDiscovered(res.spottedSpecies);
+              showToast(`📸 ${res.framingNote}`);
+            };
+          }}
+        >
+          📸 {t.ui.photoBtn} ({capturedPhotos.length})
+        </button>
+      ) : (
       <TouchControls
         t={t}
         controls={controls}
@@ -2406,8 +2462,9 @@ export const App: React.FC = () => {
         }}
         onUpdateControls={updateControls}
       />
+      )}
 
-      <div className="desktop-hint">{t.desktopHint}</div>
+      {!cleanPhotoMode && <div className="desktop-hint">{t.desktopHint}</div>}
 
       {logOpen && (
         <SpeciesLogModal
@@ -2434,6 +2491,7 @@ export const App: React.FC = () => {
         physics={physics}
         headingDeg={headingDeg}
         remotePeers={multiplayer.peers}
+        diveTrail={diveTrail}
         onClose={() => setChartOpen(false)}
       />
 

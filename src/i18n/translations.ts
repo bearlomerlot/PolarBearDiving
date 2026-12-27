@@ -1294,6 +1294,11 @@ export interface ExtraUiText {
   arFallbackToast: string;
   gyroOnToast: string;
   gyroOffToast: string;
+  cleanPhotoBtn: string;
+  cleanPhotoExitBtn: string;
+  chartDepthProfileTitle: string;
+  chartTrailLegend: string;
+  chartSafetyStopLine: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1445,6 +1450,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     arFallbackToast: '📷 此環境無法啟用實景相機（需 HTTPS 或 Android 權限），已自動切回 3D 海底穹頂',
     gyroOnToast: '📱 陀螺儀 360° 視角已開啟',
     gyroOffToast: '📱 陀螺儀 360° 視角已關閉',
+    cleanPhotoBtn: '純淨攝影模式 (隱藏 HUD · 快捷鍵 H)',
+    cleanPhotoExitBtn: '顯示 HUD',
+    chartDepthProfileTitle: '即時深度剖面圖',
+    chartTrailLegend: '潛水軌跡',
+    chartSafetyStopLine: '5m 安全停留',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1594,6 +1604,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     arFallbackToast: '📷 当前环境无法启用实景相机（需 HTTPS 或 Android 权限），已自动切回 3D 海底穹顶',
     gyroOnToast: '📱 陀螺仪 360° 视角已开启',
     gyroOffToast: '📱 陀螺仪 360° 视角已关闭',
+    cleanPhotoBtn: '纯净摄影模式 (隐藏 HUD · 快捷键 H)',
+    cleanPhotoExitBtn: '显示 HUD',
+    chartDepthProfileTitle: '实时深度剖面图',
+    chartTrailLegend: '潜水轨迹',
+    chartSafetyStopLine: '5m 安全停留',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1743,6 +1758,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     arFallbackToast: '📷 カメラを利用できないため（HTTPS/権限が必要）、3D水中ドームへ自動切替しました',
     gyroOnToast: '📱 ジャイロ 360° 視点 ON',
     gyroOffToast: '📱 ジャイロ 360° 視点 OFF',
+    cleanPhotoBtn: 'クリーン撮影モード (HUD非表示 · Hキー)',
+    cleanPhotoExitBtn: 'HUD表示',
+    chartDepthProfileTitle: 'リアルタイム深度プロフィール',
+    chartTrailLegend: '潜水軌跡',
+    chartSafetyStopLine: '5m 安全停止',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -1892,6 +1912,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     arFallbackToast: '📷 Camera unavailable (HTTPS or permission required) — fell back to 3D Ocean Dome',
     gyroOnToast: '📱 360° Gyroscope Look ON',
     gyroOffToast: '📱 360° Gyroscope Look OFF',
+    cleanPhotoBtn: 'Clean Photo Mode (Hide HUD · Key H)',
+    cleanPhotoExitBtn: 'Show HUD',
+    chartDepthProfileTitle: 'Live Depth Profile',
+    chartTrailLegend: 'Dive Trail',
+    chartSafetyStopLine: '5m Safety Stop',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2041,6 +2066,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     arFallbackToast: '📷 Caméra indisponible (HTTPS ou autorisation requis) — retour au dôme 3D',
     gyroOnToast: '📱 Gyroscope 360° activé',
     gyroOffToast: '📱 Gyroscope 360° désactivé',
+    cleanPhotoBtn: 'Mode Photo Épuré (Masquer HUD · Touche H)',
+    cleanPhotoExitBtn: 'Afficher HUD',
+    chartDepthProfileTitle: 'Profil de Profondeur en Direct',
+    chartTrailLegend: 'Trajectoire',
+    chartSafetyStopLine: 'Palier 5m',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',
