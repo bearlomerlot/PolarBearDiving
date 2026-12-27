@@ -467,7 +467,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         </div>
 
       {settingsOpen && (
-        <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+        <div className="modal-backdrop" style={{ zIndex: 90 }} onClick={() => setSettingsOpen(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520, maxHeight: '84vh', overflowY: 'auto' }}>
             <div className="modal-header">
               <h3 style={{ margin: 0 }}>{ex.settingsTitle}</h3>
@@ -529,10 +529,20 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   })}
 
                   <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
-                    🤿 水下裝備商店 ({GEAR_SHOP_CATALOG.length} 項專業裝備)
+                    🤿 {lang === 'ja' ? `水中器材ショップ (${GEAR_SHOP_CATALOG.length} 点)` : lang === 'fr' ? `Boutique Équipement (${GEAR_SHOP_CATALOG.length} articles)` : lang === 'en' ? `Underwater Gear Shop (${GEAR_SHOP_CATALOG.length} Pro Items)` : lang === 'zh-CN' ? `水下装备商店 (${GEAR_SHOP_CATALOG.length} 项专业装备)` : `水下裝備商店 (${GEAR_SHOP_CATALOG.length} 項專業裝備)`}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {['全部', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'].map((cat) => (
+                    {(['全部', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => {
+                      const catLabels: Record<string, Record<LanguageCode, string>> = {
+                        '全部': { 'zh-TW': '全部', 'zh-CN': '全部', ja: 'すべて', en: 'All', fr: 'Tout' },
+                        '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computers', fr: 'Ordinateurs' },
+                        '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
+                        '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Suits', fr: 'Combinaisons' },
+                        '照明/攝影': { 'zh-TW': '照明/攝影', 'zh-CN': '照明/摄影', ja: 'ライト/撮影', en: 'Lights/Photo', fr: 'Phares/Photo' },
+                        '安全/導航': { 'zh-TW': '安全/導航', 'zh-CN': '安全/导航', ja: '安全/ナビ', en: 'Safety/Nav', fr: 'Sécurité/Nav' },
+                        '呼吸/配重': { 'zh-TW': '呼吸/配重', 'zh-CN': '呼吸/配重', ja: 'レギュ/ウェイト', en: 'Reg/Weight', fr: 'Dét./Lest' },
+                      };
+                      return (
                       <button
                         key={cat}
                         type="button"
@@ -540,9 +550,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                         style={{ fontSize: '0.74rem', padding: '4px 9px' }}
                         onClick={() => setShopCategory(cat)}
                       >
-                        {cat}
+                        {catLabels[cat]?.[lang] ?? cat}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   {GEAR_SHOP_CATALOG.filter((it) => shopCategory === '全部' || it.category === shopCategory).map((item) => {
                     const owned = (progression.unlockedGear || []).includes(item.id);
