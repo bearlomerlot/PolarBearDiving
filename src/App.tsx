@@ -1537,6 +1537,22 @@ export const App: React.FC = () => {
       if (k === 'h') {
         setCleanPhotoMode((v) => !v);
       }
+      if (k === 'm') {
+        setChartOpen((v) => !v);
+      }
+      if (k === 'g') {
+        setPhotoGalleryOpen((v) => !v);
+      }
+      if (k === 'p') {
+        setThirdPerson((v) => !v);
+      }
+      if (k === 'u') {
+        setUnitSystem((prevU) => {
+          const nextU: UnitSystem = prevU === 'metric' ? 'imperial' : 'metric';
+          saveUnitSystem(nextU);
+          return nextU;
+        });
+      }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1860,6 +1876,14 @@ export const App: React.FC = () => {
           gasUrl={gasUrl}
           gasSyncing={gasSyncing}
           uiFontMode={uiFontMode}
+          unitSystem={unitSystem}
+          onToggleUnitSystem={() => {
+            const nextU: UnitSystem = unitSystem === 'metric' ? 'imperial' : 'metric';
+            setUnitSystem(nextU);
+            saveUnitSystem(nextU);
+            const ex = getExtraUi(lang);
+            showToast(nextU === 'imperial' ? ex.unitImperialToast : ex.unitMetricToast);
+          }}
           customMap={customMap}
           isMuted={isMuted}
           enableEntryCutscene={enableEntryCutscene}
@@ -1940,6 +1964,7 @@ export const App: React.FC = () => {
         headingDeg={headingDeg}
         remotePeers={multiplayer.peers}
         diveTrail={diveTrail}
+        unitSystem={unitSystem}
         onClose={() => setChartOpen(false)}
       />
         {isInAppBrowser && (
@@ -2540,6 +2565,7 @@ export const App: React.FC = () => {
         headingDeg={headingDeg}
         remotePeers={multiplayer.peers}
         diveTrail={diveTrail}
+        unitSystem={unitSystem}
         onClose={() => setChartOpen(false)}
       />
 

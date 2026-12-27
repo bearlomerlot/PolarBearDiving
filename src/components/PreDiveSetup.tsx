@@ -54,6 +54,7 @@ import {
   generateSiteMarineLife,
 } from '../engine/environmentEngine';
 import { DiveLogEntry, computeLogbookStats, exportDiveLogCsv, exportDiveLogJson } from '../engine/diveLogbook';
+import { UnitSystem } from '../engine/diveUnits';
 import {
   FirebaseRoomConfig,
   MultiplayerSnapshot,
@@ -83,6 +84,8 @@ interface PreDiveSetupProps {
   gasUrl: string;
   gasSyncing: boolean;
   uiFontMode: UiFontMode;
+  unitSystem?: UnitSystem;
+  onToggleUnitSystem?: () => void;
   customMap: CustomMapConfig;
   isMuted: boolean;
   enableEntryCutscene: boolean;
@@ -134,6 +137,8 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   gasUrl,
   gasSyncing,
   uiFontMode,
+  unitSystem = 'metric',
+  onToggleUnitSystem,
   customMap,
   isMuted,
   enableEntryCutscene,
@@ -288,6 +293,17 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               <Eye size={16} />
               <span>{t.ui.fontPresbyopia}</span>
             </button>
+            {onToggleUnitSystem && (
+              <button
+                type="button"
+                className={`chip-btn ${unitSystem === 'imperial' ? 'active' : ''}`}
+                onClick={onToggleUnitSystem}
+                title={ex.unitToggleTitle}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
+              >
+                <span>📏 {unitSystem === 'imperial' ? 'ft/psi' : 'm/bar'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="chip-btn"

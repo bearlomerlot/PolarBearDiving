@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.5.4.0] - 2026-12-28
+### Full Metric/Imperial Chart Sync, Pre-Dive Unit Switcher & Desktop Hotkeys
+- **Pre-Dive & Chart Unit Synchronization (`PreDiveSetup.tsx`, `DiveChartModal.tsx`):** Added a Metric/Imperial toggle button in the Pre-Dive header and synced 2D Bathymetry Chart isobath labels, scale bar, and live depth profile readouts with `unitSystem`.
+- **Desktop Diving Hotkeys (`App.tsx`):** Added `M` (2D Dive Chart), `G` (In-Dive Photo Gallery), `P` (1st/3rd-Person Camera), and `U` (Metric/Imperial Toggle) alongside `H` (Clean-Photo HUD).
+
 ## [v.5.3.0] - 2026-12-28
 ### Safety Stop Visual Target Corridor & Full Unit Synchronization
 - **Safety Stop Computer (`SafetyStopComputer.tsx`, `App.tsx`):** Added a real-time 0–10m target-zone depth corridor bar (highlighting the 4–6m / 13–20ft green band with a live diver marker) plus a smooth 3-minute countdown progress bar, and synchronized Metric/Imperial units across safety stop telemetry, summary cards, and Dive Postcard exports.

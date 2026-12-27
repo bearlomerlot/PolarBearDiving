@@ -1,33 +1,33 @@
 {
-  "version": "5.3.0",
-  "buildId": "2026.12.28.0523",
-  "updatedAt": "2026-12-27T20:23:30.444Z",
+  "version": "5.4.0",
+  "buildId": "2026.12.28.0627",
+  "updatedAt": "2026-12-27T21:27:20.526Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.3.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.4.0/PolarBearDiving.apk",
   "changelog": [
-    "v5.3.0 安全停留潛水電腦視覺升級：新增 0–10m 綠區目標深度走廊游標條與 3 分鐘倒數進度條，並與公制／英制單位（m/bar ↔ ft/psi）及明信片匯出完全同步",
-    "通過全套自動化物理、單位換算與 5 語系回歸測試"
+    "v5.4.0 完整公英制體驗與桌面快捷鍵升級：2D 等深線海圖與即時深度剖面圖同步支援公制／英制（m ↔ ft），並於準備大廳頂部加入單位切換鈕",
+    "新增完整水下桌面快捷鍵：M（2D 海圖）、G（即時攝影相簿）、P（第一／第三人稱視角）、U（公英制切換）、H（純淨攝影模式）"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v5.3.0 安全停留潛水電腦視覺升級：新增 0–10m 綠區目標深度走廊游標條與 3 分鐘倒數進度條，並與公制／英制單位（m/bar ↔ ft/psi）及明信片匯出完全同步",
-      "通過全套自動化物理、單位換算與 5 語系回歸測試"
+      "v5.4.0 完整公英制體驗與桌面快捷鍵升級：2D 等深線海圖與即時深度剖面圖同步支援公制／英制（m ↔ ft），並於準備大廳頂部加入單位切換鈕",
+      "新增完整水下桌面快捷鍵：M（2D 海圖）、G（即時攝影相簿）、P（第一／第三人稱視角）、U（公英制切換）、H（純淨攝影模式）"
     ],
     "zh-CN": [
-      "v5.3.0 安全停留潜水电脑视觉升级：新增 0–10m 绿区目标深度走廊游标条与 3 分钟倒数进度条，并与公制／英制单位（m/bar ↔ ft/psi）及明信片导出完全同步",
-      "通过全套自动化物理、单位换算与 5 语系回归测试"
+      "v5.4.0 完整公英制体验与桌面快捷键升级：2D 等深线海图与实时深度剖面图同步支持公制／英制（m ↔ ft），并于准备大厅顶部加入单位切换钮",
+      "新增完整水下桌面快捷键：M（2D 海图）、G（实时摄影相册）、P（第一／第三人称视角）、U（公英制切换）、H（纯净摄影模式）"
     ],
     "ja": [
-      "v5.3.0 安全停止ダイブコンピュータ強化：0〜10mグリーンゾーン深度バー＆3分カウントダウン進捗バーを追加し、メートル法／ヤード・ポンド法とポストカード出力を完全同期",
-      "全自動物理・単位・5言語回帰テスト合格"
+      "v5.4.0 単位完全同期＆PCショートカット強化：2D等深線海図・リアルタイム深度プロフィールもメートル／フィート切替に対応し、準備画面ヘッダーに単位切替ボタンを追加",
+      "潜水ショートカット拡充：M（海図）・G（フォトギャラリー）・P（1人称/3人称）・U（単位切替）・H（クリーン撮影）"
     ],
     "en": [
-      "v5.3.0 Safety Stop Dive Computer Upgrade: added visual 0–10m green-zone depth corridor marker and 3-minute countdown progress bar, fully synced with Metric/Imperial units and Dive Postcard export",
-      "Verified against full automated physics, unit, and 5-language i18n test suite"
+      "v5.4.0 Full Metric/Imperial Sync & Desktop Hotkeys: 2D Bathymetry Chart isobaths, scale bar & live depth profile now sync with m/ft units, plus a Pre-Dive Setup header unit toggle",
+      "Expanded diving keyboard shortcuts: M (Dive Chart), G (Photo Gallery), P (1st/3rd Person), U (Metric/Imperial), H (Clean-Photo HUD)"
     ],
     "fr": [
-      "v5.3.0 Ordinateur de Palier de Sécurité amélioré : barre visuelle de zone verte 4–6m, jauge de progression 3 min et synchronisation complète Métrique/Impérial y compris sur la carte postale",
-      "Validé par la suite complète de tests physiques et i18n en 5 langues"
+      "v5.4.0 Synchronisation Unités & Raccourcis Clavier : carte bathymétrique 2D, courbes de niveau et profil de profondeur synchronisés en m/ft + bouton d’unité en page d’accueil",
+      "Nouveaux raccourcis clavier : M (Carte), G (Galerie Photo), P (1re/3e personne), U (Métrique/Impérial), H (Mode Photo Épuré)"
     ]
   }
 }

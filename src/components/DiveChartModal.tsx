@@ -4,6 +4,7 @@ import { DiveSite, EntryMethod, PhysicsState } from '../types/dive';
 import { getReefObstacles, getSeabedHeight } from '../engine/reefObstacles';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
 import { getExtraUi } from '../i18n/translations';
+import { UnitSystem, formatDepth } from '../engine/diveUnits';
 
 export interface DiveTrailPoint {
   x: number;
@@ -22,6 +23,7 @@ interface DiveChartModalProps {
   headingDeg: number;
   remotePeers: RemoteDiverState[];
   diveTrail?: DiveTrailPoint[];
+  unitSystem?: UnitSystem;
   onClose: () => void;
 }
 
@@ -35,6 +37,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
   headingDeg,
   remotePeers,
   diveTrail = [],
+  unitSystem = 'metric',
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -133,7 +136,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
             ctx.font = 'bold 8px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${absD}m`, px, pz);
+            ctx.fillText(unitSystem === 'imperial' ? `${Math.round(absD * 3.28084)}ft` : `${absD}m`, px, pz);
           }
         }
       }
@@ -221,7 +224,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('30m', 12, H - 22);
+    ctx.fillText(unitSystem === 'imperial' ? '98ft' : '30m', 12, H - 22);
 
     // Remote Multiplayer Friends
     remotePeers.forEach((p) => {
@@ -282,7 +285,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-  }, [open, site, entryMethod, physics.posX, physics.posZ, headingDeg, remotePeers, diveTrail]);
+  }, [open, site, entryMethod, physics.posX, physics.posZ, headingDeg, remotePeers, diveTrail, unitSystem]);
 
   if (!open) return null;
 
@@ -370,7 +373,7 @@ export const DiveChartModal: React.FC<DiveChartModalProps> = ({
                 >
                   <span>📈 {ex.chartDepthProfileTitle}</span>
                   <span>
-                    {physics.depthM.toFixed(1)}m / MAX {peakDepth.toFixed(1)}m
+                    {formatDepth(physics.depthM, unitSystem)} / MAX {formatDepth(peakDepth, unitSystem)}
                   </span>
                 </div>
                 <svg
