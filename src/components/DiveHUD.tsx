@@ -315,17 +315,17 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             actionsDragRef.current.active = false;
           }}
         >
-          <div className="hud-pill active compact-pill" title="Score">
+          <div className="hud-pill active compact-pill" title={t.ui.totalScoreLabel}>
             <Trophy size={13} color="#fbbf24" />
             <span>{score}</span>
           </div>
 
-          <button type="button" className="hud-pill compact-pill" onClick={onOpenLog} title="Species Log">
+          <button type="button" className="hud-pill compact-pill" onClick={onOpenLog} title={t.speciesLogTitle}>
             <BookOpen size={13} />
             <span>{discoveredCount}/{totalSpeciesCount}</span>
           </button>
 
-          <button type="button" className="hud-pill compact-pill" onClick={onCyclePhotoFilter} title="Photo Filter">
+          <button type="button" className="hud-pill compact-pill" onClick={onCyclePhotoFilter} title={photoFilter}>
             <span>{photoFilter === 'red-filter' ? '🔴' : photoFilter === 'vivid' ? '✨' : '🎨'}</span>
           </button>
 
