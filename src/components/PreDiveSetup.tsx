@@ -367,9 +367,15 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             {ex.gearSettingsBtn}
           </button>
           {progression && (
-            <span className="chip-btn active" style={{ padding: '8px 12px', fontSize: '0.85rem', cursor: 'default' }}>
+            <button
+              type="button"
+              className="chip-btn active"
+              onClick={() => setSettingsOpen(true)}
+              style={{ padding: '8px 12px', fontSize: '0.85rem', cursor: 'pointer' }}
+              title={ex.gearSettingsBtn}
+            >
               🪙 {progression.diveCoins} {ex.diveCoinsUnit}
-            </span>
+            </button>
           )}
           <button
             type="button"
