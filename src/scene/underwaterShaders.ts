@@ -89,6 +89,9 @@ export function createSoftParticleTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return tex;
 }
 
@@ -169,11 +172,10 @@ export function createUnderwaterDomeShaderMaterial(
         float zenithFade = smoothstep(0.42, 0.94, h) * (1.0 - uDepthRatio * 0.6);
         vec3 sunGlow = uSurfaceColor * 1.25 * rayMask * zenithFade * 0.45 * (1.0 - uNightMode);
 
-        // Seamless horizon scatter blend so seabed outer rim melts into deep ocean
-        float horizonBand = exp(-pow((h - 0.48) * 5.5, 2.0));
-        vec3 finalCol = (baseCol * (0.48 + uAmbientLight * 0.72) + sunGlow + rippleLight);
-        finalCol = mix(finalCol, uDeepColor * 0.95, horizonBand * 0.38);
-        finalCol = mix(finalCol, vec3(0.45, 0.8, 0.94), 0.14 * (1.0 - uNightMode));
+        // Seamless horizon scatter blend so seabed outer rim melts invisibly into scene fog
+        float horizonBand = exp(-pow((h - 0.48) * 4.2, 2.0));
+        vec3 finalCol = (baseCol * (0.46 + uAmbientLight * 0.64) + sunGlow * 0.72 + rippleLight * 0.85);
+        finalCol = mix(finalCol, uDeepColor, clamp(horizonBand * 0.72 + (1.0 - smoothstep(0.18, 0.52, h)) * 0.68, 0.0, 1.0));
         finalCol *= mix(1.0, 0.14, uNightMode);
 
         gl_FragColor = vec4(finalCol, 1.0);
@@ -306,6 +308,8 @@ export interface UnderwaterOpticsUniforms {
   uFlashlightPower: { value: number };
   uNightMode: { value: number };
   uAmbientLight: { value: number };
+  uFogColor: { value: THREE.Color };
+  uFogDensity: { value: number };
 }
 
 export function createUnderwaterOpticsUniforms(): UnderwaterOpticsUniforms {
@@ -317,13 +321,17 @@ export function createUnderwaterOpticsUniforms(): UnderwaterOpticsUniforms {
     uFlashlightPower: { value: 0 },
     uNightMode: { value: 0 },
     uAmbientLight: { value: 0.9 },
+    uFogColor: { value: new THREE.Color('#0c4a6e') },
+    uFogDensity: { value: 0.024 },
   };
 }
 
 /**
- * Injects physically-inspired Beer-Lambert wavelength absorption,
- * flashlight warm-color restoration, and dual-layer world-space projected caustics
- * into any MeshStandardMaterial (works for both Mesh and InstancedMesh).
+ * Injects physically-inspired 0m-30m underwater optics into any MeshStandardMaterial:
+ * - Soft dual-layer world-space caustics on upward-facing surfaces (faded smoothly with depth & distance)
+ * - Beer-Lambert wavelength absorption (red attenuates rapidly with depth + optical distance)
+ * - Flashlight warm-color restoration & subtle rim/subsurface scattering
+ * - Dual distance + depth oceanic exponential scatter so distant reefs melt naturally into water
  */
 export function applyBeerLambertUnderwaterShader(
   mat: THREE.MeshStandardMaterial,
@@ -333,7 +341,7 @@ export function applyBeerLambertUnderwaterShader(
   fresnelRim = 0.0
 ): THREE.MeshStandardMaterial {
   mat.customProgramCacheKey = () =>
-    `uw-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}-rim-${fresnelRim.toFixed(2)}`;
+    `uw-v4-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}-rim-${fresnelRim.toFixed(2)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uUwTime = uniforms.uTime;
     shader.uniforms.uUwCamPos = uniforms.uCamPos;
@@ -342,6 +350,8 @@ export function applyBeerLambertUnderwaterShader(
     shader.uniforms.uUwFlashPower = uniforms.uFlashlightPower;
     shader.uniforms.uUwNight = uniforms.uNightMode;
     shader.uniforms.uUwAmbient = uniforms.uAmbientLight;
+    shader.uniforms.uUwFogColor = uniforms.uFogColor;
+    shader.uniforms.uUwFogDensity = uniforms.uFogDensity;
     shader.uniforms.uUwCaustics = { value: causticsStrength };
     shader.uniforms.uUwSway = { value: swayAmplitude };
     shader.uniforms.uUwRim = { value: fresnelRim };
@@ -393,62 +403,69 @@ export function applyBeerLambertUnderwaterShader(
         uniform float uUwFlashPower;
         uniform float uUwNight;
         uniform float uUwAmbient;
+        uniform vec3 uUwFogColor;
+        uniform float uUwFogDensity;
         uniform float uUwCaustics;
         uniform float uUwRim;
         varying vec3 vUwWorldPos;
         varying vec3 vUwWorldNormal;
 
         float uwCausticWave(vec2 p, float t) {
-          float w1 = sin(p.x * 1.45 + t * 1.3 + sin(p.y * 1.15 - t * 0.9));
-          float w2 = sin(p.y * 1.65 - t * 1.1 + cos(p.x * 1.25 + t * 0.8));
-          float w3 = sin((p.x + p.y) * 1.1 + t * 1.5);
-          float c = abs(w1 + w2 * 0.85 + w3 * 0.55) / 2.4;
-          return pow(clamp(1.0 - c, 0.0, 1.0), 4.2);
+          float w1 = sin(p.x * 1.35 + t * 1.15 + sin(p.y * 1.05 - t * 0.85));
+          float w2 = sin(p.y * 1.52 - t * 0.98 + cos(p.x * 1.18 + t * 0.76));
+          float w3 = sin((p.x + p.y) * 0.95 + t * 1.32);
+          float c = abs(w1 + w2 * 0.82 + w3 * 0.52) / 2.34;
+          return pow(clamp(1.0 - c, 0.0, 1.0), 3.4);
         }`
       )
       .replace(
         '#include <fog_fragment>',
         `
-        // 1. Dual-layer world-space projected caustics on upward-facing surfaces (fade with camera dist to prevent tablet moiré)
-        if (uUwCaustics > 0.01 && uUwNight < 0.5) {
-          float uwDepthC = max(0.0, -vUwWorldPos.y);
-          float camDistC = length(vUwWorldPos - uUwCamPos);
-          float upFacing = smoothstep(0.1, 0.85, vUwWorldNormal.y);
-          float depthFadeC = exp(-uwDepthC * 0.065) * exp(-camDistC * 0.052) * uUwAmbient;
-          float c1 = uwCausticWave(vUwWorldPos.xz * 0.42, uUwTime);
-          float c2 = uwCausticWave(vUwWorldPos.xz * 0.68 + vec2(3.7, -2.1), -uUwTime * 0.82);
-          float causticVal = (c1 * 0.6 + c2 * 0.4) * upFacing * depthFadeC * uUwCaustics;
-          gl_FragColor.rgb += vec3(0.42, 0.88, 1.0) * causticVal;
-        }
-
-        // 2. Beer-Lambert wavelength absorption + flashlight warm color restoration
+        // 1. Soft dual-layer world-space projected caustics (upward-facing, depth & distance faded to avoid moiré)
         float uwDist = length(vUwWorldPos - uUwCamPos);
         float uwDepth = max(0.0, -vUwWorldPos.y);
-        float opticalPath = uwDist * 0.55 + uwDepth * 0.18;
-        vec3 beer = exp(-opticalPath * vec3(0.072, 0.022, 0.008));
+        if (uUwCaustics > 0.01 && uUwNight < 0.5) {
+          float upFacing = smoothstep(0.18, 0.85, vUwWorldNormal.y);
+          float depthFadeC = exp(-uwDepth * 0.055) * smoothstep(34.0, 5.0, uwDist) * uUwAmbient;
+          float c1 = uwCausticWave(vUwWorldPos.xz * 0.38, uUwTime);
+          float c2 = uwCausticWave(vUwWorldPos.xz * 0.62 + vec2(3.7, -2.1), -uUwTime * 0.78);
+          float causticVal = (c1 * 0.58 + c2 * 0.42) * upFacing * depthFadeC * uUwCaustics;
+          gl_FragColor.rgb += vec3(0.45, 0.88, 0.98) * causticVal;
+        }
+
+        // 2. Lift deep crevices with ambient oceanic blue-teal fill so shadows never crush to dead black
+        vec3 shadowFill = uUwFogColor * (0.14 * uUwAmbient * (1.0 - uUwNight * 0.85));
+        gl_FragColor.rgb = max(gl_FragColor.rgb, shadowFill);
+
+        // 3. Physically-inspired 0m-30m Beer-Lambert wavelength absorption + flashlight warm restoration
+        float opticalPath = uwDist * 0.46 + uwDepth * 0.30;
+        vec3 beer = exp(-opticalPath * vec3(0.092, 0.027, 0.010));
 
         vec3 toFrag = vUwWorldPos - uUwFlashPos;
         float tDist = length(toFrag);
         float cone = smoothstep(0.73, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
         float torch = pow(clamp(uUwFlashPower * cone * exp(-tDist * 0.075), 0.0, 1.0), 0.74);
 
-        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.64);
-        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.24, 1.08, 0.92), torch);
-        // Proposal 6 (Round 2): Night dive biofluorescence under dive light
+        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.74);
+        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.20, 1.06, 0.92), torch);
+
         if (uUwNight > 0.5 && torch > 0.05) {
-          gl_FragColor.rgb += vec3(0.14, 0.88, 0.68) * torch * 0.24;
+          gl_FragColor.rgb += vec3(0.14, 0.84, 0.66) * torch * 0.22;
         }
-        // Proposal 9: Mid/far-field oceanic silhouette aerial perspective (smooth, noise-free blend)
-        float aerial = smoothstep(24.0, 74.0, uwDist) * 0.22 * (1.0 - torch);
-        vec3 aerialCol = mix(vec3(0.06, 0.30, 0.46), vec3(0.01, 0.05, 0.12), uUwNight);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialCol, aerial);
+
+        // 4. Soft subsurface / rim backlight on coral edges & marine life
         if (uUwRim > 0.01) {
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
-          float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.2);
-          float uwBacklit = pow(clamp(dot(uwViewDir, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
-          vec3 sssTint = mix(vec3(0.32, 0.78, 0.98), vec3(0.85, 0.62, 0.48), uwBacklit * 0.35);
-          gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.65 + 0.55 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.7);
+          float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.4);
+          float uwBacklit = pow(clamp(dot(uwViewDir, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0), 1.8);
+          vec3 sssTint = mix(vec3(0.28, 0.72, 0.88), vec3(0.78, 0.58, 0.46), uwBacklit * 0.38);
+          gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.75);
         }
+
+        // 5. Dual distance + water-depth oceanic scatter so distant reefs melt naturally into water
+        float depthFogBoost = 1.0 + clamp(uwDepth / 28.0, 0.0, 0.55);
+        float uwScatter = (1.0 - exp(-pow(uwDist * uUwFogDensity * depthFogBoost, 1.45))) * (1.0 - torch * 0.55);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uUwFogColor, clamp(uwScatter * 0.58, 0.0, 0.85));
 
         #include <fog_fragment>`
       );
@@ -560,9 +577,9 @@ export function createFlowingLightShaftMaterial(
         float flow2 = sin(vUv.x * 19.0 + uTime * 0.85 - vUv.y * 6.0 + uPhase * 1.7) * 0.5 + 0.5;
         float shimmer = pow(flow1 * 0.6 + flow2 * 0.4, 1.8);
 
-        float alpha = hEdge * hEdge * vFade * (0.28 + shimmer * 0.95) * uOpacity;
-        vec3 col = mix(uColor, vec3(0.92, 0.99, 1.0), shimmer * 0.45);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.75));
+        float alpha = hEdge * hEdge * vFade * (0.20 + shimmer * 0.72) * uOpacity;
+        vec3 col = mix(uColor, vec3(0.88, 0.97, 1.0), shimmer * 0.38);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.36));
       }
     `,
   });

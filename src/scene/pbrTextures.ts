@@ -9,16 +9,69 @@ export interface PbrTextureSet {
 }
 
 /**
- * Generates seamless procedural PBR texture maps (Base Color, Micro-Relief Bump, Roughness)
- * on offscreen canvases so underwater surfaces have realistic pores, rust, sand ripples,
- * and algae crevices instead of flat untextured colors.
+ * Tileable periodic 2D hash -> smooth bilinear value noise (eliminates per-pixel
+ * white-noise aliasing and far-distance dark moiré speckles on seabed & rocks).
+ */
+function hash2Periodic(ix: number, iy: number, period: number, seed: number): number {
+  const px = ((ix % period) + period) % period;
+  const py = ((iy % period) + period) % period;
+  const n = Math.sin(px * 127.1 + py * 311.7 + seed * 74.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function periodicValueNoise(u01: number, v01: number, period: number, seed: number): number {
+  const fx = u01 * period;
+  const fy = v01 * period;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  // Quintic smoothstep interpolation for C2-continuous Sobel normal gradients
+  const sx = tx * tx * tx * (tx * (tx * 6 - 15) + 10);
+  const sy = ty * ty * ty * (ty * (ty * 6 - 15) + 10);
+
+  const n00 = hash2Periodic(x0, y0, period, seed);
+  const n10 = hash2Periodic(x0 + 1, y0, period, seed);
+  const n01 = hash2Periodic(x0, y0 + 1, period, seed);
+  const n11 = hash2Periodic(x0 + 1, y0 + 1, period, seed);
+
+  const nx0 = n00 + (n10 - n00) * sx;
+  const nx1 = n01 + (n11 - n01) * sx;
+  return nx0 + (nx1 - nx0) * sy;
+}
+
+function periodicFbm(
+  u01: number,
+  v01: number,
+  basePeriod: number,
+  octaves: number,
+  seed: number
+): number {
+  let sum = 0;
+  let amp = 0.5;
+  let norm = 0;
+  let freq = basePeriod;
+  for (let o = 0; o < octaves; o++) {
+    sum += periodicValueNoise(u01, v01, freq, seed + o * 19) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / norm;
+}
+
+/**
+ * Generates seamless procedural PBR texture maps (Base Color, Micro-Relief Bump, Normal, Roughness)
+ * using band-limited periodic fBM noise so mipmaps filter cleanly without far-field dark speckles.
  */
 export function createProceduralPbrSet(
   kind: 'sand' | 'coral' | 'rock' | 'rust-steel' | 'organic-shell' | 'neoprene',
   baseHex: string,
-  accentHex: string
+  accentHex: string,
+  maxAnisotropy = 8
 ): PbrTextureSet {
   const size = 512;
+  const clampedAniso = Math.max(1, Math.min(8, maxAnisotropy));
 
   const colorCanvas = document.createElement('canvas');
   const bumpCanvas = document.createElement('canvas');
@@ -42,66 +95,65 @@ export function createProceduralPbrSet(
   const heights = new Float32Array(size * size);
 
   for (let y = 0; y < size; y++) {
+    const v01 = y / size;
+    const v = v01 * Math.PI * 2;
     for (let x = 0; x < size; x++) {
-      const u = (x / size) * Math.PI * 2;
-      const v = (y / size) * Math.PI * 2;
+      const u01 = x / size;
+      const u = u01 * Math.PI * 2;
 
       let height = 0.5;
       let mixAccent = 0.0;
-      let rough = 0.75;
+      let rough = 0.82;
 
       if (kind === 'sand') {
-        // Multi-scale underwater wave sand ripples + shell fragments & dark mineral flecks
-        const primaryRipple = Math.sin(u * 5 + Math.sin(v * 2) * 1.1) * 0.5 + 0.5;
-        const secondaryRipple = Math.sin(v * 9 + u * 2) * 0.5 + 0.5;
-        const grain = pseudoNoise(x, y, 17);
-        const shellFleck = grain > 0.88 ? 0.25 : grain < 0.09 ? -0.22 : 0.0;
-        height = Math.max(0, Math.min(1, primaryRipple * 0.56 + secondaryRipple * 0.18 + grain * 0.26 + shellFleck));
-        mixAccent = primaryRipple * 0.34 + secondaryRipple * 0.16 + (grain > 0.88 ? 0.45 : 0.0);
-        rough = 0.72 + grain * 0.22;
+        // Smooth wind/current sand ripples + soft multi-octave grain (zero high-freq black flecks)
+        const warp = periodicFbm(u01, v01, 4, 2, 11) * 0.85;
+        const primaryRipple = Math.sin(u * 5 + Math.sin(v * 2) * 0.9 + warp) * 0.5 + 0.5;
+        const secondaryRipple = Math.sin(v * 8 + u * 2 + warp * 0.6) * 0.5 + 0.5;
+        const grain = periodicFbm(u01, v01, 16, 3, 17);
+        height = Math.max(0.05, Math.min(0.98, primaryRipple * 0.56 + secondaryRipple * 0.18 + grain * 0.26));
+        mixAccent = Math.min(1, primaryRipple * 0.36 + secondaryRipple * 0.14 + Math.max(0, grain - 0.55) * 0.55);
+        rough = 0.82 + grain * 0.14;
       } else if (kind === 'coral') {
-        // Porous cellular coral polyps + organic ridges
+        // Soft porous coral polyp texture + organic ridges (matte, natural)
         const pore =
-          Math.abs(Math.sin(u * 10 + Math.cos(v * 8)) * Math.cos(v * 10 - Math.sin(u * 6)));
-        const micro = pseudoNoise(x, y, 31);
-        height = pore * 0.68 + micro * 0.32;
-        mixAccent = Math.pow(pore, 1.8) * 0.65;
-        rough = 0.62 + (1 - pore) * 0.32;
+          Math.abs(Math.sin(u * 8 + Math.cos(v * 6) * 0.7) * Math.cos(v * 8 - Math.sin(u * 6) * 0.7));
+        const micro = periodicFbm(u01, v01, 12, 3, 31);
+        height = Math.max(0.08, Math.min(0.98, pore * 0.58 + micro * 0.42));
+        mixAccent = Math.pow(pore, 1.5) * 0.48 + micro * 0.16;
+        rough = 0.78 + (1 - pore) * 0.18;
       } else if (kind === 'rust-steel') {
-        // Pitted marine steel hull with rust patches and barnacle encrustation
-        const patch =
-          (Math.sin(u * 3 + 0.5) * Math.cos(v * 3 - 0.3) + 1) * 0.5;
-        const pit = pseudoNoise(x, y, 53);
-        const plateSeam = x % 64 < 2 || y % 64 < 2 ? -0.35 : 0;
-        height = Math.max(0, Math.min(1, patch * 0.55 + pit * 0.45 + plateSeam));
-        mixAccent = patch > 0.48 ? (patch - 0.48) * 1.9 : 0;
-        rough = 0.42 + mixAccent * 0.52; // bare wet steel is glossier, rust is rough
+        // Pitted marine steel hull with smooth weathered rust patches
+        const patch = periodicFbm(u01, v01, 4, 3, 51);
+        const pit = periodicFbm(u01, v01, 16, 2, 53);
+        const plateSeam = x % 64 < 2 || y % 64 < 2 ? -0.18 : 0;
+        height = Math.max(0.08, Math.min(0.98, patch * 0.55 + pit * 0.45 + plateSeam));
+        mixAccent = patch > 0.46 ? Math.min(1, (patch - 0.46) * 1.8) : 0;
+        rough = 0.54 + mixAccent * 0.4;
       } else if (kind === 'rock') {
-        // Multi-octave volcanic/limestone rock with fractures, calcified rims & algae crevices
-        const strata = Math.sin(v * 5 + Math.sin(u * 3) * 1.4) * 0.5 + 0.5;
-        const crack = Math.abs(Math.sin(u * 7 - v * 4 + Math.cos(v * 6) * 0.9));
-        const fissure = crack < 0.14 ? -0.32 * (1 - crack / 0.14) : 0;
-        const grit = pseudoNoise(x, y, 71);
-        height = Math.max(0, Math.min(1, strata * 0.48 + crack * 0.22 + grit * 0.3 + fissure));
-        mixAccent = height < 0.42 ? (0.42 - height) * 2.1 : 0; // algae in crevices
-        rough = 0.72 + grit * 0.24;
+        // Multi-octave limestone/volcanic rock with smooth strata & algal crevices
+        const strata = Math.sin(v * 4 + periodicFbm(u01, v01, 4, 2, 67) * 2.2) * 0.5 + 0.5;
+        const fbm = periodicFbm(u01, v01, 8, 3, 71);
+        const crack = Math.abs(Math.sin(u * 5 - v * 3 + fbm * 1.4));
+        const fissure = crack < 0.14 ? -0.18 * (1 - crack / 0.14) : 0;
+        height = Math.max(0.1, Math.min(0.98, strata * 0.42 + fbm * 0.42 + crack * 0.16 + fissure));
+        mixAccent = height < 0.44 ? Math.min(1, (0.44 - height) * 1.8) : 0;
+        rough = 0.8 + fbm * 0.16;
       } else if (kind === 'neoprene') {
-        // Proposal 2: Wetsuit/drysuit diamond-knit neoprene + panel seams + stitch ridges
-        const weave = ((x % 4 === 0 ? 1 : 0) + (y % 4 === 0 ? 1 : 0)) * 0.22;
-        const seamLine = (x % 128 < 3 || y % 128 < 3) ? -0.35 : 0.0;
-        const stitchDot = ((x % 128 === 4 || y % 128 === 4) && ((x + y) % 8 < 4)) ? 0.22 : 0.0;
-        const grain = pseudoNoise(x, y, 43);
-        height = Math.max(0.05, Math.min(1.0, 0.48 + weave * 0.32 + grain * 0.18 + seamLine + stitchDot));
-        mixAccent = weave * 0.28 + (seamLine < 0 ? 0.35 : 0.0);
-        rough = seamLine < 0 ? 0.84 : 0.62 + grain * 0.16;
+        // Soft diamond-knit neoprene + panel seams (band-limited to prevent shimmer)
+        const weave = (Math.sin(u * 32) * Math.sin(v * 32) * 0.5 + 0.5) * 0.24;
+        const seamLine = x % 128 < 3 || y % 128 < 3 ? -0.22 : 0.0;
+        const grain = periodicFbm(u01, v01, 16, 2, 43);
+        height = Math.max(0.1, Math.min(0.98, 0.48 + weave * 0.3 + grain * 0.2 + seamLine));
+        mixAccent = weave * 0.26 + (seamLine < 0 ? 0.3 : 0.0);
+        rough = seamLine < 0 ? 0.84 : 0.66 + grain * 0.14;
       } else {
         // Organic turtle shell / fish scale pattern
-        const scale =
-          (Math.sin(u * 8) * Math.sin(v * 8) + 1) * 0.5;
-        const grain = pseudoNoise(x, y, 19);
-        height = scale * 0.7 + grain * 0.3;
-        mixAccent = scale * 0.45;
-        rough = 0.38 + (1 - scale) * 0.32;
+        const scale = (Math.sin(u * 8) * Math.sin(v * 8) + 1) * 0.5;
+        const grain = periodicFbm(u01, v01, 12, 2, 19);
+        height = scale * 0.65 + grain * 0.35;
+        mixAccent = scale * 0.42;
+        rough = 0.48 + (1 - scale) * 0.26;
       }
 
       const idx = (y * size + x) * 4;
@@ -109,15 +161,16 @@ export function createProceduralPbrSet(
       const g = THREE.MathUtils.lerp(baseCol.g, accCol.g, Math.min(1, mixAccent));
       const b = THREE.MathUtils.lerp(baseCol.b, accCol.b, Math.min(1, mixAccent));
 
-      // Deeper crevice AO darkening (Step 3 + Proposal 8: sculpted rock, wreck & coral cavity AO)
-      const ao = kind === 'rock' || kind === 'rust-steel' || kind === 'coral'
-        ? 0.46 + Math.pow(height, 1.15) * 0.54
-        : 0.60 + height * 0.40;
+      // Balanced crevice AO floor (0.68..1.0) so recessed rock/coral crevices never crush to dead black
+      const ao =
+        kind === 'rock' || kind === 'rust-steel' || kind === 'coral'
+          ? 0.68 + Math.pow(height, 1.05) * 0.32
+          : 0.76 + height * 0.24;
       heights[y * size + x] = height;
 
-      cImg.data[idx] = Math.round(r * ao * 255);
-      cImg.data[idx + 1] = Math.round(g * ao * 255);
-      cImg.data[idx + 2] = Math.round(b * ao * 255);
+      cImg.data[idx] = Math.round(Math.min(1, r * ao) * 255);
+      cImg.data[idx + 1] = Math.round(Math.min(1, g * ao) * 255);
+      cImg.data[idx + 2] = Math.round(Math.min(1, b * ao) * 255);
       cImg.data[idx + 3] = 255;
 
       const bVal = Math.round(height * 255);
@@ -126,7 +179,7 @@ export function createProceduralPbrSet(
       bImg.data[idx + 2] = bVal;
       bImg.data[idx + 3] = 255;
 
-      const rVal = Math.round(Math.max(0.15, Math.min(0.98, rough)) * 255);
+      const rVal = Math.round(Math.max(0.22, Math.min(0.98, rough)) * 255);
       rImg.data[idx] = rVal;
       rImg.data[idx + 1] = rVal;
       rImg.data[idx + 2] = rVal;
@@ -134,16 +187,29 @@ export function createProceduralPbrSet(
     }
   }
 
-  // Compute seamless tangent-space Normal Map via Sobel gradient from heightfield
-  const strength = kind === 'rock' || kind === 'coral' || kind === 'rust-steel' ? 3.8 : 2.35;
+  // Compute smooth tangent-space Normal Map via 3x3 Sobel filter from band-limited heightfield
+  const strength =
+    kind === 'rock' || kind === 'coral' || kind === 'rust-steel'
+      ? 2.05
+      : kind === 'sand'
+        ? 1.35
+        : 1.55;
   for (let y = 0; y < size; y++) {
     const ym = (y - 1 + size) % size;
     const yp = (y + 1) % size;
     for (let x = 0; x < size; x++) {
       const xm = (x - 1 + size) % size;
       const xp = (x + 1) % size;
-      const dX = (heights[y * size + xp] - heights[y * size + xm]) * strength;
-      const dY = (heights[yp * size + x] - heights[ym * size + x]) * strength;
+      const dX =
+        ((heights[ym * size + xp] + 2 * heights[y * size + xp] + heights[yp * size + xp]) -
+          (heights[ym * size + xm] + 2 * heights[y * size + xm] + heights[yp * size + xm])) *
+        0.25 *
+        strength;
+      const dY =
+        ((heights[yp * size + xm] + 2 * heights[yp * size + x] + heights[yp * size + xp]) -
+          (heights[ym * size + xm] + 2 * heights[ym * size + x] + heights[ym * size + xp])) *
+        0.25 *
+        strength;
       const nx = -dX;
       const ny = -dY;
       const nz = 1.0;
@@ -161,10 +227,10 @@ export function createProceduralPbrSet(
   nCtx.putImageData(nImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
 
-  const map = configureRepeat(new THREE.CanvasTexture(colorCanvas), true);
-  const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), false);
-  const normalMap = configureRepeat(new THREE.CanvasTexture(normalCanvas), false);
-  const roughnessMap = configureRepeat(new THREE.CanvasTexture(roughCanvas), false);
+  const map = configureRepeat(new THREE.CanvasTexture(colorCanvas), true, clampedAniso);
+  const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), false, clampedAniso);
+  const normalMap = configureRepeat(new THREE.CanvasTexture(normalCanvas), false, clampedAniso);
+  const roughnessMap = configureRepeat(new THREE.CanvasTexture(roughCanvas), false, clampedAniso);
 
   return {
     map,
@@ -256,31 +322,29 @@ export function createCausticTexture(): {
   return { texture, update };
 }
 
-function configureRepeat(tex: THREE.CanvasTexture, isSrgb: boolean): THREE.CanvasTexture {
+function configureRepeat(
+  tex: THREE.CanvasTexture,
+  isSrgb: boolean,
+  maxAnisotropy = 8
+): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 8;
-  if (isSrgb) {
-    tex.colorSpace = THREE.SRGBColorSpace;
-  }
+  tex.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
+  tex.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   return tex;
-}
-
-function pseudoNoise(x: number, y: number, seed: number): number {
-  const n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
-  return n - Math.floor(n);
 }
 
 /**
  * Generates a fluffy plush fur PBR texture set (color strands, fuzzy normal tufts, matte roughness)
  * so the underwater teddy bear looks genuinely soft and furry instead of smooth/blocky.
  */
-export function createPlushFurPbrSet(): PbrTextureSet {
+export function createPlushFurPbrSet(maxAnisotropy = 8): PbrTextureSet {
   const size = 512;
+  const clampedAniso = Math.max(1, Math.min(8, maxAnisotropy));
   const cCanvas = document.createElement('canvas');
   const bCanvas = document.createElement('canvas');
   const nCanvas = document.createElement('canvas');
@@ -334,8 +398,8 @@ export function createPlushFurPbrSet(): PbrTextureSet {
     for (let x = 0; x < size; x++) {
       const xm = (x - 1 + size) % size;
       const xp = (x + 1) % size;
-      const dX = ((bData[(y * size + xp) * 4] - bData[(y * size + xm) * 4]) / 255) * 3.4;
-      const dY = ((bData[(yp * size + x) * 4] - bData[(ym * size + x) * 4]) / 255) * 3.4;
+      const dX = ((bData[(y * size + xp) * 4] - bData[(y * size + xm) * 4]) / 255) * 2.1;
+      const dY = ((bData[(yp * size + x) * 4] - bData[(ym * size + x) * 4]) / 255) * 2.1;
       const inv = 1 / Math.hypot(-dX, -dY, 1);
       const idx = (y * size + x) * 4;
       nImg.data[idx] = Math.round((-dX * inv * 0.5 + 0.5) * 255);
@@ -346,10 +410,10 @@ export function createPlushFurPbrSet(): PbrTextureSet {
   }
   nCtx.putImageData(nImg, 0, 0);
 
-  const map = configureRepeat(new THREE.CanvasTexture(cCanvas), true);
-  const bumpMap = configureRepeat(new THREE.CanvasTexture(bCanvas), false);
-  const normalMap = configureRepeat(new THREE.CanvasTexture(nCanvas), false);
-  const roughnessMap = configureRepeat(new THREE.CanvasTexture(rCanvas), false);
+  const map = configureRepeat(new THREE.CanvasTexture(cCanvas), true, clampedAniso);
+  const bumpMap = configureRepeat(new THREE.CanvasTexture(bCanvas), false, clampedAniso);
+  const normalMap = configureRepeat(new THREE.CanvasTexture(nCanvas), false, clampedAniso);
+  const roughnessMap = configureRepeat(new THREE.CanvasTexture(rCanvas), false, clampedAniso);
 
   return {
     map,

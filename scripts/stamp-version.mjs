@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '將「結束潛水」按鈕移出橫向捲動容器，在手機直式（390×844）頂部右側真正固定常駐，實測無需任何捲動即可一鍵點擊',
-  '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
+  'v4.0.0 水下渲染核心重構：以週期性 fBM 紋理、Trilinear Mipmap 與 Anisotropy 上限 8 根除遠景海圖暗色髒點與摩爾紋',
+  '升級 Beer-Lambert 深度與視距雙重衰減、柔和雙層世界空間動態焦散、微光束與自然去飽和珊瑚礁材質，並根除泰迪熊遍歷遞迴造成的 RangeError 零報錯',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '将「结束潜水」按钮移出横向滚动容器，在手机竖屏（390×844）顶部右侧真正固定常驻，实测无需任何滚动即可一键点击',
-    '双重调试验证与 Web／Android APK／iOS 同步构建',
+    'v4.0.0 水下渲染核心重构：以周期性 fBM 纹理、Trilinear Mipmap 与 Anisotropy 上限 8 根除远景海图暗色脏点与摩尔纹',
+    '升级 Beer-Lambert 深度与视距双重衰减、柔和双层世界空间动态焦散、微光束与自然去饱和珊瑚礁材质，并根除泰迪熊遍历递归造成的 RangeError 零报错',
   ],
   ja: [
-    '「終了」ボタンを横スクロール領域の外に配置し、スマホ縦画面（390×844）右上に完全固定（スクロール不要）',
-    '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
+    'v4.0.0 水中レンダリング基盤を刷新：周期的 fBM ノイズ・トリリニア Mipmap・異方性フィルタリング（上限 8）で遠景の暗色ノイズやモアレを解消',
+    'Beer-Lambert 深度・距離二重減衰、滑らかな二層コースティクス、自然な低彩度サンゴ質感へ強化し、テディベア再帰バグ（RangeError）を完全修正',
   ],
   en: [
-    'Moved End Dive button outside the horizontal scroller so it stays genuinely pinned on the right edge in mobile portrait (390×844)',
-    'Completed double-debug checks and synced Web, Android APK & iOS builds',
+    'v4.0.0 Rendering Core Refactor: periodic fBM textures, trilinear mipmaps, capped anisotropy (<=8), tightened depth buffer & Z-fighting removal eliminate far-distance dark speckles',
+    'Upgraded Beer-Lambert depth/distance attenuation, soft dual-layer caustics, desaturated reef materials, removed floating polyhedra & fixed teddy-bear traverse RangeError',
   ],
   fr: [
-    'Bouton Fin de Plongée déplacé hors du conteneur défilant pour rester toujours fixe à droite en mode portrait (390×844)',
-    'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
+    'Refonte du moteur de rendu v4.0.0 : bruit fBM périodique, mipmaps trilinéaires, anisotropie (<=8) et suppression du Z-fighting éliminant les taches sombres à distance',
+    'Atténuation Beer-Lambert profondeur/distance, caustiques douces double couche, coraux naturels désaturés et correction du RangeError de récursion',
   ],
 };
 

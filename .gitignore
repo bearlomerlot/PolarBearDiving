@@ -6,3 +6,9 @@ google-apps-script/PolarBearDiving_Mobile.html
 tsconfig.tsbuildinfo
 .DS_Store
 *.log
+android/.gradle/
+android/build/
+android/app/build/
+ios/App/build/
+versions/
+releases/

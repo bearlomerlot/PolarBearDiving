@@ -18,13 +18,17 @@ import {
 } from '../types/dive';
 import { loadBlenderAssetOrFallback } from './blenderAssetLoader';
 import { createInlinedDiverInstance, DiverInstanceHandle } from './diverModelLoader';
-import { instantiateNormalizedGlb } from './glbInlineCache';
+import {
+  configureTextureQuality,
+  instantiateNormalizedGlb,
+  setGlobalMaxAnisotropy,
+} from './glbInlineCache';
 import {
   MarineGlbKey,
   tryExtractMarineGlbGeometry,
   tryInstantiateMarineGlb,
 } from './marineAssetRegistry';
-import { createCausticTexture, createPlushFurPbrSet, createProceduralPbrSet } from './pbrTextures';
+import { createPlushFurPbrSet, createProceduralPbrSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
   applyFinFlexShader,
@@ -52,7 +56,6 @@ import { getSeabedHeight } from '../engine/reefObstacles';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
 import { recordTelemetryEvent } from '../engine/telemetryQueue';
 import blenderPanoUrl from '../assets/kenting_hd_360.jpg';
-import turtleGlbUrl from '../assets/turtle.glb?inline';
 import reefCoralGlbUrl from '../assets/reef_coral.glb?inline';
 
 export interface LivePhotoResult {
@@ -110,7 +113,8 @@ function buildOceanEnvironmentGroup(
   site: DiveSite,
   entryMethod: EntryMethod,
   qCfg: UnderwaterQualityConfig,
-  uwUniforms?: UnderwaterOpticsUniforms
+  uwUniforms?: UnderwaterOpticsUniforms,
+  maxAniso = 8
 ): THREE.Group {
   const env = new THREE.Group();
   const floorDepth = -site.maxDepthM + 2;
@@ -161,25 +165,27 @@ function buildOceanEnvironmentGroup(
   const sandPbr = createProceduralPbrSet(
     'sand',
     isVolcanicSite ? '#475569' : site.panorama.palette.seabed,
-    isVolcanicSite ? '#334155' : '#e7d5b5'
+    isVolcanicSite ? '#334155' : '#dfd0b4',
+    maxAniso
   );
   sandPbr.map.repeat.set(9, 9);
   sandPbr.bumpMap.repeat.set(9, 9);
   sandPbr.normalMap.repeat.set(9, 9);
   sandPbr.roughnessMap.repeat.set(9, 9);
-  sandPbr.map.anisotropy = 4;
-  sandPbr.normalMap.anisotropy = 4;
-  sandPbr.roughnessMap.anisotropy = 4;
   const seabedMat = new THREE.MeshStandardMaterial({
     map: sandPbr.map,
     normalMap: sandPbr.normalMap,
-    normalScale: new THREE.Vector2(0.92, 0.92),
+    normalScale: new THREE.Vector2(0.72, 0.72),
     roughnessMap: sandPbr.roughnessMap,
-    roughness: 0.9,
-    metalness: 0.02,
+    roughness: 0.92,
+    metalness: 0.0,
     vertexColors: true,
+    side: THREE.FrontSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 2,
   });
-  if (uwUniforms) applyBeerLambertUnderwaterShader(seabedMat, uwUniforms, 0.44);
+  if (uwUniforms) applyBeerLambertUnderwaterShader(seabedMat, uwUniforms, 0.36);
     const seabed = new THREE.Mesh(geo, seabedMat);
     seabed.position.y = floorDepth;
     seabed.receiveShadow = true;
@@ -194,13 +200,16 @@ function buildOceanEnvironmentGroup(
       groundAtZero: false,
     })
       .then(({ model }) => {
-        model.position.set(0, floorDepth + (site.id === 'kenting-outlet' ? 7.0 : -0.8), 0);
+        model.position.set(0, floorDepth + (site.id === 'kenting-outlet' ? 7.0 : -0.65), 0);
         if (uwUniforms) {
           model.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
               const m = (child as THREE.Mesh).material;
               if (m instanceof THREE.MeshStandardMaterial) {
-                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.32);
+                m.roughness = Math.max(m.roughness, 0.78);
+                m.metalness = Math.min(m.metalness, 0.12);
+                m.side = THREE.FrontSide;
+                applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28);
               }
             }
           });
@@ -271,23 +280,21 @@ function buildOceanEnvironmentGroup(
       })
       .catch(() => {});
 
-  // 2. Pure `.glb` Dense Multi-Color Coral Reefs (zero procedural sprite cards or spheres)
-  const coralColors = ['#fb7185', '#f97316', '#facc15', '#a855f7', '#14b8a6', '#ec4899'];
-  const coralPbrs = coralColors.map((c) => createProceduralPbrSet('coral', c, '#fef3c7'));
-  const rockPbr = createProceduralPbrSet('rock', '#52606d', '#1f5e56');
+  // 2. Natural Desaturated Multi-Species Coral Reefs & Limestone/Basalt Outcrops
+  const coralColors = ['#b3624c', '#a85d6e', '#be9352', '#78587d', '#3c8282', '#9e5045'];
+  const coralPbrs = coralColors.map((c) => createProceduralPbrSet('coral', c, '#d4c2a8', maxAniso));
+  const rockPbr = createProceduralPbrSet('rock', '#52606b', '#2b5954', maxAniso);
   rockPbr.map.repeat.set(3, 3);
   rockPbr.normalMap.repeat.set(3, 3);
   rockPbr.roughnessMap.repeat.set(3, 3);
-  rockPbr.map.anisotropy = 4;
-  rockPbr.normalMap.anisotropy = 4;
-  rockPbr.roughnessMap.anisotropy = 4;
   const rockBaseMat = new THREE.MeshStandardMaterial({
     map: rockPbr.map,
     normalMap: rockPbr.normalMap,
-    normalScale: new THREE.Vector2(0.95, 0.95),
+    normalScale: new THREE.Vector2(0.8, 0.8),
     roughnessMap: rockPbr.roughnessMap,
-    roughness: 0.88,
-    side: THREE.DoubleSide,
+    roughness: 0.9,
+    metalness: 0.0,
+    side: THREE.FrontSide,
   });
   if (uwUniforms) applyBeerLambertUnderwaterShader(rockBaseMat, uwUniforms, 0.24);
 
@@ -330,11 +337,15 @@ function buildOceanEnvironmentGroup(
             const m = (child as THREE.Mesh).material;
             if (m instanceof THREE.MeshStandardMaterial && m.name !== 'Reef_Rock') {
               const cloned = m.clone();
-              cloned.color.lerp(new THREE.Color(accentHex), 0.55);
-              if (uwUniforms) applyBeerLambertUnderwaterShader(cloned, uwUniforms, 0.16);
+              cloned.color.lerp(new THREE.Color(accentHex), 0.42);
+              cloned.roughness = Math.max(cloned.roughness, 0.82);
+              cloned.metalness = 0.0;
+              if (uwUniforms) applyBeerLambertUnderwaterShader(cloned, uwUniforms, 0.18, 0.0, 0.22);
               (child as THREE.Mesh).material = cloned;
             } else if (m instanceof THREE.MeshStandardMaterial && uwUniforms) {
               const cloned = m.clone();
+              cloned.roughness = Math.max(cloned.roughness, 0.88);
+              cloned.metalness = 0.0;
               applyBeerLambertUnderwaterShader(cloned, uwUniforms, 0.2);
               (child as THREE.Mesh).material = cloned;
             }
@@ -347,25 +358,25 @@ function buildOceanEnvironmentGroup(
     env.add(oasis);
   }
 
-  // Dense Pure-GLB Coral Reef Carpet via InstancedMesh across 5 `.glb` coral species
+  // Natural reef palette (muted terracotta, dusty rose, ochre, plum, sage, teal — zero neon plastic)
   const vibrantCoralPalette = [
-    '#fb7185',
-    '#f97316',
-    '#facc15',
-    '#a855f7',
-    '#14b8a6',
-    '#ec4899',
-    '#f43f5e',
-    '#38bdf8',
+    '#b86d58',
+    '#c4845e',
+    '#bfa063',
+    '#87678c',
+    '#4d8a88',
+    '#ae6c78',
+    '#a35d56',
+    '#6e8f70',
   ];
   // 2A. Hybrid Extended Coral & Benthic Carpet (7 species: staghorn, seafan, anemone, rose, whip, crinoid, seagrass)
-  const staghornTex = createCoralSpriteTexture('staghorn');
-  const seafanTex = createCoralSpriteTexture('seafan');
-  const anemoneTex = createCoralSpriteTexture('anemone');
-  const roseTex = createCoralSpriteTexture('rose');
-  const whipTex = createCoralSpriteTexture('whip');
-  const crinoidTex = createCoralSpriteTexture('crinoid');
-  const seagrassTex = createCoralSpriteTexture('seagrass');
+  const staghornTex = createCoralSpriteTexture('staghorn', maxAniso);
+  const seafanTex = createCoralSpriteTexture('seafan', maxAniso);
+  const anemoneTex = createCoralSpriteTexture('anemone', maxAniso);
+  const roseTex = createCoralSpriteTexture('rose', maxAniso);
+  const whipTex = createCoralSpriteTexture('whip', maxAniso);
+  const crinoidTex = createCoralSpriteTexture('crinoid', maxAniso);
+  const seagrassTex = createCoralSpriteTexture('seagrass', maxAniso);
   const coralSwayAmps = [0.04, 0.16, 0.18, 0.03, 0.22, 0.18, 0.24];
   const spriteCoralMats = [
     staghornTex,
@@ -378,12 +389,13 @@ function buildOceanEnvironmentGroup(
   ].map((tex, idx) => {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      alphaTest: 0.14,
+      alphaTest: 0.2,
       alphaToCoverage: true,
       side: THREE.DoubleSide,
-      roughness: 0.72,
+      roughness: 0.84,
+      metalness: 0.0,
     });
-    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.16, coralSwayAmps[idx], 0.36);
+    if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.16, coralSwayAmps[idx], 0.26);
     return mat;
   });
 
@@ -467,7 +479,8 @@ function buildOceanEnvironmentGroup(
         inst.setMatrixAt(i, coralDummy.matrix);
 
         coralTint.set(vibrantCoralPalette[(i + mIdx * 2) % vibrantCoralPalette.length]);
-        coralTint.lerp(new THREE.Color('#ffffff'), 0.18);
+        coralTint.offsetHSL((hash01(seed + 7) - 0.5) * 0.06, -0.05 + (hash01(seed + 8) - 0.5) * 0.08, (hash01(seed + 9) - 0.5) * 0.1);
+        coralTint.lerp(new THREE.Color('#d8d2c5'), 0.16);
         inst.setColorAt(i, coralTint);
       }
       inst.instanceMatrix.needsUpdate = true;
@@ -521,10 +534,12 @@ function buildOceanEnvironmentGroup(
     const moundMat = new THREE.MeshStandardMaterial({
       map: coralPbrs[0].map,
       normalMap: coralPbrs[0].normalMap,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughness: 0.72,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: coralPbrs[0].roughnessMap,
+      roughness: 0.84,
+      metalness: 0.0,
     });
-    if (uwUniforms) applyBeerLambertUnderwaterShader(moundMat, uwUniforms, 0.24);
+    if (uwUniforms) applyBeerLambertUnderwaterShader(moundMat, uwUniforms, 0.24, 0.0, 0.22);
     const moundInst = new THREE.InstancedMesh(moundGeo, moundMat, moundCount);
     moundInst.receiveShadow = true;
     const moundYOffsets = new Float32Array(moundCount);
@@ -552,12 +567,12 @@ function buildOceanEnvironmentGroup(
     surfaceSnapMeshes.push({ inst: moundInst, yOffsets: moundYOffsets });
     env.add(moundInst);
 
-    // Hero 3D `.glb` coral accents across 4 distinct species (staghorn, seafan, table/rose, anemone)
+    // Hero 3D `.glb` coral accents across 4 distinct species (natural desaturated tones)
     const heroCoralSlots: { key: MarineGlbKey; hex: string; offsetSeed: number }[] = [
-      { key: 'coralStaghornOrange', hex: '#f97316', offsetSeed: 21000 },
-      { key: 'coralSeafanPink', hex: '#ec4899', offsetSeed: 23000 },
-      { key: 'coralTableTeal', hex: '#fb7185', offsetSeed: 25000 },
-      { key: 'coralAnemonePurple', hex: '#a855f7', offsetSeed: 27000 },
+      { key: 'coralStaghornOrange', hex: '#b36a52', offsetSeed: 21000 },
+      { key: 'coralSeafanPink', hex: '#a46170', offsetSeed: 23000 },
+      { key: 'coralTableTeal', hex: '#528784', offsetSeed: 25000 },
+      { key: 'coralAnemonePurple', hex: '#7b5c82', offsetSeed: 27000 },
     ];
     heroCoralSlots.forEach(({ key, hex, offsetSeed }, sIdx) => {
       tryExtractMarineGlbGeometry(key, false, true).then((glbGeo) => {
@@ -565,9 +580,10 @@ function buildOceanEnvironmentGroup(
         const perSlot = Math.max(8, Math.floor(heroGlbCoralCount / heroCoralSlots.length));
         const mat = new THREE.MeshStandardMaterial({
           color: hex,
-          roughness: 0.68,
+          roughness: 0.82,
+          metalness: 0.0,
         });
-        if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.2);
+        if (uwUniforms) applyBeerLambertUnderwaterShader(mat, uwUniforms, 0.2, 0.0, 0.24);
         const inst = new THREE.InstancedMesh(glbGeo, mat, perSlot);
         const heroYOffsets = new Float32Array(perSlot);
         for (let i = 0; i < perSlot; i++) {
@@ -701,8 +717,22 @@ function buildOceanEnvironmentGroup(
 
   // 12m+ Swim-Through Sea Cave Tunnel in EVERY dive site (and 16m Sapphire Blue Cave in Okinawa)
   const isBlueCave = site.id === 'okinawa-blue-cave';
+  const applyTerrainOptics = (rootObj: THREE.Object3D, caustics = 0.24) => {
+    if (!uwUniforms) return;
+    rootObj.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const m = (child as THREE.Mesh).material;
+        if (m instanceof THREE.MeshStandardMaterial) {
+          m.roughness = Math.max(m.roughness, 0.8);
+          m.metalness = Math.min(m.metalness, 0.1);
+          applyBeerLambertUnderwaterShader(m, uwUniforms, caustics);
+        }
+      }
+    });
+  };
   tryInstantiateMarineGlb('seaCaveTunnel', isBlueCave ? 16.0 : 12.5, { groundAtZero: true }).then((loaded) => {
     if (!loaded) return;
+    applyTerrainOptics(loaded.model, 0.22);
     const cx = isBlueCave ? 0 : 12;
     const cz = isBlueCave ? -14 : -20;
     const cy = floorDepth + getSeabedHeight(cx, cz, site, entryMethod) - 0.25;
@@ -774,6 +804,7 @@ function buildOceanEnvironmentGroup(
   caveCoords.forEach(([cx, cz, rotY]) => {
     tryInstantiateMarineGlb('seaCave', 11.0, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
+      applyTerrainOptics(loaded.model, 0.22);
       const cy = floorDepth + getSeabedHeight(cx, cz, site, entryMethod) - 0.35;
       loaded.model.position.set(cx, cy, cz);
       loaded.model.rotation.y = rotY;
@@ -814,11 +845,12 @@ function buildOceanEnvironmentGroup(
     alphaTest: 0.35,
     transparent: false,
     side: THREE.DoubleSide,
-    roughness: 0.76,
+    roughness: 0.84,
+    metalness: 0.0,
   });
-  if (uwUniforms) applyBeerLambertUnderwaterShader(meadowMat, uwUniforms, 0.22);
+  if (uwUniforms) applyBeerLambertUnderwaterShader(meadowMat, uwUniforms, 0.2, 0.16, 0.18);
   const meadowInst = new THREE.InstancedMesh(meadowGeo, meadowMat, meadowCount);
-  const meadowPalette = ['#15803d', '#16a34a', '#22c55e', '#4d7c0f', '#0d9488'];
+  const meadowPalette = ['#23523a', '#2d6346', '#3a7250', '#4a6b3d', '#285e58'];
   let placedMeadow = 0;
   for (let i = 0; i < meadowCount * 2 && placedMeadow < meadowCount; i++) {
     const seed = 79000 + i;
@@ -850,6 +882,7 @@ function buildOceanEnvironmentGroup(
   // 2F. Massive Impassable Rock Monolith Plateau on EVERY dive site (-15, -18)
   tryInstantiateMarineGlb('seaRock2', 12.5, { groundAtZero: true }).then((loaded) => {
     if (!loaded) return;
+    applyTerrainOptics(loaded.model, 0.24);
     const rx = -15;
     const rz = -18;
     const ry = floorDepth + getSeabedHeight(rx, rz, site, entryMethod) - 0.5;
@@ -861,44 +894,52 @@ function buildOceanEnvironmentGroup(
   // 2G. Easter Egg: Fluffy Furry Giant Teddy Bear (3.0m) on EVERY dive site seabed!
   tryInstantiateMarineGlb('teddyBear', 3.0, { groundAtZero: true }).then((loaded) => {
     if (!loaded) return;
-    const furPbr = createPlushFurPbrSet();
+    const furPbr = createPlushFurPbrSet(maxAniso);
     const tx = 6.5;
     const tz = -11.5;
     const ty = floorDepth + getSeabedHeight(tx, tz, site, entryMethod) - 0.1;
 
+    // Collect target meshes first — NEVER call m.add() inside Object3D.traverse() (causes infinite recursion!)
+    const furTargets: THREE.Mesh[] = [];
     loaded.model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
         const nameLower = (m.name || '').toLowerCase();
         const isDarkAccent = nameLower.includes('eye') || nameLower.includes('nose') || nameLower.includes('brow');
         if (!isDarkAccent) {
-          const plushMat = new THREE.MeshStandardMaterial({
-            map: furPbr.map,
-            normalMap: furPbr.normalMap,
-            normalScale: new THREE.Vector2(1.4, 1.4),
-            roughnessMap: furPbr.roughnessMap,
-            roughness: 0.94,
-            metalness: 0.0,
-          });
-          if (uwUniforms) applyBeerLambertUnderwaterShader(plushMat, uwUniforms, 0.22, 0.0, 0.18);
-          m.material = plushMat;
-
-          // Outer fuzzy fur-halo shell for soft plush silhouette
-          const haloMat = new THREE.MeshStandardMaterial({
-            map: furPbr.map,
-            color: '#c18c58',
-            roughness: 0.98,
-            transparent: true,
-            opacity: 0.26,
-            depthWrite: false,
-            side: THREE.FrontSide,
-          });
-          const furHalo = new THREE.Mesh(m.geometry, haloMat);
-          furHalo.scale.setScalar(1.045);
-          m.add(furHalo);
+          furTargets.push(m);
         }
       }
     });
+
+    const plushMat = new THREE.MeshStandardMaterial({
+      map: furPbr.map,
+      normalMap: furPbr.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: furPbr.roughnessMap,
+      roughness: 0.94,
+      metalness: 0.0,
+    });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(plushMat, uwUniforms, 0.2, 0.0, 0.16);
+
+    const haloMat = new THREE.MeshStandardMaterial({
+      map: furPbr.map,
+      color: '#b88656',
+      roughness: 0.98,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+
+    for (const m of furTargets) {
+      m.material = plushMat;
+      const furHalo = new THREE.Mesh(m.geometry, haloMat);
+      furHalo.scale.setScalar(1.045);
+      furHalo.castShadow = false;
+      m.add(furHalo);
+    }
 
     loaded.model.position.set(tx, ty, tz);
     loaded.model.rotation.y = -0.45;
@@ -944,6 +985,7 @@ function buildOceanEnvironmentGroup(
   if (site.id === 'christ-of-the-abyss') {
     tryInstantiateMarineGlb('christAbyss', 8.8, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
+      applyTerrainOptics(loaded.model, 0.26);
       const cy = floorDepth + getSeabedHeight(0, -14, site, entryMethod) - 0.2;
       loaded.model.position.set(0, cy, -14);
       env.add(loaded.model);
@@ -1061,7 +1103,9 @@ function buildOceanEnvironmentGroup(
  */
 function buildSpecies3DMesh(
   inst: SpawnedSpeciesInstance,
-  site: DiveSite
+  site: DiveSite,
+  uwUniforms?: UnderwaterOpticsUniforms,
+  maxAniso = 8
 ): {
   group: THREE.Group;
   bodyMat: THREE.MeshStandardMaterial;
@@ -1072,6 +1116,17 @@ function buildSpecies3DMesh(
   const animParts: THREE.Object3D[] = [];
   const mixerHolder: { mixer: THREE.AnimationMixer | null } = { mixer: null };
   const attachGlbWithAnim = (model: THREE.Object3D, animations: THREE.AnimationClip[]) => {
+    if (uwUniforms) {
+      model.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const m = (child as THREE.Mesh).material;
+          if (m instanceof THREE.MeshStandardMaterial) {
+            m.roughness = Math.max(0.38, Math.min(m.roughness, 0.72));
+            applyBeerLambertUnderwaterShader(m, uwUniforms, 0.26, 0.0, 0.34);
+          }
+        }
+      });
+    }
     spGroup.clear();
     animParts.length = 0;
     spGroup.add(model);
@@ -1102,7 +1157,7 @@ function buildSpecies3DMesh(
 
   if (inst.species.id === 'green-sea-turtle') {
     // Realistic Sea Turtle: teardrop scute carapace, tapered neck, elongated head, contoured paddle flippers
-    const shellPbr = createProceduralPbrSet('organic-shell', '#3f6212', '#d97706');
+    const shellPbr = createProceduralPbrSet('organic-shell', '#3f6212', '#b47428', maxAniso);
     const shellMat = new THREE.MeshPhysicalMaterial({
       map: shellPbr.map,
       bumpMap: shellPbr.bumpMap,
@@ -1166,14 +1221,20 @@ function buildSpecies3DMesh(
     rr.rotation.y = Math.PI + 0.75;
     spGroup.add(rl, rr);
 
-    // Override with real turtle.glb (rotated -90 deg so head aligns with +X forward) & built-in Swim Cycle
-    tryInstantiateMarineGlb('turtle', s * 2.35, { yawOffsetRad: -Math.PI / 2 }).then((loaded) => {
+    // Override with real turtle.glb (calibrated ~1.1-1.35m relative to 1.75m diver) & built-in Swim Cycle
+    tryInstantiateMarineGlb('turtle', s * 1.35, { yawOffsetRad: -Math.PI / 2 }).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
+      if (loaded.animations.length === 0) {
+        const fl = loaded.model.getObjectByName('Flipper_FL');
+        const fr = loaded.model.getObjectByName('Flipper_FR');
+        if (fl) animParts.push(fl);
+        if (fr) animParts.push(fr);
+      }
     });
   } else if (inst.species.id === 'reef-manta') {
     // Sculpted 3D Spotted Eagle Ray / Reef Manta with curved pectoral wings, pale belly, cephalic lobes & whip tail
-    const mantaTex = createMantaSpottedTexture();
+    const mantaTex = createMantaSpottedTexture(maxAniso);
     const mantaMat = new THREE.MeshPhysicalMaterial({
       map: mantaTex,
       roughness: 0.34,
@@ -1259,8 +1320,8 @@ function buildSpecies3DMesh(
     tail.position.set(-s * 1.12, -s * 0.02, 0);
     spGroup.add(tail);
 
-    // Optional external manta_ray.glb override via MarineAssetRegistry
-    tryInstantiateMarineGlb('mantaRay', s * 2.4).then((loaded) => {
+    // Optional external manta_ray.glb override via MarineAssetRegistry (calibrated ~2.8-3.6m wingspan)
+    tryInstantiateMarineGlb('mantaRay', s * 1.45).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
       const wL = loaded.model.getObjectByName('Wing_L');
@@ -1457,10 +1518,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     scene.fog = new THREE.FogExp2(site.panorama.palette.deep, 0.02);
 
     const camera = new THREE.PerspectiveCamera(
-      75,
+      72,
       container.clientWidth / Math.max(1, container.clientHeight),
-      0.1,
-      450
+      0.2,
+      260
     );
     camera.rotation.order = 'YXZ';
 
@@ -1471,10 +1532,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, qCfg.maxPixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, Math.min(2.0, qCfg.maxPixelRatio)));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.14;
     renderer.shadowMap.enabled = batterySaver ? false : qCfg.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // P5: Throttle shadow map updates to every 2nd frame to cut mobile GPU load
@@ -1482,8 +1543,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
 
-    const maxAniso =
-      qualityMode === 'high' ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 4;
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    setGlobalMaxAnisotropy(maxAniso);
 
     let composer: EffectComposer | null = null;
     let fxaaPass: ShaderPass | null = null;
@@ -1528,11 +1589,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     // 1. Custom GLSL Underwater Water Dome Shader (volumetric sunrays + Blender 360 blend)
     const blenderTexLoader = new THREE.TextureLoader();
     const blenderPanoTex = blenderTexLoader.load(blenderPanoUrl);
-    blenderPanoTex.colorSpace = THREE.SRGBColorSpace;
+    configureTextureQuality(blenderPanoTex, true, maxAniso);
     blenderPanoTex.mapping = THREE.EquirectangularReflectionMapping;
-    blenderPanoTex.anisotropy = maxAniso;
 
-    const panoGeo = new THREE.SphereGeometry(280, 48, 32);
+    const panoGeo = new THREE.SphereGeometry(215, 48, 32);
     const panoMat = createUnderwaterDomeShaderMaterial(
       site.panorama.palette.surface,
       site.panorama.palette.midwater,
@@ -1542,18 +1602,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const panoSphere = new THREE.Mesh(panoGeo, panoMat);
     scene.add(panoSphere);
 
-    // 2. Underwater PBR Lighting (Bright sunlit Hemisphere + Sun + Animated Caustic Projection + Flashlight)
-    const ambientLight = new THREE.HemisphereLight('#bae6fd', '#0e7490', 1.85);
+    // 2. Underwater PBR Lighting (Balanced sunlit Hemisphere + Sun + Shadow Anti-Acne Bias + Flashlight)
+    const ambientLight = new THREE.HemisphereLight('#bae6fd', '#155e75', 1.72);
     scene.add(ambientLight);
-    const sunLight = new THREE.DirectionalLight('#f8fafc', 2.65);
+    const sunLight = new THREE.DirectionalLight('#f8fafc', 2.45);
     sunLight.position.set(12, 42, 10);
     if (qCfg.enableShadows) {
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = qCfg.shadowMapSize;
       sunLight.shadow.mapSize.height = qCfg.shadowMapSize;
-      sunLight.shadow.radius = 2.5;
-      sunLight.shadow.bias = -0.0004;
-      sunLight.shadow.normalBias = 0.02;
+      sunLight.shadow.radius = 3.0;
+      sunLight.shadow.bias = -0.0006;
+      sunLight.shadow.normalBias = 0.065;
       sunLight.shadow.camera.near = 5;
       sunLight.shadow.camera.far = 90;
       const d = 28;
@@ -1564,24 +1624,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     }
     scene.add(sunLight);
 
-    const { texture: causticTex, update: updateCaustics } = createCausticTexture();
-    const causticPlane = new THREE.Mesh(
-      new THREE.CircleGeometry(240, 48),
-      new THREE.MeshBasicMaterial({
-        map: causticTex,
-        transparent: true,
-        opacity: 0.14,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      })
-    );
-    causticPlane.rotation.x = -Math.PI / 2;
-    causticPlane.position.y = -site.maxDepthM + 2.25;
-    scene.add(causticPlane);
-
     // Thermocline refraction shimmer boundary disc
     const thermoclineMat = createThermoclineShimmerMaterial();
     const thermoclineVeil = new THREE.Mesh(new THREE.CircleGeometry(36, 36), thermoclineMat);
@@ -1589,43 +1631,23 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     thermoclineVeil.position.y = -site.thermoclineDepthM;
     scene.add(thermoclineVeil);
 
-    // Particle Wave surface layer (particle_wave.glb) to smooth the water-sky surface transition
-    let particleWaveObj: THREE.Object3D | null = null;
-    tryInstantiateMarineGlb('particleWave', 115.0, { groundAtZero: false }).then((loaded) => {
-      if (!loaded || cancelled) return;
-      loaded.model.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          (child as THREE.Mesh).material = new THREE.MeshBasicMaterial({
-            color: site.panorama.palette.surface,
-            transparent: true,
-            opacity: 0.34,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          });
-        }
-      });
-      loaded.model.position.set(0, -0.3, 0);
-      particleWaveObj = loaded.model;
-      scene.add(loaded.model);
-    });
-
-    // Ocean Surface light/current layer (ocean_surface.glb) for realistic overhead water motion
+    // Subtle Ocean Surface light/current layer overhead (removed anomalous floating particleWave polyhedra)
     let oceanSurfaceObj: THREE.Object3D | null = null;
-    tryInstantiateMarineGlb('oceanSurface', 150.0, { groundAtZero: false }).then((loaded) => {
+    tryInstantiateMarineGlb('oceanSurface', 140.0, { groundAtZero: false }).then((loaded) => {
       if (!loaded || cancelled) return;
       loaded.model.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           (child as THREE.Mesh).material = new THREE.MeshBasicMaterial({
             color: site.panorama.palette.sunbeam,
             transparent: true,
-            opacity: 0.24,
+            opacity: 0.14,
             side: THREE.DoubleSide,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
           });
         }
       });
-      loaded.model.position.set(0, -0.22, 0);
+      loaded.model.position.set(0, -0.18, 0);
       oceanSurfaceObj = loaded.model;
       scene.add(loaded.model);
     });
@@ -1722,7 +1744,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     // 3. Seabed, Coral Garden & Boat/Shore Props (with Beer-Lambert optics + projected caustics)
     const _camForward = new THREE.Vector3();
     const uwUniforms = createUnderwaterOpticsUniforms();
-    const envGroup = buildOceanEnvironmentGroup(site, entryMethod, qCfg, uwUniforms);
+    uwUniforms.uFogColor.value.set(site.panorama.palette.deep);
+    const envGroup = buildOceanEnvironmentGroup(site, entryMethod, qCfg, uwUniforms, maxAniso);
     scene.add(envGroup);
 
     // 4. 5 Distinct InstancedMesh Fish Schools (5 draw calls total; subpolar sites use cold-water silver chromis schools)
@@ -1745,7 +1768,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     // 4B. Periodic Passing Regional School ("整片經過的魚群": 沙丁魚 / 雀鯛 / 飛魚群 / 寒帶銀鯡群)
     const passingCount = qualityMode === 'high' ? 220 : 120;
-    const passingTex = createFishSpriteTexture('chromis');
+    const passingTex = createFishSpriteTexture('chromis', maxAniso);
     const passingGeo = new THREE.SphereGeometry(0.5, 12, 8);
     const pPosAttr = passingGeo.attributes.position as THREE.BufferAttribute;
     const pUvAttr = passingGeo.attributes.uv as THREE.BufferAttribute;
@@ -1778,7 +1801,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const fishDummy = new THREE.Object3D();
 
     const fishBatches = fishSpecs.map((spec, bIdx) => {
-      const tex = createFishSpriteTexture(spec.kind);
+      const tex = createFishSpriteTexture(spec.kind, maxAniso);
       // 3D sculpted fusiform fish body (real Z thickness, no paper-thin flat plane!)
       const geo: THREE.BufferGeometry = new THREE.SphereGeometry(0.5, 14, 10);
       const posAttr = geo.attributes.position as THREE.BufferAttribute;
@@ -2098,55 +2121,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     }[] = [];
 
     speciesListRef.current.forEach((inst, i) => {
-      const { group: spGroup, bodyMat, animParts, mixerHolder } = buildSpecies3DMesh(inst, site);
+      const { group: spGroup, bodyMat, animParts, mixerHolder } = buildSpecies3DMesh(
+        inst,
+        site,
+        uwUniforms,
+        maxAniso
+      );
       spGroup.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const m = (child as THREE.Mesh).material;
           if (m instanceof THREE.MeshStandardMaterial) {
-            m.roughness = Math.min(m.roughness, 0.44);
-            applyBeerLambertUnderwaterShader(m, uwUniforms, 0.26, 0.0, 0.42);
+            m.roughness = Math.max(0.38, Math.min(m.roughness, 0.72));
+            applyBeerLambertUnderwaterShader(m, uwUniforms, 0.26, 0.0, 0.34);
           }
         }
       });
       spGroup.position.set(...inst.position);
       spGroup.userData = { type: 'species', instance: inst };
       scene.add(spGroup);
-
-      // Replace green-sea-turtle placeholder with Base64-inlined turtle.glb (+ Swim Cycle + Step 5 Caustics)
-      if (inst.species.id === 'green-sea-turtle') {
-        instantiateNormalizedGlb(turtleGlbUrl, inst.species.sizeM * 1.75, {
-          yawOffsetRad: -Math.PI / 2,
-          groundAtZero: false,
-        })
-          .then(({ model, animations }) => {
-            if (cancelled) return;
-            model.traverse((child) => {
-              if ((child as THREE.Mesh).isMesh) {
-                const m = (child as THREE.Mesh).material;
-                if (m instanceof THREE.MeshStandardMaterial) {
-                  m.roughness = Math.min(m.roughness, 0.42);
-                  applyBeerLambertUnderwaterShader(m, uwUniforms, 0.3, 0.0, 0.45);
-                }
-              }
-            });
-            spGroup.clear();
-            spGroup.add(model);
-            animParts.length = 0;
-            if (animations.length > 0) {
-              const mx = new THREE.AnimationMixer(model);
-              const act = mx.clipAction(animations[0]);
-              act.time = Math.random() * 1.5;
-              act.play();
-              mixerHolder.mixer = mx;
-            } else {
-              const fl = model.getObjectByName('Flipper_FL');
-              const fr = model.getObjectByName('Flipper_FR');
-              if (fl) animParts.push(fl);
-              if (fr) animParts.push(fr);
-            }
-          })
-          .catch(() => {});
-      }
 
       speciesMeshes.push({
         group: spGroup,
@@ -2157,28 +2149,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         animParts,
         mixerHolder,
       });
-    });
-
-    // 7B. Animated Surface Ocean Wave GLB overhead
-    let waveMixer: THREE.AnimationMixer | null = null;
-    tryInstantiateMarineGlb('oceanWave', 64.0, { groundAtZero: false }).then((loaded) => {
-      if (cancelled || !loaded) return;
-      loaded.model.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          const m = (child as THREE.Mesh).material;
-          if (m instanceof THREE.MeshStandardMaterial) {
-            m.transparent = true;
-            m.opacity = 0.42;
-            m.side = THREE.DoubleSide;
-          }
-        }
-      });
-      loaded.model.position.set(0, -0.15, 0);
-      scene.add(loaded.model);
-      if (loaded.animations.length > 0) {
-        waveMixer = new THREE.AnimationMixer(loaded.model);
-        waveMixer.clipAction(loaded.animations[0]).play();
-      }
     });
 
     // 8. Touch-Drag + Mouse-Drag 360° Look + Two-Hand Left-Thumb Dampening + Pinch-to-Zoom + Tap Raycasting
@@ -2358,14 +2328,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     // 9. Animation Loop
     let rafId = 0;
-    let lastPanoDraw = 0;
     let lastBuddyReportMs = 0;
     const camDir = new THREE.Vector3();
     const toSpecies = new THREE.Vector3();
     let spawnedChunks = 0;
     const dynamicChunks: THREE.Group[] = [];
     const MAX_DYNAMIC_CHUNKS = 6;
-    const chunkColors = ['#fb7185', '#f97316', '#facc15', '#a855f7', '#14b8a6', '#38bdf8'];
+    const chunkColors = ['#b86d58', '#c4845e', '#bfa063', '#87678c', '#4d8a88', '#6e8f70'];
 
     const spawnDynamicChunk = (chunkIdx: number, px: number, pz: number, headingRad: number) => {
       const chunk = new THREE.Group();
@@ -2418,8 +2387,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
     };
 
-    // 3rd-Person Player Diver + DPV Scooter Prop + Snell's Window + Trash Pickups
-    const neoprenePbr = createProceduralPbrSet('neoprene', '#1e293b', '#334155');
+    // 3rd-Person Player Diver + DPV Scooter Prop + Snell's Window + Grounded Debris Pickups
+    const neoprenePbr = createProceduralPbrSet('neoprene', '#1e293b', '#334155', maxAniso);
     neoprenePbr.normalMap.repeat.set(3, 3);
     neoprenePbr.roughnessMap.repeat.set(3, 3);
 
@@ -2431,8 +2400,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         map: contactShadowTex,
         color: '#010812',
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.42,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     diverContactShadow.rotation.x = -Math.PI / 2;
@@ -2541,16 +2513,19 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const dist = 12 + idx * 8;
       const tx = Math.cos(ang) * dist;
       const tz = Math.sin(ang) * dist - 8;
-      const ty = -site.maxDepthM + 2 + getSeabedHeight(tx, tz, site, entryMethod) + 0.35;
+      const ty = -site.maxDepthM + 2 + getSeabedHeight(tx, tz, site, entryMethod) + 0.14;
       const mesh = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.CylinderGeometry(0.11, 0.11, 0.34, 12),
         new THREE.MeshStandardMaterial({
-          color: '#fb923c',
-          emissive: '#ea580c',
-          emissiveIntensity: 0.55,
-          roughness: 0.4,
+          color: '#94a3b8',
+          emissive: '#38bdf8',
+          emissiveIntensity: 0.18,
+          roughness: 0.55,
+          metalness: 0.45,
         })
       );
+      mesh.rotation.z = Math.PI * 0.46;
+      mesh.rotation.y = idx * 1.1;
       mesh.position.set(tx, ty, tz);
       scene.add(mesh);
       return { mesh, collected: false };
@@ -2730,7 +2705,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       }
       const t = nowMs * 0.001;
-      if (waveMixer) waveMixer.update(0.016);
       const phys = physicsRef.current;
       const ctrl = controlsRef.current;
 
@@ -2843,7 +2817,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       snellMat.uniforms.uAmbientLight.value = phys.ambientLight;
       trashPickups.forEach((tp) => {
         if (tp.collected) return;
-        tp.mesh.rotation.y = t * 1.6;
+        tp.mesh.rotation.y += 0.006;
         if (Math.hypot(tp.mesh.position.x - phys.posX, tp.mesh.position.y + phys.depthM, tp.mesh.position.z - phys.posZ) < 2.5) {
           tp.collected = true;
           tp.mesh.visible = false;
@@ -2887,15 +2861,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       torchFillLight.position.copy(_torchPos).addScaledVector(_torchDir, 3.2);
       beamConeMesh.position.copy(_torchPos).addScaledVector(_torchDir, 11.2);
       beamConeMesh.quaternion.setFromUnitVectors(_coneAxis, _torchDir);
-
-      if (nowMs - lastPanoDraw > qCfg.causticUpdateIntervalMs) {
-        lastPanoDraw = nowMs;
-        updateCaustics(t);
-      }
-      causticPlane.visible = !phys.isNightDive && phys.depthM < 24;
-      const causticDepthFade = Math.max(0.01, (22 - phys.depthM) / 22);
-      (causticPlane.material as THREE.MeshBasicMaterial).opacity =
-        Math.max(0.01, phys.ambientLight * causticDepthFade * 0.11);
 
       if (lutPass) {
         lutPass.uniforms['uDepthRatio'].value = THREE.MathUtils.clamp(phys.depthM / Math.max(10, site.maxDepthM), 0, 1);
@@ -2947,22 +2912,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
       // Night dive, dynamic weather lighting, angel light shimmer & random 5m-50m visibility fog
       const lightLvl = phys.ambientLight * caveShade;
-      const waveShimmer = 0.94 + 0.12 * Math.sin(t * 1.45) + 0.05 * Math.cos(t * 2.3);
-      ambientLight.intensity = phys.isNightDive ? 0.06 : (0.95 + lightLvl * 1.4) * waveShimmer;
-      sunLight.intensity = phys.isNightDive ? 0.04 : (0.72 + lightLvl * 1.85) * waveShimmer;
-      if (particleWaveObj) {
-        particleWaveObj.position.x = phys.posX * 0.85;
-        particleWaveObj.position.z = phys.posZ * 0.85;
-        particleWaveObj.position.y = -0.3 + Math.sin(t * 1.1) * 0.14;
-      }
+      const waveShimmer = 0.96 + 0.08 * Math.sin(t * 1.45) + 0.04 * Math.cos(t * 2.3);
+      ambientLight.intensity = phys.isNightDive ? 0.08 : (0.95 + lightLvl * 1.25) * waveShimmer;
+      sunLight.intensity = phys.isNightDive ? 0.04 : (0.72 + lightLvl * 1.72) * waveShimmer;
       if (oceanSurfaceObj) {
         oceanSurfaceObj.position.x = phys.posX * 0.9;
         oceanSurfaceObj.position.z = phys.posZ * 0.9;
-        oceanSurfaceObj.position.y = -0.22 + Math.cos(t * 0.9) * 0.1;
-        oceanSurfaceObj.rotation.y = Math.sin(t * 0.15) * 0.08;
+        oceanSurfaceObj.position.y = -0.18 + Math.cos(t * 0.9) * 0.08;
+        oceanSurfaceObj.rotation.y = Math.sin(t * 0.15) * 0.06;
       }
 
-      // V1: Animate dynamic Flowing Angel Light (水中流光) curtains with P1 distance culling & cave occlusion
+      // V1: Animate subtle slanted volumetric God Rays (水中流光) with distance culling & cave occlusion
       if (inDarkCave) snellDisc.visible = false;
       angelShafts.forEach((s) => {
         const distFromCam = Math.hypot(s.mesh.position.x - phys.posX, s.mesh.position.z - phys.posZ);
@@ -2971,9 +2931,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         s.mesh.position.x = phys.posX * 0.65 + s.baseX + Math.sin(t * 0.55 + s.phase) * 2.4;
         s.mesh.position.z = phys.posZ * 0.65 + s.baseZ + Math.cos(t * 0.48 + s.phase) * 2.4;
         s.mesh.rotation.z = -0.16 + Math.sin(t * 0.62 + s.phase) * 0.08;
-        const depthFade = Math.max(0.08, 1 - phys.depthM / (site.maxDepthM * 1.2));
+        const depthFade = Math.max(0.06, 1 - phys.depthM / (site.maxDepthM * 1.15));
         s.mat.uniforms.uTime.value = t;
-        s.mat.uniforms.uOpacity.value = lightLvl * depthFade * (0.36 + 0.18 * Math.sin(t * 1.45 + s.phase));
+        s.mat.uniforms.uOpacity.value = lightLvl * depthFade * (0.20 + 0.09 * Math.sin(t * 1.45 + s.phase));
       });
 
       // Keep DSMB buoy floating in front of diver when deployed
@@ -2989,9 +2949,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       fogObj.color.set(
         phys.isNightDive ? '#020617' : phys.lowVisibilityActive ? '#164e63' : site.panorama.palette.deep
       );
-      const baseVisFog = THREE.MathUtils.clamp(0.85 / Math.max(5, site.visibilityM), 0.011, 0.044);
+      const depthFogScale = 1.0 + Math.min(0.45, phys.depthM / 45);
+      const baseVisFog = THREE.MathUtils.clamp((0.88 / Math.max(5, site.visibilityM)) * depthFogScale, 0.013, 0.048);
       const targetFog = phys.lowVisibilityActive ? 0.095 : baseVisFog;
       fogObj.density += (targetFog - fogObj.density) * 0.05;
+      uwUniforms.uFogColor.value.copy(fogObj.color);
+      uwUniforms.uFogDensity.value = fogObj.density;
 
       // Low beam stays gentle & warm; High beam shines noticeably brighter & farther (UV / Video Light gear reflected)
       const hasVideoLight = equippedGearSetRef.current.has('video-light-5000');
@@ -3475,9 +3438,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           group.position.x = nextX;
           group.position.z = nextZ;
           const rawY = basePos.y + Math.sin(t * 0.7 + phase) * 0.6;
-          // Turtles, Manta Rays, and Reef Sharks glide above coral canopy (never inside corals)
+          // Turtles, Manta Rays, and Reef Sharks glide cleanly above coral canopy (never clipping reef)
+          const clearanceM = instance.species.id === 'reef-manta' ? 3.4 : 2.9;
           const minPelagicY =
-            -site.maxDepthM + 2 + getSeabedHeight(nextX, nextZ, site, entryMethod) + 2.8;
+            -site.maxDepthM + 2 + getSeabedHeight(nextX, nextZ, site, entryMethod) + clearanceM;
           group.position.y = Math.max(minPelagicY, rawY);
           const vx = nextX - prevX;
           const vz = nextZ - prevZ;

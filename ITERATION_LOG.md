@@ -1,0 +1,23 @@
+# PolarBearDiving Iteration Log (`ITERATION_LOG.md`)
+
+## Round 1 — `v.4.0.0` (2026-12-28 01:00 +09:00)
+### Completed
+1. **Far-Distance Dark Speckles & Z-Fighting Eliminated (Code Complete):**
+   - `src/scene/pbrTextures.ts`: Replaced per-pixel white `pseudoNoise` with band-limited quintic periodic 2D fBM noise, 3×3 Sobel normals, lifted AO floor (`0.68–0.76`), explicit `SRGBColorSpace` vs `NoColorSpace`, clamped `anisotropy <= 8`.
+   - `src/scene/glbInlineCache.ts`, `src/scene/blenderAssetLoader.ts`, `src/scene/organicMarineTextures.ts`: Unified `configureTextureQuality()` enforcing trilinear mipmaps (`LinearMipmapLinearFilter`), `LinearFilter`, `anisotropy <= 8`, and sRGB/linear separation across all `.glb` and sprite assets.
+   - `src/scene/DiveSceneCanvas.tsx`: Tightened camera `near = 0.2, far = 260`, dome radius `215`, removed coplanar `causticPlane` + CPU Voronoi rasterizer, added `polygonOffset` on seabed & contact shadows, switched rocks/terrain to `FrontSide`, tuned shadow bias (`-0.0006` / `normalBias = 0.065`).
+2. **Underwater Optics, Natural Corals & Zero-Error Runtime Fix:**
+   - `src/scene/underwaterShaders.ts`: Live `uFogColor` & `uFogDensity` sync, 0m–30m Beer-Lambert depth+distance red attenuation, distance-faded dual-layer caustics, oceanic shadow fill lift, softer slanted God Rays.
+   - `src/scene/DiveSceneCanvas.tsx`: Desaturated neon coral palettes with per-instance HSL jitter, removed anomalous floating `particleWave` polyhedra & redundant `oceanWave` overlay, grounded debris pickups, removed duplicate turtle GLB loader, calibrated turtle/manta scales, and fixed the `teddyBear` `Object3D.traverse` infinite recursion (`RangeError: Maximum call stack size exceeded`).
+3. **Android WebView AR Camera, Hardware Acceleration & Cloud APK Workflow:**
+   - `android/app/src/main/AndroidManifest.xml`: Added `hardwareAccelerated="true"`, `CAMERA` permission, and optional camera/gyro features.
+   - `android/app/src/main/java/com/polarbeardiving/app/MainActivity.java`: Added immersive fullscreen mode and `BridgeWebChromeClient.onPermissionRequest` runtime `CAMERA` permission handler.
+   - `.github/workflows/build-android-apk.yml`: Added automated GitHub Actions Android APK build & release attachment workflow.
+
+### Verified & Released (2026-12-28 01:55 +09:00)
+- [x] Ran `stamp-version.mjs`, `tsc -b`, `vite build`, `scripts/verify-release.mjs` (12 divers, Lake Motosu 900m GLB+data, 11 Gemini photos), and `scripts/check-i18n.mjs` (5 languages, 0 CJK leaks in EN/FR).
+- [x] Synced Capacitor Android (`cap sync android`) and compiled `releases/PolarBearDiving_v.4.0.0.apk` (56.8 MB) with `gradlew assembleDebug`. Checked `adb devices` (0 devices attached overnight).
+- [x] Committed `v4.0.0`, tagged `v4.0.0`, pushed to GitHub `main` + `gh-pages` + GitHub Release APK.
+- [ ] `v.4.1.0`: Add in-game Web + Android AR Camera Overlay + Gyroscope Look toggle (`DiveHUD.tsx` + `DiveSceneCanvas.tsx` + 5-language i18n) with graceful fallback when WebXR / HTTPS camera is unavailable.
+- [ ] `v.4.2.0`: Upgrade Diver Trim silhouette + Boids fish school reaction to rapid approach + Garden Eel / Clownfish anemone interactions.
+- [ ] `v.4.3.0`: Upgrade Dive Computer HUD clean-photo toggle + bathymetry dive chart contours & depth profile trail.

@@ -5,7 +5,8 @@ import * as THREE from 'three';
  * delicate gorgonian sea fans, or swaying sea anemones—eliminating blocky cylinders/capsules.
  */
 export function createCoralSpriteTexture(
-  kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip' | 'crinoid' | 'seagrass'
+  kind: 'staghorn' | 'seafan' | 'anemone' | 'rose' | 'whip' | 'crinoid' | 'seagrass',
+  maxAnisotropy = 8
 ): THREE.CanvasTexture {
   const size = 256;
   const texSize = 512;
@@ -18,7 +19,7 @@ export function createCoralSpriteTexture(
   ctx.scale(2, 2);
 
   if (kind === 'staghorn') {
-    // Thick, bold branching staghorn coral (clearly visible underwater, not needle-thin)
+    // Natural earthy ochre/terracotta branching staghorn coral (no harsh neon plastic)
     const drawBranch = (
       x: number,
       y: number,
@@ -32,9 +33,9 @@ export function createCoralSpriteTexture(
       const ny = y + Math.sin(angle) * len;
 
       const grad = ctx.createLinearGradient(x, y, nx, ny);
-      grad.addColorStop(0, '#7c3f2c');
-      grad.addColorStop(0.55, '#d97757');
-      grad.addColorStop(1, '#fde68a');
+      grad.addColorStop(0, '#5e3c2f');
+      grad.addColorStop(0.55, '#a86b52');
+      grad.addColorStop(1, '#d8c3a5');
 
       ctx.strokeStyle = grad;
       ctx.lineWidth = width;
@@ -64,7 +65,7 @@ export function createCoralSpriteTexture(
       );
     }
   } else if (kind === 'seafan') {
-    // Bold crimson-orange gorgonian sea fan with delicate side lattice
+    // Muted rust-crimson gorgonian sea fan with delicate branching lattice
     const drawFan = (
       x: number,
       y: number,
@@ -77,7 +78,7 @@ export function createCoralSpriteTexture(
       const nx = x + Math.cos(angle) * len;
       const ny = y + Math.sin(angle) * len;
 
-      ctx.strokeStyle = depth >= 4 ? '#7f1d1d' : depth >= 2 ? '#e11d48' : '#fb923c';
+      ctx.strokeStyle = depth >= 4 ? '#5c2b29' : depth >= 2 ? '#9e4747' : '#c27b5c';
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -90,7 +91,7 @@ export function createCoralSpriteTexture(
     };
     drawFan(size / 2, size - 6, 56, -Math.PI / 2, 12, 5);
   } else if (kind === 'rose') {
-    // Layered Montipora / Rose Coral (玫瑰珊瑚) ruffled spiral plates
+    // Layered Montipora / Rose Coral (自然磚紅／藕粉玫瑰珊瑚) ruffled spiral plates
     const cx = size / 2;
     const cy = size * 0.62;
     const rings = 5;
@@ -102,20 +103,20 @@ export function createCoralSpriteTexture(
         const px = cx + Math.cos(ang) * radius * 0.85;
         const py = cy + Math.sin(ang) * radius * 0.42 - (rings - ring) * 8;
         const grad = ctx.createRadialGradient(px, py - 4, 2, px, py, 24);
-        grad.addColorStop(0, '#fda4af');
-        grad.addColorStop(0.6, '#e11d48');
-        grad.addColorStop(1, '#881337');
+        grad.addColorStop(0, '#c8928e');
+        grad.addColorStop(0.6, '#964e55');
+        grad.addColorStop(1, '#582e38');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.ellipse(px, py, 22, 13, ang * 0.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 228, 230, 0.75)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(222, 198, 194, 0.55)';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
     }
   } else if (kind === 'whip') {
-    // Graceful swaying Sea Whips & Soft Gorgonian Coral (軟絲 / 鞭珊瑚)
+    // Graceful swaying Sea Whips & Soft Gorgonian Coral (柔和紫紅／琥珀海鞭)
     for (let i = 0; i < 11; i++) {
       const t = i / 10;
       const sx = size * (0.28 + t * 0.44);
@@ -124,9 +125,9 @@ export function createCoralSpriteTexture(
       const ex = sx + sway + (t - 0.5) * 48;
       const ey = 22 + Math.abs(t - 0.5) * 38;
       const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-      grad.addColorStop(0, '#6b21a8');
-      grad.addColorStop(0.5, '#f43f5e');
-      grad.addColorStop(1, '#fde047');
+      grad.addColorStop(0, '#5a3d66');
+      grad.addColorStop(0.5, '#a15866');
+      grad.addColorStop(1, '#c9a96e');
       ctx.strokeStyle = grad;
       ctx.lineWidth = 6.5 - Math.abs(t - 0.5) * 2;
       ctx.lineCap = 'round';
@@ -136,7 +137,7 @@ export function createCoralSpriteTexture(
       ctx.stroke();
     }
   } else if (kind === 'crinoid') {
-    // Sea Lily / Crinoid Feather Star (海百合) with delicate radiating pinnate arms
+    // Sea Lily / Crinoid Feather Star (自然赭黃／珊瑚粉海百合)
     const cx = size / 2;
     const cy = size - 22;
     for (let i = 0; i < 14; i++) {
@@ -148,7 +149,7 @@ export function createCoralSpriteTexture(
       const cpx = cx + Math.cos(ang - 0.18) * len * 0.55;
       const cpy = cy + Math.sin(ang - 0.18) * len * 0.55;
 
-      ctx.strokeStyle = i % 2 === 0 ? '#facc15' : '#fb7185';
+      ctx.strokeStyle = i % 2 === 0 ? '#b8944a' : '#a86464';
       ctx.lineWidth = 4.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -160,7 +161,7 @@ export function createCoralSpriteTexture(
       for (let p = 0.25; p <= 0.95; p += 0.12) {
         const px = (1 - p) * (1 - p) * cx + 2 * (1 - p) * p * cpx + p * p * ex;
         const py = (1 - p) * (1 - p) * cy + 2 * (1 - p) * p * cpy + p * p * ey;
-        ctx.strokeStyle = i % 2 === 0 ? '#fef08a' : '#fda4af';
+        ctx.strokeStyle = i % 2 === 0 ? '#d2ba80' : '#c48d8d';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(px - 7, py - 4);
@@ -169,7 +170,7 @@ export function createCoralSpriteTexture(
       }
     }
   } else if (kind === 'seagrass') {
-    // Lush swaying marine Seagrass / Kelp blades (海草)
+    // Natural olive/sage marine Seagrass blades (海草)
     for (let i = 0; i < 16; i++) {
       const t = i / 15;
       const sx = size * (0.2 + t * 0.6);
@@ -179,9 +180,9 @@ export function createCoralSpriteTexture(
       const ex = sx + sway;
       const ey = sy - h;
       const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-      grad.addColorStop(0, '#14532d');
-      grad.addColorStop(0.55, '#22c55e');
-      grad.addColorStop(1, '#bef264');
+      grad.addColorStop(0, '#1e4633');
+      grad.addColorStop(0.55, '#3b7352');
+      grad.addColorStop(1, '#7c9a68');
       ctx.strokeStyle = grad;
       ctx.lineWidth = 7.5;
       ctx.lineCap = 'round';
@@ -191,7 +192,7 @@ export function createCoralSpriteTexture(
       ctx.stroke();
     }
   } else {
-    // Lush bushy soft coral / sea anemone mound
+    // Organic muted plum/cream sea anemone cluster
     for (let i = 0; i < 26; i++) {
       const t = i / 25;
       const angle = -Math.PI * 0.86 + t * Math.PI * 0.72;
@@ -202,9 +203,9 @@ export function createCoralSpriteTexture(
       const ey = sy + Math.sin(angle) * len;
 
       const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-      grad.addColorStop(0, '#581c87');
-      grad.addColorStop(0.55, '#ec4899');
-      grad.addColorStop(1, '#fef08a');
+      grad.addColorStop(0, '#4f355c');
+      grad.addColorStop(0.55, '#9d627e');
+      grad.addColorStop(1, '#d6c29f');
 
       ctx.strokeStyle = grad;
       ctx.lineWidth = 10.5;
@@ -222,7 +223,7 @@ export function createCoralSpriteTexture(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 8;
+  tex.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
   return tex;
 }
 
@@ -237,7 +238,10 @@ export type FishSpriteKind =
  * Generates 5 distinct realistic side-profile fish textures (varying body proportions,
  * fin silhouettes, color gradients, and stripes/bands) for InstancedMesh schools.
  */
-export function createFishSpriteTexture(kind: FishSpriteKind): THREE.CanvasTexture {
+export function createFishSpriteTexture(
+  kind: FishSpriteKind,
+  maxAnisotropy = 8
+): THREE.CanvasTexture {
   const w = 256;
   const h = 128;
   const canvas = document.createElement('canvas');
@@ -375,14 +379,14 @@ export function createFishSpriteTexture(kind: FishSpriteKind): THREE.CanvasTextu
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 8;
+  tex.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
   return tex;
 }
 
 /**
  * Generates a spotted eagle-ray / reef manta dorsal texture.
  */
-export function createMantaSpottedTexture(): THREE.CanvasTexture {
+export function createMantaSpottedTexture(maxAnisotropy = 8): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size * 2;
@@ -414,6 +418,6 @@ export function createMantaSpottedTexture(): THREE.CanvasTexture {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 8;
+  tex.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
   return tex;
 }

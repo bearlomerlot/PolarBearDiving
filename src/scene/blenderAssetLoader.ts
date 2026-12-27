@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BlenderAssetPlacement } from '../types/dive';
 import { createProceduralPbrSet } from './pbrTextures';
+import { configureTextureQuality } from './glbInlineCache';
 
 const gltfLoader = new GLTFLoader();
 
@@ -30,20 +31,24 @@ function createContactShadowDecal(radius: number): THREE.Mesh {
   ctx.fillRect(0, 0, size, size);
 
   const tex = new THREE.CanvasTexture(canvas);
+  configureTextureQuality(tex, true);
   const mat = new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.04;
+  mesh.position.y = 0.06;
   return mesh;
 }
 
 /**
  * Enforces correct color spaces (sRGB for albedo/emissive, linear for data maps),
- * underwater fog response, and shadow flags on imported Blender .glb/.gltf materials.
+ * trilinear mipmaps, hardware-clamped anisotropy, underwater fog, and shadow flags.
  */
 function normalizeImportedGlbMaterials(root: THREE.Object3D): void {
   root.traverse((child) => {
@@ -58,27 +63,13 @@ function normalizeImportedGlbMaterials(root: THREE.Object3D): void {
         if (mat instanceof THREE.MeshStandardMaterial) {
           mat.fog = true;
           mat.envMapIntensity = 0.75;
-          if (mat.map) {
-            mat.map.colorSpace = THREE.SRGBColorSpace;
-            mat.map.generateMipmaps = true;
-            mat.map.minFilter = THREE.LinearMipmapLinearFilter;
-            mat.map.magFilter = THREE.LinearFilter;
-            mat.map.anisotropy = 8;
-          }
-          if (mat.emissiveMap) {
-            mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-            mat.emissiveMap.anisotropy = 8;
-          }
-          if (mat.normalMap) {
-            mat.normalMap.colorSpace = THREE.NoColorSpace;
-            mat.normalMap.anisotropy = 8;
-          }
-          if (mat.roughnessMap) {
-            mat.roughnessMap.colorSpace = THREE.NoColorSpace;
-            mat.roughnessMap.anisotropy = 8;
-          }
-          if (mat.metalnessMap) mat.metalnessMap.colorSpace = THREE.NoColorSpace;
-          if (mat.aoMap) mat.aoMap.colorSpace = THREE.NoColorSpace;
+          configureTextureQuality(mat.map, true);
+          configureTextureQuality(mat.emissiveMap, true);
+          configureTextureQuality(mat.normalMap, false);
+          configureTextureQuality(mat.roughnessMap, false);
+          configureTextureQuality(mat.metalnessMap, false);
+          configureTextureQuality(mat.aoMap, false);
+          configureTextureQuality(mat.bumpMap, false);
           mat.needsUpdate = true;
         }
       });
@@ -151,20 +142,20 @@ function buildPbrProceduralLandmark(
     : new THREE.Color('#000000');
 
   if (kind === 'coral-arch') {
-    const pbr = createProceduralPbrSet('coral', '#c26d4a', '#e8a87c');
+    const pbr = createProceduralPbrSet('coral', '#9a6856', '#bfa08c');
     const archMat = new THREE.MeshPhysicalMaterial({
       map: pbr.map,
       bumpMap: pbr.bumpMap,
-      bumpScale: 0.22,
+      bumpScale: 0.16,
       roughnessMap: pbr.roughnessMap,
-      roughness: 0.85,
-      metalness: 0.02,
-      clearcoat: 0.15,
-      clearcoatRoughness: 0.65,
-      sheen: 0.35,
-      sheenColor: new THREE.Color('#fda4af'),
+      roughness: 0.88,
+      metalness: 0.0,
+      clearcoat: 0.05,
+      clearcoatRoughness: 0.75,
+      sheen: 0.22,
+      sheenColor: new THREE.Color('#c89d94'),
       emissive: emissiveCol,
-      emissiveIntensity: 0.04,
+      emissiveIntensity: 0.03,
     });
     const archGeo = new THREE.TorusGeometry(4.2, 1.05, 24, 48, Math.PI);
     const arch = new THREE.Mesh(archGeo, archMat);
@@ -173,15 +164,16 @@ function buildPbrProceduralLandmark(
     arch.receiveShadow = true;
     group.add(arch);
 
-    const polypPbr = createProceduralPbrSet('coral', '#e11d48', '#fb7185');
+    const polypPbr = createProceduralPbrSet('coral', '#9a4f52', '#be8478');
     const polypMat = new THREE.MeshPhysicalMaterial({
       map: polypPbr.map,
       bumpMap: polypPbr.bumpMap,
-      bumpScale: 0.16,
+      bumpScale: 0.12,
       roughnessMap: polypPbr.roughnessMap,
-      roughness: 0.72,
-      sheen: 0.45,
-      sheenColor: new THREE.Color('#fecdd3'),
+      roughness: 0.84,
+      metalness: 0.0,
+      sheen: 0.25,
+      sheenColor: new THREE.Color('#d2b0a8'),
     });
     for (let i = 0; i < 10; i++) {
       const angle = (i / 9) * Math.PI;

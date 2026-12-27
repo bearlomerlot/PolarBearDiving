@@ -7,6 +7,34 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const gltfCache = new Map<string, Promise<GLTF>>();
 
+let globalMaxAnisotropy = 8;
+
+/**
+ * Sets the hardware-clamped anisotropy ceiling (`Math.min(8, renderer.capabilities.getMaxAnisotropy())`)
+ * applied to every loaded `.glb` texture to eliminate far-distance moiré speckles.
+ */
+export function setGlobalMaxAnisotropy(maxAniso: number): void {
+  globalMaxAnisotropy = Math.max(1, Math.min(8, Math.floor(maxAniso || 1)));
+}
+
+/**
+ * Enforces trilinear mipmap filtering, anisotropy, and explicit sRGB vs linear color space
+ * on any Three.js texture.
+ */
+export function configureTextureQuality(
+  tex: THREE.Texture | null | undefined,
+  isColorMap: boolean,
+  maxAniso = globalMaxAnisotropy
+): void {
+  if (!tex) return;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.max(1, Math.min(8, maxAniso));
+  tex.colorSpace = isColorMap ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.needsUpdate = true;
+}
+
 /**
  * Loads and caches a Base64-inlined `.glb` asset once so multiple instances
  * (divers, turtles, coral oases) share the same parsed buffers & textures.
@@ -21,8 +49,8 @@ export function loadInlinedGlbOnce(dataUrl: string): Promise<GLTF> {
 }
 
 /**
- * Normalizes color spaces (sRGB for color, linear for normal/roughness/data)
- * and enables underwater fog + shadow flags on a cloned `.glb` scene.
+ * Normalizes color spaces (sRGB for albedo/emissive, linear NoColorSpace for normal/roughness/AO),
+ * trilinear mipmaps + anisotropy, and enables underwater fog + shadow flags on a cloned `.glb` scene.
  */
 export function normalizeGlbHierarchy(root: THREE.Object3D): void {
   root.traverse((child) => {
@@ -34,11 +62,14 @@ export function normalizeGlbHierarchy(root: THREE.Object3D): void {
       mats.forEach((m) => {
         if (m instanceof THREE.MeshStandardMaterial) {
           m.fog = true;
-          if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-          if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-          if (m.normalMap) m.normalMap.colorSpace = THREE.NoColorSpace;
-          if (m.roughnessMap) m.roughnessMap.colorSpace = THREE.NoColorSpace;
-          if (m.metalnessMap) m.metalnessMap.colorSpace = THREE.NoColorSpace;
+          configureTextureQuality(m.map, true);
+          configureTextureQuality(m.emissiveMap, true);
+          configureTextureQuality(m.normalMap, false);
+          configureTextureQuality(m.roughnessMap, false);
+          configureTextureQuality(m.metalnessMap, false);
+          configureTextureQuality(m.aoMap, false);
+          configureTextureQuality(m.bumpMap, false);
+          m.needsUpdate = true;
         }
       });
     }

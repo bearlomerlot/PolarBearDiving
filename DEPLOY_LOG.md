@@ -1,0 +1,38 @@
+# PolarBearDiving Deployment Log (`DEPLOY_LOG.md`)
+
+## 2026-12-28 01:00 (+09:00) — Round 1 Environment Audit & Circuit Breaker Report
+
+### 1. Environment & Project Structure Inspected (File-System Verified)
+- **Capacitor Android Container:** Present (`capacitor.config.ts`, `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/polarbeardiving/app/MainActivity.java`).
+- **`.gitignore` Updated:** Excluded `android/.gradle/`, `android/build/`, `android/app/build/`, `ios/App/build/`, and `versions/`.
+- **Android Hardware Acceleration & AR Camera Permissions Added:**
+  - `AndroidManifest.xml`: Added `android:hardwareAccelerated="true"`, `android.permission.CAMERA`, and optional camera/gyroscope `<uses-feature>` declarations.
+  - `MainActivity.java`: Added immersive fullscreen mode (`WindowInsetsControllerCompat`) and `BridgeWebChromeClient.onPermissionRequest` runtime `CAMERA` permission flow so WebView `getUserMedia` works inside the Android APK.
+- **GitHub Actions Cloud APK Workflow Created:** `.github/workflows/build-android-apk.yml` automatically builds Web + `cap sync android` + `./gradlew assembleDebug` and uploads `PolarBearDiving_v.<version>.apk` on every `v*` tag or manual dispatch.
+
+### 2. Circuit Breaker Triggered — Host Shell Runner Unresponsive
+- **Status:** BLOCKED on terminal commands (`git`, `tsc`, `vite build`, `gradlew`, `adb`).
+- **Observed Error:** Across 4+ attempts (including trivial `echo "trivial-echo-test"` in both main agent and a fresh subagent), the Windows PowerShell `run_command` tool hung for 20s–120s with 0 bytes stdout/stderr.
+- **Impact:**
+  - Cannot run automated `tsc -b`, `vite build`, `scripts/check-i18n.mjs`, or start a local preview server for live browser verification.
+  - Cannot execute `git push --tags`, `gradlew assembleDebug`, or `adb devices` / `adb install -r` until the host terminal runner recovers.
+- **Next Action Once Shell Recovers:**
+  ```powershell
+  cd "C:\Users\海外営業１\.gemini\antigravity\scratch\scuba-360-sim"
+  node scripts/stamp-version.mjs
+  .\node_modules\.bin\tsc.cmd -b
+  .\node_modules\.bin\vite.cmd build
+  node scripts/verify-release.mjs
+  node scripts/check-i18n.mjs
+  .\node_modules\.bin\cap.cmd sync android
+  Set-Location android; .\gradlew.bat assembleDebug --no-daemon; Set-Location ..
+  New-Item -ItemType Directory -Force -Path releases | Out-Null
+  Copy-Item android\app\build\outputs\apk\debug\app-debug.apk releases\PolarBearDiving_v.4.0.0.apk -Force
+  adb devices
+  ```
+
+## 2026-12-28 01:55 (+09:00) — `v.4.0.0` Build, APK & GitHub Deployment
+- **Web Build & QA:** `stamp-version.mjs` (`buildId: 2026.12.28.0117`), `tsc -b`, `vite build` (16.79s), `verify-release.mjs`, `check-i18n.mjs` all passed with 0 errors.
+- **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL`). Output: `releases/PolarBearDiving_v.4.0.0.apk` (56,806,719 bytes), also copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
+- **ADB Check:** `adb devices` reported 0 attached devices (no physical phone connected overnight).
+- **GitHub Push & Release:** Pushing `main`, tag `v4.0.0`, `gh-pages`, and GitHub Release `v4.0.0` with APK asset.
