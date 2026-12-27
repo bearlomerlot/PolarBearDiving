@@ -16,9 +16,9 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '修正潛水 HUD 底部警告列與桌機操作提示文字重疊問題（調整 compact-alert-stack 間距）',
-  '全面補齊潛水進行中潮汐徽章（大潮／小潮）、賞金拍攝生物名稱與 PADI 實技測驗通過通知的 5 語系在地化',
-  '整合 v3.0.x iOS Capacitor 專案、Android APK 與網頁版雙重偵錯驗證',
+  '徹底消除潛水載入畫面潛點名稱／簡介與入水能見度提示之殘留中文，實現 5 語系全流程零死角在地化',
+  '強化潛水突發低能見度濁流與安全停留引導的多語系即時教學提示',
+  '持續進行雙重偵錯（i18n + QA + TypeScript）與網頁／Android／iOS 同步建置驗證',
 ];
 
 const publicDir = path.join(root, 'public');

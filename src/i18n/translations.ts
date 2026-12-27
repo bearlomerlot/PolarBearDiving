@@ -1300,6 +1300,11 @@ export interface ExtraUiText {
   lunarSpring: string;
   lunarNeap: string;
   padiExamPass: string;
+  strideDone: string;
+  backRollDone: string;
+  visLabel: string;
+  lowVisAlert: string;
+  prepSafetyStop: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1417,6 +1422,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     lunarSpring: '🌕 滿月大潮（大物機率↑）',
     lunarNeap: '🌓 半月小潮（水流平穩）',
     padiExamPass: '🎓 PADI 實技測驗通過！+80 pts · +40 潛水幣',
+    strideDone: '🦶 跨步式入水完成！',
+    backRollDone: '🔄 背滾式入水完成！',
+    visLabel: '能見度',
+    lowVisAlert: '🌫️ 能見度驟降！請立即開啟手電筒，否則無法獲得分數！',
+    prepSafetyStop: '⏱️ 準備結束潛水：請先調整浮力至 5 米處進行 3 分鐘安全停留',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1532,6 +1542,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     lunarSpring: '🌕 满月大潮（大物概率↑）',
     lunarNeap: '🌓 半月小潮（水流平稳）',
     padiExamPass: '🎓 PADI 实技测验通过！+80 pts · +40 潜水币',
+    strideDone: '🦶 跨步式入水完成！',
+    backRollDone: '🔄 背滚式入水完成！',
+    visLabel: '能见度',
+    lowVisAlert: '🌫️ 能见度骤降！请立即开启手电筒，否则无法获得分数！',
+    prepSafetyStop: '⏱️ 准备结束潜水：请先调整浮力至 5 米处进行 3 分钟安全停留',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1647,6 +1662,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     lunarSpring: '🌕 大潮（大物出現率↑）',
     lunarNeap: '🌓 小潮（穏やかな流れ）',
     padiExamPass: '🎓 PADI スキルテスト合格！+80 pts · +40 コイン',
+    strideDone: '🦶 ジャイアントストライド完了！',
+    backRollDone: '🔄 バックロールエントリー完了！',
+    visLabel: '透視度',
+    lowVisAlert: '🌫️ 透視度急低下！スコア獲得のためライトを点灯してください！',
+    prepSafetyStop: '⏱️ 浮上準備：水深5mで3分間の安全停止を行ってください',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1762,6 +1782,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     lunarSpring: '🌕 Spring Tide (Pelagics ↑)',
     lunarNeap: '🌓 Neap Tide (Calm Current)',
     padiExamPass: '🎓 PADI Skill Check Passed! +80 pts · +40 Coins',
+    strideDone: '🦶 Giant Stride Entry Complete!',
+    backRollDone: '🔄 Back Roll Entry Complete!',
+    visLabel: 'Visibility',
+    lowVisAlert: '🌫️ Sudden Silt-Out! Turn on your flashlight to keep scoring!',
+    prepSafetyStop: '⏱️ Ending Dive: Hover at 5m for your 3-minute safety stop',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1877,6 +1902,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     lunarSpring: '🌕 Grande Marée (Pélagiques ↑)',
     lunarNeap: '🌓 Morte-Eau (Courant Calme)',
     padiExamPass: '🎓 Test PADI réussi ! +80 pts · +40 Pièces',
+    strideDone: '🦶 Saut droit effectué !',
+    backRollDone: '🔄 Bascule arrière effectuée !',
+    visLabel: 'Visibilité',
+    lowVisAlert: '🌫️ Chute de visibilité ! Allumez votre phare pour marquer des points !',
+    prepSafetyStop: '⏱️ Fin de plongée : Stabilisez-vous à 5m pour le palier de 3 min',
   },
 };
 

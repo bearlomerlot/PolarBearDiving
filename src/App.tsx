@@ -103,6 +103,7 @@ import {
 } from './engine/multiplayerRoom';
 import { isMobileOrTabletDevice } from './scene/underwaterShaders';
 import { LanguageCode, TRANSLATIONS, generateRandomFunnyName, getExtraUi } from './i18n/translations';
+import { getLocalizedSiteInfo } from './i18n/siteTranslations';
 import { APP_BUILD_ID, APP_VERSION } from './version';
 import {
   PlayerProgression,
@@ -750,12 +751,13 @@ export const App: React.FC = () => {
 
     setMode('diving');
     audioHaptics.playBcdHiss(false);
+    const ex = getExtraUi(lang);
     if (boatStyle === 'giant-stride') {
-      showToast(`🦶 跨步式入水完成！能見度 ${chosenVisM}m`);
+      showToast(`${ex.strideDone} (${ex.visLabel} ${chosenVisM}m)`);
     } else if (boatStyle === 'back-roll') {
-      showToast(`🔄 背滾式入水完成！能見度 ${chosenVisM}m`);
+      showToast(`${ex.backRollDone} (${ex.visLabel} ${chosenVisM}m)`);
     } else {
-      showToast(`${plan.entryMethod === 'boat' ? t.boatEntryToast : t.shoreEntryToast}（能見度 ${chosenVisM}m）`);
+      showToast(`${plan.entryMethod === 'boat' ? t.boatEntryToast : t.shoreEntryToast} (${ex.visLabel} ${chosenVisM}m)`);
     }
   };
 
@@ -768,7 +770,7 @@ export const App: React.FC = () => {
     };
     safetyStopRef.current = next;
     setSafetyStop(next);
-    showToast('⏱️ 準備結束潛水：請先調整浮力至 5 米處進行 3 分鐘安全停留');
+    showToast(getExtraUi(lang).prepSafetyStop);
   };
 
   const handleCancelSafetyStop = () => {
@@ -988,7 +990,7 @@ export const App: React.FC = () => {
       const lowVisibilityActive =
         (elapsed >= 35 && elapsed <= 55) || (elapsed >= 105 && elapsed <= 125);
       if (lowVisibilityActive && !wasLowVis) {
-        showToast('🌫️ 能見度驟降！請立即開啟手電筒，否則無法獲得分數！');
+        showToast(getExtraUi(lang).lowVisAlert);
       }
       wasLowVis = lowVisibilityActive;
 
@@ -1847,7 +1849,7 @@ export const App: React.FC = () => {
               {getExtraUi(lang).bwrafBanner}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#94a3b8', maxWidth: 380 }}>
-              📍 {site.name} · {t.ui.maxDepthLabel} {site.maxDepthM}m · {site.description}
+              📍 {getLocalizedSiteInfo(site, lang).name} · {t.ui.maxDepthLabel} {site.maxDepthM}m · {getLocalizedSiteInfo(site, lang).description}
             </div>
           </div>
         }
@@ -1909,7 +1911,7 @@ export const App: React.FC = () => {
 
       <DiveHUD
         t={t}
-        site={site}
+        site={{ ...site, ...getLocalizedSiteInfo(site, lang) }}
         entryMethod={plan.entryMethod}
         maxAllowedDepthM={effectiveMaxDepthM}
         physics={physics}
