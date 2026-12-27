@@ -1,16 +1,116 @@
 import React, { useMemo, useState } from 'react';
 import { Globe, MapPin, Search, X } from 'lucide-react';
 import { CountryDiveProfile, WORLD_DIVE_COUNTRIES } from '../data/worldDiveMapData';
+import { LanguageCode } from '../i18n/translations';
 
 interface WorldDiveMapModalProps {
   open: boolean;
+  lang?: LanguageCode;
   onClose: () => void;
 }
 
-export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onClose }) => {
+interface WorldMapCopy {
+  title: (countries: number, sites: number) => string;
+  subtitle: string;
+  searchPlaceholder: string;
+  allRegions: string;
+  regionLabels: Record<string, string>;
+  levelPrefix: string;
+  depthPrefix: string;
+  seasonPrefix: string;
+}
+
+const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
+  'zh-TW': {
+    title: (c, s) => `🌍 世界潛水地圖（${c} 個國家 · ${s} 個知名潛點）`,
+    subtitle: '點選地圖標記或國家列表查看潛點資訊、推薦潛水季節與等級難度',
+    searchPlaceholder: '搜尋國家、潛點或特色（如：鎚頭鯊、沈船、洞穴）...',
+    allRegions: '全部區域',
+    regionLabels: {
+      'Asia-Pacific': '亞太區',
+      Americas: '美洲區',
+      'Europe & Atlantic': '歐洲與大西洋',
+      'Red Sea & Africa': '紅海與非洲',
+    },
+    levelPrefix: '等級：',
+    depthPrefix: '深度 ',
+    seasonPrefix: '🗓️ 推薦季節：',
+  },
+  'zh-CN': {
+    title: (c, s) => `🌍 世界潜水地图（${c} 个国家 · ${s} 个知名潜点）`,
+    subtitle: '点选地图标记或国家列表查看潜点信息、推荐潜水季节与等级难度',
+    searchPlaceholder: '搜索国家、潜点或特色（如：锤头鲨、沉船、洞穴）...',
+    allRegions: '全部区域',
+    regionLabels: {
+      'Asia-Pacific': '亚太区',
+      Americas: '美洲区',
+      'Europe & Atlantic': '欧洲与大西洋',
+      'Red Sea & Africa': '红海与非洲',
+    },
+    levelPrefix: '等级：',
+    depthPrefix: '深度 ',
+    seasonPrefix: '🗓️ 推荐季节：',
+  },
+  ja: {
+    title: (c, s) => `🌍 世界ダイビングマップ（${c} ヶ国 · ${s} 名所スポット）`,
+    subtitle: 'マップのピンまたは国一覧から、ダイブポイント情報・ベストシーズン・難易度を確認できます',
+    searchPlaceholder: '国・ポイント名・特徴（ハンマーヘッド、沈船、洞窟など）を検索...',
+    allRegions: 'すべての地域',
+    regionLabels: {
+      'Asia-Pacific': 'アジア太平洋',
+      Americas: 'アメリカ大陸',
+      'Europe & Atlantic': 'ヨーロッパ・大西洋',
+      'Red Sea & Africa': '紅海・アフリカ',
+    },
+    levelPrefix: 'レベル：',
+    depthPrefix: '水深 ',
+    seasonPrefix: '🗓️ おすすめ時期：',
+  },
+  en: {
+    title: (c, s) => `🌍 World Dive Map (${c} Countries · ${s} Iconic Dive Sites)`,
+    subtitle: 'Select a map pin or country to view dive site info, recommended seasons, and certification level',
+    searchPlaceholder: 'Search country, dive site, or feature (e.g., hammerhead, wreck, cave)...',
+    allRegions: 'All Regions',
+    regionLabels: {
+      'Asia-Pacific': 'Asia-Pacific',
+      Americas: 'Americas',
+      'Europe & Atlantic': 'Europe & Atlantic',
+      'Red Sea & Africa': 'Red Sea & Africa',
+    },
+    levelPrefix: 'Level: ',
+    depthPrefix: 'Depth ',
+    seasonPrefix: '🗓️ Best Season: ',
+  },
+  fr: {
+    title: (c, s) => `🌍 Carte Mondiale de Plongée (${c} Pays · ${s} Sites Emblématiques)`,
+    subtitle: 'Sélectionnez un repère ou un pays pour voir les infos du site, la saison idéale et le niveau requis',
+    searchPlaceholder: 'Rechercher pays, site ou attraction (marteau, épave, grotte)...',
+    allRegions: 'Toutes les régions',
+    regionLabels: {
+      'Asia-Pacific': 'Asie-Pacifique',
+      Americas: 'Amériques',
+      'Europe & Atlantic': 'Europe & Atlantique',
+      'Red Sea & Africa': 'Mer Rouge & Afrique',
+    },
+    levelPrefix: 'Niveau : ',
+    depthPrefix: 'Prof. ',
+    seasonPrefix: '🗓️ Saison idéale : ',
+  },
+};
+
+function getCountryLabel(c: CountryDiveProfile, lang: LanguageCode): string {
+  return lang === 'en' || lang === 'fr' ? c.countryEn : c.countryZh;
+}
+
+export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
+  open,
+  lang = 'en',
+  onClose,
+}) => {
   const [selectedCode, setSelectedCode] = useState<string>('TW');
   const [regionFilter, setRegionFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
+  const copy = WORLD_MAP_COPY[lang] ?? WORLD_MAP_COPY.en;
 
   const filteredCountries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -94,10 +194,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
             <Globe size={20} color="#38bdf8" />
             <div>
               <h2 style={{ margin: 0, fontSize: '1.08rem', color: '#f0f9ff' }}>
-                🌍 世界潛水地圖（{WORLD_DIVE_COUNTRIES.length} 個國家 · {totalSitesCount} 個知名潛點）
+                {copy.title(WORLD_DIVE_COUNTRIES.length, totalSitesCount)}
               </h2>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                點選地圖標記或國家列表查看潛點資訊、推薦潛水季節與等級難度
+                {copy.subtitle}
               </div>
             </div>
           </div>
@@ -248,7 +348,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
                       fontWeight="800"
                       fill="#fef08a"
                     >
-                      {c.countryZh}
+                      {getCountryLabel(c, lang)}
                     </text>
                   )}
                 </g>
@@ -278,7 +378,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜尋國家、潛點或特色（如：鎚頭鯊、沈船、洞穴）..."
+              placeholder={copy.searchPlaceholder}
               style={{
                 width: '100%',
                 padding: '6px 10px 6px 30px',
@@ -306,7 +406,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
                 cursor: 'pointer',
               }}
             >
-              {rg === 'all' ? '全部區域' : rg}
+              {rg === 'all' ? copy.allRegions : (copy.regionLabels[rg] ?? rg)}
             </button>
           ))}
         </div>
@@ -352,7 +452,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
                     justifyContent: 'space-between',
                   }}
                 >
-                  <span>{c.countryZh}</span>
+                  <span>{getCountryLabel(c, lang)}</span>
                   <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>{c.sites.length}</span>
                 </button>
               );
@@ -364,10 +464,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <MapPin size={18} color="#facc15" />
               <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#ffffff' }}>
-                {activeCountry.countryZh} ({activeCountry.countryEn})
+                {getCountryLabel(activeCountry, lang)} ({activeCountry.countryEn})
               </h3>
               <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-                · {activeCountry.regionGroup}
+                · {copy.regionLabels[activeCountry.regionGroup] ?? activeCountry.regionGroup}
               </span>
             </div>
             <div style={{ display: 'grid', gap: 10 }}>
@@ -398,7 +498,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
                           fontWeight: 700,
                         }}
                       >
-                        等級：{s.difficulty}
+                        {copy.levelPrefix}{s.difficulty}
                       </span>
                       <span
                         style={{
@@ -408,12 +508,12 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({ open, onCl
                           color: '#fde047',
                         }}
                       >
-                        深度 {s.maxDepthM}m
+                        {copy.depthPrefix}{s.maxDepthM}m
                       </span>
                     </div>
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#7dd3fc', marginTop: 4 }}>
-                    📍 {s.region} · 🗓️ 推薦季節：{s.bestSeason}
+                    📍 {s.region} · {copy.seasonPrefix}{s.bestSeason}
                   </div>
                   <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.45 }}>
                     {s.info}

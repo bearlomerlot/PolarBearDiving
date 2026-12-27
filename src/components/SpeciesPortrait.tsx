@@ -1,5 +1,6 @@
 import React from 'react';
 import { EncyclopediaEntry } from '../data/encyclopediaData';
+import { LanguageCode } from '../i18n/translations';
 
 const photoModules = import.meta.glob('../assets/encyclopedia/*.jpg', {
   query: '?inline',
@@ -18,6 +19,7 @@ Object.entries(photoModules).forEach(([path, dataUrl]) => {
 interface SpeciesPortraitProps {
   entry: EncyclopediaEntry;
   size?: number;
+  lang?: LanguageCode;
 }
 
 /**
@@ -25,7 +27,8 @@ interface SpeciesPortraitProps {
  * matched to each marine species archetype, with subtle per-species color/contrast
  * variation and crisp rounded framing.
  */
-export const SpeciesPortrait: React.FC<SpeciesPortraitProps> = ({ entry, size = 88 }) => {
+export const SpeciesPortrait: React.FC<SpeciesPortraitProps> = ({ entry, size = 88, lang = 'en' }) => {
+  const altTitle = lang === 'ja' ? entry.nameJa : (lang === 'en' || lang === 'fr') ? entry.nameEn : entry.nameZh;
   const n = `${entry.nameZh} ${entry.nameEn} ${entry.scientificName}`;
   const seed = entry.id.split('').reduce((a, c) => a + c.charCodeAt(0) * 17, 0);
 
@@ -78,7 +81,7 @@ export const SpeciesPortrait: React.FC<SpeciesPortraitProps> = ({ entry, size = 
       {photoSrc && (
         <img
           src={photoSrc}
-          alt={entry.nameZh}
+          alt={altTitle}
           loading="lazy"
           style={{
             width: '100%',

@@ -1570,7 +1570,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         </div>
       )}
       <EncyclopediaModal open={encyclopediaOpen} lang={lang} onClose={() => setEncyclopediaOpen(false)} />
-      <WorldDiveMapModal open={worldMapOpen} onClose={() => setWorldMapOpen(false)} />
+      <WorldDiveMapModal open={worldMapOpen} lang={lang} onClose={() => setWorldMapOpen(false)} />
       {arPreviewOpen && (
         <div
           className="entry-modal-backdrop"

@@ -369,7 +369,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 {copy.backToList} ({filtered.length})
               </button>
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-                <SpeciesPortrait entry={selected} size={118} />
+                <SpeciesPortrait entry={selected} size={118} lang={lang} />
                 <div style={{ flex: '1 1 260px' }}>
                   <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 700 }}>
                     {getLocalizedRegion(selected.region, copy)} ·{' '}
@@ -432,7 +432,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <SpeciesPortrait entry={item} size={58} />
+                    <SpeciesPortrait entry={item} size={58} lang={lang} />
                     <span
                       style={{
                         fontSize: '0.66rem',
