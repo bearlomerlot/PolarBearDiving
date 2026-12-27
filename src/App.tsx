@@ -231,6 +231,7 @@ export const App: React.FC = () => {
   const physicsRef = useRef<PhysicsState>(physics);
   const turnaroundWarnedRef = useRef<boolean>(false);
   const ndlWarnedRef = useRef<boolean>(false);
+  const reserveWarnedRef = useRef<boolean>(false);
 
   const [sessionNitrogen, setSessionNitrogen] = useState<SessionNitrogenState>(() =>
     loadPersistedNitrogen<SessionNitrogenState>({
@@ -746,6 +747,7 @@ export const App: React.FC = () => {
     padiExamUsedRef.current = false;
     turnaroundWarnedRef.current = false;
     ndlWarnedRef.current = false;
+    reserveWarnedRef.current = false;
     setPadiExamDone(false);
     buddySignalUsedRef.current = new Set();
     safetyStopOutOfZoneSecRef.current = 0;
@@ -1219,6 +1221,22 @@ export const App: React.FC = () => {
           };
           showToast(ndlMsg[lang] ?? ndlMsg.en);
           audioHaptics.triggerHaptic([40, 30, 40]);
+        } else if (
+          !reserveWarnedRef.current &&
+          next.tankPressureBar <= 50 &&
+          plan.gameMode !== 'zen'
+        ) {
+          reserveWarnedRef.current = true;
+          lastPhysAlertAtRef.current = now;
+          const reserveMsg: Record<LanguageCode, string> = {
+            'zh-TW': '🔴 PADI 備用氣源警告：殘壓已降至 50 bar，請立即執行安全停留並結束潛水！',
+            'zh-CN': '🔴 PADI 备用气源警告：残压已降至 50 bar，请立即执行安全停留并结束潜水！',
+            ja: '🔴 PADI リザーブ残圧警告：残圧 50 bar 以下です。直ちに安全停止へ移行してください！',
+            en: '🔴 PADI Reserve Air Alert: 50 bar reached — ascend to 5m safety stop & end dive now!',
+            fr: '🔴 Alerte Réserve PADI : 50 bar atteints — amorcez le palier à 5m et terminez la plongée !',
+          };
+          showToast(reserveMsg[lang] ?? reserveMsg.en);
+          audioHaptics.triggerHaptic([80, 40, 80]);
         }
       }
 

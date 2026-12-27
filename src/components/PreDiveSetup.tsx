@@ -1582,7 +1582,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         >
           <div className="dive-computer-card" style={{ maxWidth: 480, width: '92vw', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <div className="dc-header">
-              <span>📷 AR 實景海洋投影預覽</span>
+              <span>📷 {lang === 'ja' ? 'AR 海洋プレビュー' : lang === 'fr' ? 'Aperçu AR Océan' : lang === 'en' ? 'AR Ocean Preview' : lang === 'zh-CN' ? 'AR 实景海洋投影预览' : 'AR 實景海洋投影預覽'}</span>
               <button
                 type="button"
                 className="ghost-btn"
