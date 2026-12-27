@@ -198,6 +198,146 @@ const SCENARIOS: SkillScenario[] = [
       fr: 'Ne forcez jamais la descente ; remonter légèrement facilite l’équilibrage sans traumatisme.',
     },
   },
+  {
+    tag: 'Nitrox MOD',
+    question: {
+      'zh-TW': '使用高氧 EAN32（32% 氧氣）潛水時，以 PO₂ 1.4 bar 計算的最大操作深度（MOD）約為多少？',
+      'zh-CN': '使用高氧 EAN32（32% 氧气）潜水时，以 PO₂ 1.4 bar 计算的最大操作深度（MOD）约为多少？',
+      ja: 'エンリッチドエア EAN32（酸素32%）使用時、PO₂ 1.4 bar での最大行動水深（MOD）は約何m？',
+      en: 'When diving Enriched Air EAN32 (32% O₂) at a max PO₂ of 1.4 bar, what is the approximate MOD?',
+      fr: 'Avec du Nitrox EAN32 (32% O₂) à PO₂ max 1.4 bar, quelle est la profondeur maximale (MOD) ?',
+    },
+    options: {
+      'zh-TW': ['約 33.7 米', '約 56.0 米', '約 18.0 米'],
+      'zh-CN': ['约 33.7 米', '约 56.0 米', '约 18.0 米'],
+      ja: ['約 33.7 m', '約 56.0 m', '約 18.0 m'],
+      en: ['Approx. 33.7 m (111 ft)', 'Approx. 56.0 m (184 ft)', 'Approx. 18.0 m (60 ft)'],
+      fr: ['Environ 33,7 m', 'Environ 56,0 m', 'Environ 18,0 m'],
+    },
+    correctIdx: 0,
+    explanation: {
+      'zh-TW': 'MOD = ((1.4 / 0.32) - 1) × 10 ≈ 33.75m，超過將面臨氧中毒風險。',
+      'zh-CN': 'MOD = ((1.4 / 0.32) - 1) × 10 ≈ 33.75m，超过将面临氧中毒风险。',
+      ja: 'MOD = ((1.4 / 0.32) - 1) × 10 ≈ 33.75m。これを超えると酸素中毒のリスクが高まります。',
+      en: 'MOD = ((1.4 / 0.32) - 1) × 10 ≈ 33.75 m. Exceeding MOD increases CNS oxygen toxicity risk.',
+      fr: 'MOD = ((1,4 / 0,32) - 1) × 10 ≈ 33,75 m. Au-delà, le risque d’hyperoxie augmente.',
+    },
+  },
+  {
+    tag: 'Safety Stop',
+    question: {
+      'zh-TW': '一般休閒潛水結束上升前，PADI 標準安全停留的深度與時間為何？',
+      'zh-CN': '一般休闲潜水结束上升前，PADI 标准安全停留的深度与时间为何？',
+      ja: '通常のレジャーダイブ浮上前に行う、PADI標準の安全停止の水深と時間は？',
+      en: 'Before surfacing from a recreational dive, what is the standard PADI safety stop depth and duration?',
+      fr: 'Avant de faire surface en plongée loisir, quels sont la profondeur et la durée du palier PADI ?',
+    },
+    options: {
+      'zh-TW': ['5 米（15 英尺）停留 3 分鐘', '15 米停留 1 分鐘', '1 米停留 10 秒鐘'],
+      'zh-CN': ['5 米（15 英尺）停留 3 分钟', '15 米停留 1 分钟', '1 米停留 10 秒钟'],
+      ja: ['水深 5m で 3 分間', '水深 15m で 1 分間', '水深 1m で 10 秒間'],
+      en: ['5 meters (15 ft) for 3 minutes', '15 meters for 1 minute', '1 meter for 10 seconds'],
+      fr: ['5 mètres pour 3 minutes', '15 mètres pour 1 minute', '1 mètre pour 10 secondes'],
+    },
+    correctIdx: 0,
+    explanation: {
+      'zh-TW': '在 5m 停留 3 分鐘能有效讓體內微氣泡排出，大幅降低減壓病風險。',
+      'zh-CN': '在 5m 停留 3 分钟能有效让体内微气泡排出，大幅降低减压病风险。',
+      ja: '5mで3分間停止することで、体内の窒素気泡を安全に排出できます。',
+      en: 'Pausing at 5m for 3 minutes allows silent nitrogen micro-bubbles to off-gas safely.',
+      fr: 'Un palier de 3 minutes à 5m permet d’éliminer l’azote en toute sécurité.',
+    },
+  },
+  {
+    tag: 'CESA',
+    question: {
+      'zh-TW': '進行「有控制緊急游泳上升（CESA）」時，最重要的動作原則是什麼？',
+      'zh-CN': '进行「有控制紧急游泳上升（CESA）」时，最重要的动作原则是什么？',
+      ja: '「コントロールされた緊急スイミングアセント（CESA）」で最も重要な原則は？',
+      en: 'During a Controlled Emergency Swimming Ascent (CESA), what is the single most critical rule?',
+      fr: 'Lors d’une remontée d’urgence contrôlée (CESA), quelle est la règle vitale ?',
+    },
+    options: {
+      'zh-TW': [
+        '仰頭看水面，持續發出「啊——」的聲音保持吐氣、絕不憋氣',
+        '全程緊閉嘴巴憋氣以免嗆水',
+        '把調節器從嘴裡吐掉並快速拍打雙手',
+      ],
+      'zh-CN': [
+        '仰头看水面，持续发出「啊——」的声音保持吐气、绝不憋气',
+        '全程紧闭嘴巴憋气以免呛水',
+        '把调节器从嘴里吐掉并快速拍打双手',
+      ],
+      ja: [
+        '上を見てレギュレーターを咥えたまま「アー」と声を出し続け、息を止めない',
+        '水を飲まないよう口を閉じて息を止める',
+        'レギュレーターを外して手で水をかく',
+      ],
+      en: [
+        'Keep regulator in, look up, and continuously exhale making an "Ahhhh" sound — never hold your breath',
+        'Keep your mouth tightly shut and hold your breath',
+        'Remove your regulator and wave both arms',
+      ],
+      fr: [
+        'Garder le détendeur, regarder vers le haut et expirer en continu (« Ahhh ») sans jamais bloquer sa respiration',
+        'Fermer la bouche et retenir sa respiration',
+        'Retirer le détendeur et agiter les bras',
+      ],
+    },
+    correctIdx: 0,
+    explanation: {
+      'zh-TW': '上升時氣體會膨脹，持續吐氣發出「啊」聲可防止肺部過度膨脹傷害。',
+      'zh-CN': '上升时气体会膨胀，持续吐气发出「啊」声可防止肺部过度膨胀伤害。',
+      ja: '浮上中は肺の空気が膨張するため、声を出し続けて肺の過膨張障害を防ぎます。',
+      en: 'Expanding air during ascent requires a continuous open airway ("Ahhhh") to prevent lung overexpansion.',
+      fr: 'L’air se dilate à la remontée : garder les voies aériennes ouvertes évite la surpression pulmonaire.',
+    },
+  },
+  {
+    tag: 'Buoyancy Trim',
+    question: {
+      'zh-TW': '接近脆弱珊瑚礁與沙地時，為什麼 PADI 推崇水平 Trim 與「蛙踢（Frog Kick）」？',
+      'zh-CN': '接近脆弱珊瑚礁与沙地时，为什么 PADI 推崇水平 Trim 与「蛙踢（Frog Kick）」？',
+      ja: 'サンゴ礁や砂地付近で、水平トリムと「フロッグキック」が推奨される理由は？',
+      en: 'Why does PADI teach horizontal Trim and Frog Kick near fragile reefs and sandy bottoms?',
+      fr: 'Pourquoi PADI recommande-t-il le Trim horizontal et le Frog Kick près des récifs et du sable ?',
+    },
+    options: {
+      'zh-TW': [
+        '水推力向後方水平排出，不會向下揚沙覆蓋珊瑚或踢斷礁石',
+        '可以消耗更多空氣讓潛水更快結束',
+        '讓雙腳垂直向下更容易踩到海底',
+      ],
+      'zh-CN': [
+        '水推力向后方水平排出，不会向下扬沙覆盖珊瑚或踢断礁石',
+        '可以消耗更多空气让潜水更快结束',
+        '让双脚垂直向下更容易踩到海底',
+      ],
+      ja: [
+        '推進力が水平後方へ抜けるため、砂を巻き上げずサンゴを傷つけないため',
+        'より多くのエアを消費するため',
+        '足を真下に垂らして海底に着地しやすくするため',
+      ],
+      en: [
+        'Thrust is directed horizontally behind you, avoiding silt-outs and coral damage',
+        'It burns air faster to shorten the dive',
+        'It keeps your fins pointed straight down onto the seabed',
+      ],
+      fr: [
+        'La poussée part horizontalement vers l’arrière, évitant de soulever le sable ou casser le corail',
+        'Pour consommer plus d’air rapidement',
+        'Pour garder les palmes dirigées vers le fond',
+      ],
+    },
+    correctIdx: 0,
+    explanation: {
+      'zh-TW': '水平 Trim 搭配蛙踢能保護海洋生態、維持高能見度，並大幅節省耗氣。',
+      'zh-CN': '水平 Trim 搭配蛙踢能保护海洋生态、维持高能见度，并大幅节省耗气。',
+      ja: '水平トリム＋フロッグキックは環境保護・視界維持・エア節約に最も効果的です。',
+      en: 'Horizontal Trim + Frog Kick protects marine life, keeps visibility crystal clear, and saves air.',
+      fr: 'Le Trim horizontal + Frog Kick protège le récif, préserve la visibilité et économise l’air.',
+    },
+  },
 ];
 
 const MODAL_LABELS: Record<LanguageCode, { title: string; passBtn: string; wrongHint: string }> = {

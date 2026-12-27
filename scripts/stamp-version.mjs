@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '將「🎓 技巧」升級為互動式「PADI 水下實技情境測驗（PadiSkillModal）」：包含面鏡排水、沒氣備用二級頭、潛伴失散與耳壓擠壓 4 大情境與 5 語系解說',
-  '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
+  '擴充「PADI 水下實技情境測驗」至 8 大完整關卡（新增高氧 EAN32 MOD、5m 安全停留、CESA 有控制緊急上升、水平 Trim 與蛙踢生態保護）',
+  '雙重偵錯驗證與手機直式（390×844）UI 實機測試，確保無按鈕重疊與 5 語系零死角',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '将「🎓 技巧」升级为交互式「PADI 水下实技情境测验（PadiSkillModal）」：包含面镜排水、没气备用二级头、潜伴失散与耳压挤压 4 大情境与 5 语系解说',
-    '双重调试验证与 Web／Android APK／iOS 同步构建',
+    '扩充「PADI 水下实技情境测验」至 8 大完整关卡（新增高氧 EAN32 MOD、5m 安全停留、CESA 有控制紧急上升、水平 Trim 与蛙踢生态保护）',
+    '双重调试验证与手机竖屏（390×844）UI 实机测试，确保无按钮重叠与 5 语系零死角',
   ],
   ja: [
-    '「🎓 スキル」を対話型「PADI 水中スキルクイズ（PadiSkillModal）」へ進化：マスククリア・エア切れ・バディ逸脱・耳圧の4シナリオ（5言語対応）',
-    '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
+    '「PADI 水中スキルクイズ」を8シナリオへ拡充（EAN32 MOD・5m安全停止・CESA・水平トリム＆フロッグキック）',
+    '二重デバッグおよびスマホ縦画面（390×844）UI実機テストを実施',
   ],
   en: [
-    'Upgraded "🎓 Skills" into an interactive 5-language PADI Underwater Skill Quiz (Mask Clear, Out-of-Air Octopus, Lost Buddy, Ear Squeeze)',
-    'Completed double-debug checks and synced Web, Android APK & iOS builds',
+    'Expanded PADI Underwater Skill Quiz to 8 scenarios (added EAN32 MOD, 5m Safety Stop, CESA, and Trim/Frog-Kick reef protection)',
+    'Verified double-debug checks and mobile portrait (390×844) layout across Web, Android APK & iOS',
   ],
   fr: [
-    'Transformation de « 🎓 Tests » en quiz interactif PADI en 5 langues (Vidage de masque, Panne d’air, Perte de binôme, Oreilles)',
-    'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
+    'Extension du quiz PADI à 8 scénarios (EAN32 MOD, Palier 5m, CESA et Trim/Frog Kick)',
+    'Double vérification et test sur écran mobile portrait (390×844) pour Web, Android APK et iOS',
   ],
 };
 
