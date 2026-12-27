@@ -1,0 +1,81 @@
+name: Build iOS & iPadOS IPA (PolarBearDiving)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to attach PolarBearDiving-iOS.ipa'
+        required: false
+        default: 'v2.7.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Sync Capacitor iOS
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Archive unsigned iOS/iPadOS app with Xcode
+        run: |
+          if [ -f "ios/App/App.xcworkspace/contents.xcworkspacedata" ]; then
+            xcodebuild -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -archivePath build/PolarBearDiving.xcarchive \
+              archive \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY=""
+          else
+            xcodebuild -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -archivePath build/PolarBearDiving.xcarchive \
+              archive \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY=""
+          fi
+
+      - name: Package PolarBearDiving-iOS.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/PolarBearDiving.xcarchive/Products/Applications/App.app Payload/PolarBearDiving.app
+          zip -qry PolarBearDiving-iOS.ipa Payload
+          ls -lh PolarBearDiving-iOS.ipa
+
+      - name: Upload PolarBearDiving-iOS.ipa to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          fi
+          gh release upload "$TAG" PolarBearDiving-iOS.ipa --clobber

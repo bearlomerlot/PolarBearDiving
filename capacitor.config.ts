@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
     allowMixedContent: true,
     backgroundColor: '#031325',
   },
+  ios: {
+    contentInset: 'always',
+    backgroundColor: '#031325',
+    preferredContentMode: 'mobile',
+  },
 };
 
 export default config;
