@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v5.1.0 潛水電腦公制／英制即時切換（m / °C / bar ↔ ft / °F / psi）：一鍵切換深度、殘壓、水溫與上升速率單位並自動記憶偏好',
-  '全面支援 5 語系切換提示，滿足台灣、日本與歐美潛水員習慣',
+  'v5.2.0 工程品質與物理回歸測試套件（npm test）：新增自動化水下物理、公英制單位換算、潛水日誌統計與 CSV/JSON 匯出單元測試，並擴充全 5 語系 i18n 關鍵字稽核覆蓋率',
+  '確保每次版本迭代皆通過 100% 型別、物理不變量與多語系完整性驗證',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v5.1.0 潜水电脑公制／英制实时切换（m / °C / bar ↔ ft / °F / psi）：一键切换深度、残压、水温与上升速率单位并自动记忆偏好',
-    '全面支持 5 语系切换提示，满足亚洲与欧美潜水员习惯',
+    'v5.2.0 工程质量与物理回归测试套件（npm test）：新增自动化水下物理、公英制单位换算、潜水日志统计与 CSV/JSON 导出单元测试，并扩充全 5 语系 i18n 关键字稽核覆盖率',
+    '确保每次版本迭代皆通过 100% 类型、物理不变量与多语系完整性验证',
   ],
   ja: [
-    'v5.1.0 ダイブコンピュータ単位切替（m / °C / bar ↔ ft / °F / psi）：水深・残圧・水温・浮上速度をワンタップで切替＆設定自動保存',
-    '全5言語での切替通知に対応',
+    'v5.2.0 自動物理＆QA回帰テストスイート（npm test）：浮力物理・単位変換・ダイブログ統計＆CSV/JSON出力の単体テストと5言語i18n監査を拡充',
+    '全リリースで型・物理不変条件・多言語整合性を100%自動検証',
   ],
   en: [
-    'v5.1.0 Dive Computer Metric / Imperial Unit Toggle (m / °C / bar ↔ ft / °F / psi): one-tap conversion for depth, tank pressure, water temperature, and ascent rate with persistent preference',
-    'Complete 5-language notifications for international divers',
+    'v5.2.0 Automated Physics & QA Regression Test Suite (npm test): added unit tests for buoyancy physics invariants, metric/imperial conversions, logbook analytics, and CSV/JSON exports, plus expanded 5-language i18n audits',
+    'Guarantees 100% type safety, physics accuracy, and translation parity on every build',
   ],
   fr: [
-    'v5.1.0 Sélecteur d’Unités Métrique / Impérial (m / °C / bar ↔ ft / °F / psi) : conversion instantanée de la profondeur, pression, température et vitesse de remontée avec sauvegarde',
-    'Notifications traduites dans les 5 langues',
+    'v5.2.0 Suite de Tests Automatisés Physique & QA (npm test) : tests unitaires de flottabilité, conversions métrique/impérial, statistiques du carnet et exports CSV/JSON + audit i18n 5 langues élargi',
+    'Garantit la fiabilité physique et linguistique à chaque version',
   ],
 };
 

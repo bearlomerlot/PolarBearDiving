@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+import { build } from 'esbuild';
+
+const root = process.cwd();
+const tmpDir = path.join(root, '.cache', 'engine-tests');
+fs.mkdirSync(tmpDir, { recursive: true });
+
+async function loadTsModule(relPath) {
+  const outFile = path.join(tmpDir, path.basename(relPath, '.ts') + '.mjs');
+  await build({
+    entryPoints: [path.join(root, relPath)],
+    outfile: outFile,
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    logLevel: 'silent',
+  });
+  return import(`${pathToFileURL(outFile).href}?t=${Date.now()}`);
+}
+
+// 1. Test diveUnits.ts conversions
+const units = await loadTsModule('src/engine/diveUnits.ts');
+assert.equal(units.formatDepth(10, 'metric'), '10.0m');
+assert.equal(units.formatDepth(10, 'imperial'), '33ft');
+assert.equal(units.formatTemp(25, 'metric'), '25°C');
+assert.equal(units.formatTemp(25, 'imperial'), '77°F');
+assert.equal(units.formatPressureFull(200, 'metric'), '200 bar');
+assert.equal(units.formatPressureFull(200, 'imperial'), '2901 psi');
+assert.equal(units.formatAscentRate(9, 'metric'), '9m/m');
+assert.equal(units.formatAscentRate(9, 'imperial'), '30f/m');
+
+// 2. Test diveLogbook.ts stats & CSV/JSON export
+const logbook = await loadTsModule('src/engine/diveLogbook.ts');
+const sampleEntries = [
+  {
+    id: 't1',
+    diveNumber: 1,
+    date: '2026-12-28',
+    siteName: 'Kenting "Outlet" Reef',
+    entryMethod: 'shore',
+    maxDepthM: 18.5,
+    durationSec: 2400,
+    avgSacLMin: 13.2,
+    remainingBar: 85,
+    waterTempC: 26.5,
+    score: 420,
+    missionsCompleted: 2,
+    photoCount: 4,
+  },
+  {
+    id: 't2',
+    diveNumber: 2,
+    date: '2026-12-28',
+    siteName: 'Palau Blue Corner',
+    entryMethod: 'boat',
+    maxDepthM: 28.0,
+    durationSec: 2700,
+    avgSacLMin: 14.8,
+    remainingBar: 65,
+    waterTempC: 28.0,
+    score: 680,
+    missionsCompleted: 3,
+    photoCount: 6,
+  },
+];
+const stats = logbook.computeLogbookStats(sampleEntries);
+assert.equal(stats.totalDives, 2);
+assert.equal(stats.totalBottomMinutes, 85);
+assert.equal(stats.deepestDepthM, 28.0);
+assert.equal(stats.totalPhotos, 10);
+assert.equal(stats.bestScore, 680);
+assert.equal(stats.sacTier, 'pro');
+
+const csv = logbook.exportDiveLogCsv(sampleEntries);
+assert.ok(csv.includes('"Kenting ""Outlet"" Reef"'), 'CSV should escape quotes');
+const parsedJson = JSON.parse(logbook.exportDiveLogJson(sampleEntries));
+assert.equal(parsedJson.app, 'PolarBearDiving');
+assert.equal(parsedJson.stats.totalDives, 2);
+assert.equal(parsedJson.entries.length, 2);
+
+// 3. Test buoyancyPhysics.ts physical invariants
+const phys = await loadTsModule('src/engine/buoyancyPhysics.ts');
+const profile = { name: 'Tester', gender: 'male', certification: 'aow', heightCm: 175, weightKg: 72 };
+const gear = { suitId: 'wetsuit-5mm', cylinderId: 'al80', ballastWeightKg: 6.0 };
+const recBallast = phys.estimateRecommendedBallastKg(profile, gear);
+assert.ok(recBallast >= 2 && recBallast <= 14, `Reasonable ballast expected, got ${recBallast}`);
+
+const bcdShallow = phys.computeNeutralBcdLiters({
+  profile,
+  gear,
+  depthM: 5,
+  drysuitAirLiters: 0,
+  tankPressureBar: 200,
+});
+const bcdDeep = phys.computeNeutralBcdLiters({
+  profile,
+  gear,
+  depthM: 25,
+  drysuitAirLiters: 0,
+  tankPressureBar: 200,
+});
+assert.ok(
+  bcdDeep > bcdShallow,
+  `Neoprene compresses at depth so neutral BCD air must increase (${bcdDeep} > ${bcdShallow})`
+);
+
+const pgLow = phys.computePressureGroup(5);
+const pgHigh = phys.computePressureGroup(30);
+assert.ok(pgHigh > pgLow, `Pressure group should advance with nitrogen (${pgHigh} > ${pgLow})`);
+
+console.log('[test-dive-engines] Passed all unit & physics invariants (diveUnits, diveLogbook, buoyancyPhysics)!');

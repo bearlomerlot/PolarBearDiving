@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.5.2.0] - 2026-12-28
+### Automated Physics, Unit & QA Regression Test Suite
+- **Engine Test Suite (`scripts/test-dive-engines.mjs`, `npm test`):** Added automated esbuild-backed Node tests verifying `diveUnits` conversions, `diveLogbook` lifetime stats & CSV/JSON serialization, and `buoyancyPhysics` neoprene compression & pressure group invariants.
+- **Expanded 5-Language i18n Audit (`scripts/check-i18n.mjs`):** Added automated 5-language parity checks for all v4.1–v5.1 UI keys (`arHudBtn`, `cleanPhotoBtn`, `chartDepthProfileTitle`, `logStatsTitle`, `siteFilterAll`, `gasCalcTitle`, `photoGalleryTitle`, `unitToggleTitle`).
+
 ## [v.5.1.0] - 2026-12-28
 ### Dive Computer Metric / Imperial Unit Switcher
 - **Live Unit Conversion (`diveUnits.ts`, `DiveHUD.tsx`, `App.tsx`):** Added persistent one-tap `m/bar` ↔ `ft/psi` toggle converting Depth (`m`/`ft`), Tank Pressure (`bar`/`psi`), Water Temperature (`°C`/`°F`), and Ascent Rate (`m/m`/`f/m`) in real time across all 5 languages.

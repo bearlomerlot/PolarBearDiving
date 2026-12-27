@@ -61,5 +61,9 @@
 
 ## Round 12 — `v.5.1.0` (2026-12-28 04:18 +09:00)
 ### Completed
-- [x] `v.5.1.0`: Added Dive Computer Metric / Imperial Unit Switcher (`diveUnits.ts`, `DiveHUD.tsx`, `App.tsx`) converting Depth (`m`/`ft`), Pressure (`bar`/`psi`), Temp (`°C`/`°F`), and Ascent Rate (`m/m`/`f/m`) with persistent preference and 5-language notifications.
-- [ ] Continue autonomous evolution until 08:00 AM!
+- [x] `v.5.1.0`: Added Dive Computer Metric / Imperial Unit Switcher (`diveUnits.ts`, `DiveHUD.tsx`, `App.tsx`) converting Depth (`m`/`ft`), Pressure (`bar`/`psi`), Temp (`°C`/`°F`), and Ascent Rate (`m/m`/`f/m`) with persistent preference and 5-language notifications. Pushed `main` (`7747b95`), tag `v5.1.0`, `gh-pages` (`04d9c64`), and GitHub Release `v5.1.0` APK.
+
+## Round 13 — `v.5.2.0` (2026-12-28 04:30 +09:00)
+### Completed
+- [x] `v.5.2.0`: Created automated physics, unit-conversion & logbook regression test suite (`scripts/test-dive-engines.mjs`, wired to `npm test`) and expanded `scripts/check-i18n.mjs` to enforce 5-language parity across all v4.1–v5.1 feature keys.
+- [ ] Schedule paced health-check & polish cycles until 08:00 AM!

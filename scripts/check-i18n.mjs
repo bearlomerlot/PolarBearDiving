@@ -24,6 +24,9 @@ const uiKeys = [
   'bcdInflateBtn', 'bcdDeflateBtn', 'drysuitInflateBtn', 'drysuitDeflateBtn',
   'restoreTrimBtn', 'dpvBtn', 'padiSkillTodo', 'hoverBtn', 'rescueTitle',
   'encyclopediaBtnShort', 'worldMapBtnShort',
+  'arHudBtn', 'cleanPhotoBtn', 'chartDepthProfileTitle',
+  'logStatsTitle', 'siteFilterAll', 'gasCalcTitle',
+  'photoGalleryTitle', 'unitToggleTitle',
 ];
 
 const missing = [];

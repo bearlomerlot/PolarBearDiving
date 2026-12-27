@@ -1,7 +1,7 @@
 {
   "name": "scuba-360-sim",
   "private": true,
-  "version": "5.1.0",
+  "version": "5.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -11,6 +11,7 @@
     "build:mobile": "tsc -b && vite build --config vite.singlefile.config.ts && node -e \"const fs=require('fs');fs.copyFileSync('dist-standalone/index.html','dist-standalone/PolarBearDiving_Mobile.html');fs.copyFileSync('dist-standalone/index.html','google-apps-script/PolarBearDiving_Mobile.html');\"",
     "gas:push": "npm run build:mobile && cd google-apps-script && npx @google/clasp push --force",
     "typecheck": "tsc --noEmit",
+    "test": "node scripts/test-dive-engines.mjs && node scripts/verify-release.mjs && node scripts/check-i18n.mjs",
     "preview": "vite preview --host"
   },
   "dependencies": {
