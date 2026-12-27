@@ -1653,7 +1653,7 @@ input[type='range'] {
 
 .compact-alert-stack {
   position: fixed;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(36px, calc(env(safe-area-inset-bottom) + 28px));
   left: 50%;
   transform: translateX(-50%);
   width: min(46vw, 340px);

@@ -1980,10 +1980,20 @@ export const App: React.FC = () => {
           setProgression(nextP);
           saveProgression(nextP);
           audioHaptics.playSafetyStopCompleteChord();
-          showToast(`🎓 PADI 實技測驗通過「${examTag}」！+80 pts · +40 潛水幣`);
+          showToast(`${getExtraUi(lang).padiExamPass} (${examTag})`);
         }}
-        lunarPhaseLabel={Number(plan.diveDate.split('-')[2] || 15) % 29 >= 12 && Number(plan.diveDate.split('-')[2] || 15) % 29 <= 17 ? '🌕 滿月大潮（大物機率↑）' : '🌓 半月小潮（水流平穩）'}
-        bountyTargetName={speciesList[0]?.species.commonName}
+        lunarPhaseLabel={
+          Number(plan.diveDate.split('-')[2] || 15) % 29 >= 12 && Number(plan.diveDate.split('-')[2] || 15) % 29 <= 17
+            ? getExtraUi(lang).lunarSpring
+            : getExtraUi(lang).lunarNeap
+        }
+        bountyTargetName={
+          speciesList[0]?.species.commonName
+            ? lang === 'en' || lang === 'fr'
+              ? speciesList[0].species.commonName.replace(/^.*\(([^)]+)\).*$/, '$1')
+              : speciesList[0].species.commonName
+            : undefined
+        }
         colorblindMode={colorblindMode}
         missions={missions}
         padiExamDone={padiExamDone}

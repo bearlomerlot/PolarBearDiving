@@ -1297,6 +1297,9 @@ export interface ExtraUiText {
   sigStop: string;
   sigProblem: string;
   sigLook: string;
+  lunarSpring: string;
+  lunarNeap: string;
+  padiExamPass: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1411,6 +1414,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     sigStop: '✋ 停止',
     sigProblem: '〰️ 有狀況',
     sigLook: '👉 看那邊！',
+    lunarSpring: '🌕 滿月大潮（大物機率↑）',
+    lunarNeap: '🌓 半月小潮（水流平穩）',
+    padiExamPass: '🎓 PADI 實技測驗通過！+80 pts · +40 潛水幣',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1523,6 +1529,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     sigStop: '✋ 停止',
     sigProblem: '〰️ 有状况',
     sigLook: '👉 看那边！',
+    lunarSpring: '🌕 满月大潮（大物概率↑）',
+    lunarNeap: '🌓 半月小潮（水流平稳）',
+    padiExamPass: '🎓 PADI 实技测验通过！+80 pts · +40 潜水币',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1635,6 +1644,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     sigStop: '✋ 停止',
     sigProblem: '〰️ 異常あり',
     sigLook: '👉 あれを見て！',
+    lunarSpring: '🌕 大潮（大物出現率↑）',
+    lunarNeap: '🌓 小潮（穏やかな流れ）',
+    padiExamPass: '🎓 PADI スキルテスト合格！+80 pts · +40 コイン',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -1747,6 +1759,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     sigStop: '✋ Stop',
     sigProblem: '〰️ Problem',
     sigLook: '👉 Look!',
+    lunarSpring: '🌕 Spring Tide (Pelagics ↑)',
+    lunarNeap: '🌓 Neap Tide (Calm Current)',
+    padiExamPass: '🎓 PADI Skill Check Passed! +80 pts · +40 Coins',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -1859,6 +1874,9 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     sigStop: '✋ Stop',
     sigProblem: '〰️ Problème',
     sigLook: '👉 Regarde !',
+    lunarSpring: '🌕 Grande Marée (Pélagiques ↑)',
+    lunarNeap: '🌓 Morte-Eau (Courant Calme)',
+    padiExamPass: '🎓 Test PADI réussi ! +80 pts · +40 Pièces',
   },
 };
 
