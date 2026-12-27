@@ -86,7 +86,7 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" style={{ zIndex: 90 }} onClick={onClose}>
       <div className="modal-card photo-game-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -140,6 +140,26 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
             </div>
           )}
           <div className="viewfinder-reticle" />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 6,
+              left: 8,
+              right: 8,
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '0.68rem',
+              fontFamily: 'monospace',
+              color: focusDiff <= 12 && lightDiff <= 15 ? '#6ee7b7' : '#e2e8f0',
+              background: 'rgba(2, 6, 23, 0.62)',
+              padding: '2px 7px',
+              borderRadius: 6,
+              pointerEvents: 'none',
+            }}
+          >
+            <span>f/5.6 · 1/125s · ISO {Math.round(100 + exposure * 15)}</span>
+            <span>{focusDiff <= 12 ? 'AF-LOCK' : 'AF-SEEK'} · {distanceM.toFixed(1)}m</span>
+          </div>
         </div>
 
         {blockedByNoLight && (
