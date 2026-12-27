@@ -1,33 +1,33 @@
 {
-  "version": "3.1.4",
-  "buildId": "2026.12.27.1520",
-  "updatedAt": "2026-12-27T06:20:55.090Z",
+  "version": "3.1.5",
+  "buildId": "2026.12.27.1537",
+  "updatedAt": "2026-12-27T06:37:00.195Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.1.4/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.1.5/PolarBearDiving.apk",
   "changelog": [
-    "擴充「PADI 水下實技情境測驗」至 8 大完整關卡（新增高氧 EAN32 MOD、5m 安全停留、CESA 有控制緊急上升、水平 Trim 與蛙踢生態保護）",
-    "雙重偵錯驗證與手機直式（390×844）UI 實機測試，確保無按鈕重疊與 5 語系零死角"
+    "手機直式（390×844）優化：將頂部控制列「結束潛水」按鈕設為右側常駐（Sticky），無需橫向滑動即可一鍵安全停留／結束潛水",
+    "雙重偵錯驗證與 Web／Android APK／iOS 同步建置"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "擴充「PADI 水下實技情境測驗」至 8 大完整關卡（新增高氧 EAN32 MOD、5m 安全停留、CESA 有控制緊急上升、水平 Trim 與蛙踢生態保護）",
-      "雙重偵錯驗證與手機直式（390×844）UI 實機測試，確保無按鈕重疊與 5 語系零死角"
+      "手機直式（390×844）優化：將頂部控制列「結束潛水」按鈕設為右側常駐（Sticky），無需橫向滑動即可一鍵安全停留／結束潛水",
+      "雙重偵錯驗證與 Web／Android APK／iOS 同步建置"
     ],
     "zh-CN": [
-      "扩充「PADI 水下实技情境测验」至 8 大完整关卡（新增高氧 EAN32 MOD、5m 安全停留、CESA 有控制紧急上升、水平 Trim 与蛙踢生态保护）",
-      "双重调试验证与手机竖屏（390×844）UI 实机测试，确保无按钮重叠与 5 语系零死角"
+      "手机竖屏（390×844）优化：将顶部控制栏「结束潜水」按钮设为右侧常驻（Sticky），无需横向滑动即可一键安全停留／结束潜水",
+      "双重调试验证与 Web／Android APK／iOS 同步构建"
     ],
     "ja": [
-      "「PADI 水中スキルクイズ」を8シナリオへ拡充（EAN32 MOD・5m安全停止・CESA・水平トリム＆フロッグキック）",
-      "二重デバッグおよびスマホ縦画面（390×844）UI実機テストを実施"
+      "スマホ縦画面（390×844）UX改善：上部バーの「終了」ボタンを右端に固定し、横スクロール不要でワンタップ終了可能に",
+      "二重デバッグおよびWeb・Android APK・iOS同期ビルド完了"
     ],
     "en": [
-      "Expanded PADI Underwater Skill Quiz to 8 scenarios (added EAN32 MOD, 5m Safety Stop, CESA, and Trim/Frog-Kick reef protection)",
-      "Verified double-debug checks and mobile portrait (390×844) layout across Web, Android APK & iOS"
+      "Mobile Portrait (390×844) UX fix: pinned the End Dive button sticky on the right edge of the top HUD bar for 1-tap access without scrolling",
+      "Completed double-debug checks and synced Web, Android APK & iOS builds"
     ],
     "fr": [
-      "Extension du quiz PADI à 8 scénarios (EAN32 MOD, Palier 5m, CESA et Trim/Frog Kick)",
-      "Double vérification et test sur écran mobile portrait (390×844) pour Web, Android APK et iOS"
+      "Ergonomie Mobile Portrait (390×844) : bouton Fin de Plongée épinglé à droite de la barre supérieure sans défilement",
+      "Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés"
     ]
   }
 }

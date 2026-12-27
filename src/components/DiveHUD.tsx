@@ -397,7 +397,13 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             <Eye size={13} />
           </button>
 
-          <button type="button" className="hud-pill danger compact-pill" onClick={onExitDive} title={t.ui.endDiveBtn}>
+          <button
+            type="button"
+            className="hud-pill danger compact-pill"
+            style={{ position: 'sticky', right: 0, flexShrink: 0, zIndex: 5 }}
+            onClick={onExitDive}
+            title={t.ui.endDiveBtn}
+          >
             <LogOut size={14} />
           </button>
         </div>
