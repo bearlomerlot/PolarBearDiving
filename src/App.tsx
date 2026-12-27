@@ -72,6 +72,7 @@ import { BoatEntryStyle, EntryTransitionModal } from './components/EntryTransiti
 import { GameTutorialModal } from './components/GameTutorialModal';
 import { DiveChartModal } from './components/DiveChartModal';
 import { RescueTrainingPanel } from './components/RescueTrainingPanel';
+import { PadiSkillModal } from './components/PadiSkillModal';
 import {
   RescueStage,
   RescueTrainingState,
@@ -401,6 +402,7 @@ export const App: React.FC = () => {
   const teddyPhotographedRef = useRef<boolean>(false);
   const padiExamUsedRef = useRef<boolean>(false);
   const [padiExamDone, setPadiExamDone] = useState<boolean>(false);
+  const [padiModalOpen, setPadiModalOpen] = useState<boolean>(false);
   const buddySignalUsedRef = useRef<Set<string>>(new Set());
   const [isInAppBrowser] = useState<boolean>(() =>
     typeof navigator !== 'undefined' && /LINE|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)
@@ -2008,20 +2010,7 @@ export const App: React.FC = () => {
             showToast(ex.padiExamAlreadyDone);
             return;
           }
-          padiExamUsedRef.current = true;
-          setPadiExamDone(true);
-          scoreRef.current += 80;
-          setScore(Math.round(scoreRef.current));
-          const examTag = physics.buoyancyState === 'Neutral' ? ex.padiTagHover : ex.padiTagMask;
-          const nextP = {
-            ...progression,
-            diveCoins: progression.diveCoins + 40,
-            examsPassed: Array.from(new Set([...progression.examsPassed, examTag])),
-          };
-          setProgression(nextP);
-          saveProgression(nextP);
-          audioHaptics.playSafetyStopCompleteChord();
-          showToast(`${getExtraUi(lang).padiExamPass} (${examTag})`);
+          setPadiModalOpen(true);
         }}
         lunarPhaseLabel={
           Number(plan.diveDate.split('-')[2] || 15) % 29 >= 12 && Number(plan.diveDate.split('-')[2] || 15) % 29 <= 17
@@ -2293,6 +2282,33 @@ export const App: React.FC = () => {
         remotePeers={multiplayer.peers}
         onClose={() => setChartOpen(false)}
       />
+
+      {padiModalOpen && (
+        <PadiSkillModal
+          t={t}
+          onClose={() => setPadiModalOpen(false)}
+          onComplete={(passed, tag) => {
+            setPadiModalOpen(false);
+            padiExamUsedRef.current = true;
+            setPadiExamDone(true);
+            const pts = passed ? 80 : 20;
+            const coins = passed ? 40 : 10;
+            scoreRef.current += pts;
+            setScore(Math.round(scoreRef.current));
+            const nextP = {
+              ...progression,
+              diveCoins: progression.diveCoins + coins,
+              examsPassed: passed
+                ? Array.from(new Set([...progression.examsPassed, tag]))
+                : progression.examsPassed,
+            };
+            setProgression(nextP);
+            saveProgression(nextP);
+            audioHaptics.playSafetyStopCompleteChord();
+            showToast(`${getExtraUi(lang).padiExamPass} (${tag})`);
+          }}
+        />
+      )}
 
       {photoTarget && (
         <PhotoMiniGameModal

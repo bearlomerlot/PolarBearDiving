@@ -16,31 +16,26 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  '修正入水出生深度自動計算：確保潛水員入水時至少距離海床 2.4 米，避免剛下水就誤撞礁石扣分',
-  '新增「PADI 證照深度上限超限警示」：下潛超過證照最大深度（DSD 12m／OW 18m／AOW 30m／高氧 33m／深潛 40m）即時跳出 5 語系安全提示',
+  '將「🎓 技巧」升級為互動式「PADI 水下實技情境測驗（PadiSkillModal）」：包含面鏡排水、沒氣備用二級頭、潛伴失散與耳壓擠壓 4 大情境與 5 語系解說',
   '雙重偵錯驗證與 Web／Android APK／iOS 同步建置',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    '修正入水出生深度自动计算：确保潜水员入水时至少距离海床 2.4 米，避免刚下水就误撞礁石扣分',
-    '新增「PADI 证照深度上限超限警示」：下潜超过证照最大深度（DSD 12m／OW 18m／AOW 30m／高氧 33m／深潜 40m）即时弹出 5 语系安全提示',
+    '将「🎓 技巧」升级为交互式「PADI 水下实技情境测验（PadiSkillModal）」：包含面镜排水、没气备用二级头、潜伴失散与耳压挤压 4 大情境与 5 语系解说',
     '双重调试验证与 Web／Android APK／iOS 同步构建',
   ],
   ja: [
-    'エントリー水深の自動クリアランス調整：海底から2.4m以上の安全距離を確保し開始直後の接触ペナルティを防止',
-    'PADIライセンス最大水深超過アラートを追加（5言語対応）',
+    '「🎓 スキル」を対話型「PADI 水中スキルクイズ（PadiSkillModal）」へ進化：マスククリア・エア切れ・バディ逸脱・耳圧の4シナリオ（5言語対応）',
     '二重デバッグおよびWeb・Android APK・iOS同期ビルド完了',
   ],
   en: [
-    'Added safe seabed spawn clearance (≥2.4m above seabed) so divers never spawn inside coral/rocks on entry',
-    'Added 5-language PADI Certification Max Depth Limit warning toast when descending past cert limits',
+    'Upgraded "🎓 Skills" into an interactive 5-language PADI Underwater Skill Quiz (Mask Clear, Out-of-Air Octopus, Lost Buddy, Ear Squeeze)',
     'Completed double-debug checks and synced Web, Android APK & iOS builds',
   ],
   fr: [
-    'Calcul automatique de la hauteur d’apparition (≥2.4m au-dessus du fond) pour éviter les collisions dès l’entrée',
-    'Ajout de l’alerte multilingue de dépassement de profondeur maximale PADI',
+    'Transformation de « 🎓 Tests » en quiz interactif PADI en 5 langues (Vidage de masque, Panne d’air, Perte de binôme, Oreilles)',
     'Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés',
   ],
 };
