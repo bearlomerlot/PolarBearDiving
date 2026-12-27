@@ -75,6 +75,7 @@ for (const comp of [
   'src/components/DiveHUD.tsx',
   'src/components/PhotoMiniGameModal.tsx',
   'src/components/RescueTrainingPanel.tsx',
+  'src/components/SafetyStopComputer.tsx',
 ]) {
   const cLines = fs.readFileSync(path.join(process.cwd(), comp), 'utf8').split('\n');
   const cjkLines = cLines.filter((l) => cjkRe.test(l) && !l.trim().startsWith('//') && !l.trim().startsWith('*'));

@@ -1,38 +1,38 @@
 {
-  "version": "3.1.0",
-  "buildId": "2026.12.27.1444",
-  "updatedAt": "2026-12-27T05:44:16.894Z",
+  "version": "3.1.1",
+  "buildId": "2026.12.27.1455",
+  "updatedAt": "2026-12-27T05:55:41.147Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.1.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v3.1.1/PolarBearDiving.apk",
   "changelog": [
-    "v3.1.0 全面完成「5 米安全停留電腦錶（SafetyStopComputer）」與浮力帶施放（DSMB）5 語系徹底在地化",
-    "涵蓋深度引導、DSMB 橘/黃/不使用切換、2秒動畫進度、照片儲存確認與戰報圖卡匯出",
+    "新增全遊戲 5 語系水中即時通知引擎（toastI18n.ts），涵蓋 DSMB 施放、碰觸海龜、珊瑚碰撞、耳壓平衡、手勢與救援提示",
+    "擴充 check-i18n.mjs 自動檢查至 SafetyStopComputer.tsx，確保 5 大水下 UI 元件零硬編碼中文",
     "雙重偵錯驗證與 Web／Android APK／iOS 同步建置"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v3.1.0 全面完成「5 米安全停留電腦錶（SafetyStopComputer）」與浮力帶施放（DSMB）5 語系徹底在地化",
-      "涵蓋深度引導、DSMB 橘/黃/不使用切換、2秒動畫進度、照片儲存確認與戰報圖卡匯出",
+      "新增全遊戲 5 語系水中即時通知引擎（toastI18n.ts），涵蓋 DSMB 施放、碰觸海龜、珊瑚碰撞、耳壓平衡、手勢與救援提示",
+      "擴充 check-i18n.mjs 自動檢查至 SafetyStopComputer.tsx，確保 5 大水下 UI 元件零硬編碼中文",
       "雙重偵錯驗證與 Web／Android APK／iOS 同步建置"
     ],
     "zh-CN": [
-      "v3.1.0 全面完成「5 米安全停留电脑表（SafetyStopComputer）」与浮力袋施放（DSMB）5 语系彻底本地化",
-      "涵盖深度引导、DSMB 橙/黄/不使用切换、2秒动画进度、照片保存确认与战报图卡导出",
+      "新增全游戏 5 语系水中实时通知引擎（toastI18n.ts），涵盖 DSMB 施放、碰触海龟、珊瑚碰撞、耳压平衡、手势与救援提示",
+      "扩充 check-i18n.mjs 自动检查至 SafetyStopComputer.tsx，确保 5 大水下 UI 组件零硬编码中文",
       "双重调试验证与 Web／Android APK／iOS 同步构建"
     ],
     "ja": [
-      "v3.1.0 安全停止ダイブコンピュータ（SafetyStopComputer）とDSMBフロート展開UIを5言語に完全対応",
-      "水深ガイド、DSMB選択・展開アニメ、写真保存確認、戦績カード生成まで全て多言語化",
+      "水中リアルタイム通知エンジン（toastI18n.ts）を5言語に完全対応（DSMB・ウミガメ・サンゴ接触・耳抜き・ハンドシグナル・レスキュー）",
+      "check-i18n.mjs の検証対象を SafetyStopComputer.tsx まで拡張",
       "二重デバッグおよびWeb・Android APK・iOS同期ビルド完了"
     ],
     "en": [
-      "v3.1.0: Fully localized the 5m Safety Stop Dive Computer & DSMB deployment UI across all 5 languages",
-      "Covers depth guidance, Orange/Yellow/None DSMB toggles, deployment animation, photo save prompt & summary card export",
+      "Added 5-language in-dive toast engine (toastI18n.ts) covering DSMB deploy, turtle/reef penalties, equalization, hand signals & rescue alerts",
+      "Expanded check-i18n.mjs to enforce zero hardcoded Chinese in SafetyStopComputer.tsx",
       "Completed double-debug checks and synced Web, Android APK & iOS builds"
     ],
     "fr": [
-      "v3.1.0 : Traduction complète de l’ordinateur de palier 5m et du déploiement DSMB en 5 langues",
-      "Inclut le guidage de profondeur, le choix du parachute, l’animation, la sauvegarde photo et la carte bilan",
+      "Ajout du moteur de notifications sous-marines en 5 langues (toastI18n.ts) : DSMB, tortues/récifs, équilibrage, signes et sauvetage",
+      "Extension de check-i18n.mjs à SafetyStopComputer.tsx",
       "Double vérification i18n/QA et builds Web, Android APK et iOS synchronisés"
     ]
   }

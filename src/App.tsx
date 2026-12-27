@@ -110,6 +110,7 @@ import {
   getExtraUi,
 } from './i18n/translations';
 import { getLocalizedSiteInfo } from './i18n/siteTranslations';
+import { getToastMsgs } from './i18n/toastI18n';
 import { APP_BUILD_ID, APP_VERSION } from './version';
 import {
   PlayerProgression,
@@ -567,7 +568,7 @@ export const App: React.FC = () => {
           saveProgression(next);
           return next;
         });
-        showToast('🎁 每日首次潛水登入獎勵：+100 潛水幣！');
+        showToast(getToastMsgs(lang).dailyBonus);
       }
     } catch {
       // ignore storage errors
@@ -622,18 +623,18 @@ export const App: React.FC = () => {
         cfg
       );
       if (ok) {
-        showToast(`👥 已加入多人房間 ${roomCode.trim().toUpperCase()}`);
+        showToast(getToastMsgs(lang).roomJoined(roomCode.trim().toUpperCase()));
       } else {
-        showToast('⚠️ 無法連線至 Firebase，已安全退回單人模式');
+        showToast(getToastMsgs(lang).roomFallback);
       }
     },
-    [profile.name, gpsSnapshot.unlockedChunks, showToast]
+    [profile.name, gpsSnapshot.unlockedChunks, showToast, lang]
   );
 
   const handleLeaveRoom = useCallback(() => {
     multiplayerClientRef.current?.leaveRoom();
-    showToast('已離開房間，切換回單人模式');
-  }, [showToast]);
+    showToast(getToastMsgs(lang).roomLeft);
+  }, [showToast, lang]);
 
   const handleTurtleTouch = useCallback(() => {
     const now = performance.now();
@@ -644,8 +645,8 @@ export const App: React.FC = () => {
       setScore(scoreRef.current);
     }
     audioHaptics.triggerHaptic([60, 40, 60]);
-    showToast('🐢 碰到海龜了！你要被罰款30萬台幣了喔！（−100 分）');
-  }, [plan.gameMode, showToast]);
+    showToast(getToastMsgs(lang).turtlePenalty);
+  }, [plan.gameMode, showToast, lang]);
 
   const updateControls = useCallback((patch: Partial<ControlInputs>) => {
     setControls((prev) => {
@@ -813,7 +814,7 @@ export const App: React.FC = () => {
   const handleDeployDsmb = () => {
     if (safetyStopRef.current.dsmbDeployed || safetyStopRef.current.dsmbChoice === 'none') return;
     if (Math.abs(physicsRef.current.verticalVelocityMs) > 0.25) {
-      showToast('⚠️ 施放浮力帶時請先穩定中性浮力（垂直速度須低於 0.25 m/s）！');
+      showToast(getToastMsgs(lang).dsmbNeedNeutral);
       return;
     }
     const next: SafetyStopState = {
@@ -824,7 +825,7 @@ export const App: React.FC = () => {
     setSafetyStop(next);
     scoreRef.current += 150;
     setScore(Math.round(scoreRef.current));
-    showToast('🎈 已施放 DSMB 浮力帶！安全加分 +150 pts');
+    showToast(getToastMsgs(lang).dsmbSuccess);
   };
 
   const handleExitDive = () => {
@@ -1047,7 +1048,7 @@ export const App: React.FC = () => {
             scoreRef.current += ch.rewardPoints;
             setScore(scoreRef.current);
             audioHaptics.playDiscoveryChime();
-            showToast(`✅ 成功穩住中性浮力 30 秒！獲得 +${ch.rewardPoints} 分`);
+            showToast(getToastMsgs(lang).currentHeld(ch.rewardPoints));
           }
         }
       }
@@ -1130,7 +1131,7 @@ export const App: React.FC = () => {
         scoreRef.current = Math.max(0, scoreRef.current - 25);
         setScore(scoreRef.current);
         audioHaptics.triggerHaptic([40, 30, 40]);
-        showToast('💥 撞到礁石！請控制中性浮力保護珊瑚 (−25 分)');
+        showToast(getToastMsgs(lang).reefCollision);
       }
 
       const next: PhysicsState = col.collided
@@ -1152,24 +1153,24 @@ export const App: React.FC = () => {
         controlsRef.current = { ...controlsRef.current, flashlightMode: 'off' };
         setControls((c) => ({ ...c, flashlightMode: 'off' }));
         audioHaptics.triggerHaptic([35, 35]);
-        showToast('🪫 手電筒電量耗盡！');
+        showToast(getToastMsgs(lang).torchEmpty);
       }
 
       if (now - lastPhysAlertAtRef.current > 4500) {
         if (next.po2Critical) {
           lastPhysAlertAtRef.current = now;
-          showToast('☣️ 警告：高氧分壓超過 1.60 bar (CNS 氧中毒風險)！請立即上浮！');
+          showToast(getToastMsgs(lang).cnsDanger);
           audioHaptics.triggerHaptic([60, 40, 60]);
         } else if (next.outOfAirEmergency) {
           lastPhysAlertAtRef.current = now;
-          showToast('🆘 殘壓見底 (≤ 5 bar)！呼吸極度困難，請立即結束潛水！');
+          showToast(getToastMsgs(lang).airCritical);
           audioHaptics.triggerHaptic([80, 40, 80]);
         } else if (next.drysuitSqueeze) {
           lastPhysAlertAtRef.current = now;
-          showToast('🥶 乾衣擠壓警告！請按「胸口充氣」平衡乾衣壓力！');
+          showToast(getToastMsgs(lang).drysuitSqueeze);
         } else if (next.forcedDecompHold) {
           lastPhysAlertAtRef.current = now;
-          showToast('🚨 上升過快！已觸發減壓保護限制，請減慢上浮！');
+          showToast(getToastMsgs(lang).ascentProtected);
         }
       }
 
@@ -1177,7 +1178,7 @@ export const App: React.FC = () => {
         controlsRef.current = { ...controlsRef.current, dpvEnabled: false };
         setControls((c) => ({ ...c, dpvEnabled: false }));
         audioHaptics.triggerHaptic([35, 35]);
-        showToast('🪫 水推電量耗盡！已切換回踢水模式');
+        showToast(getToastMsgs(lang).dpvEmpty);
       }
 
       physicsRef.current = next;
@@ -1207,7 +1208,7 @@ export const App: React.FC = () => {
         scoreRef.current = Math.max(0, scoreRef.current - 15);
         setScore(scoreRef.current);
         audioHaptics.triggerHaptic([35, 25, 35]);
-        showToast('💨 靠近沙地未維持中性浮力又用自由踢，揚沙扣分！（−15 分）');
+        showToast(getToastMsgs(lang).sandKick);
       }
 
       // Standard mode Trim drift (only accumulates while actively swimming; 75s realistic interval)
@@ -1241,7 +1242,7 @@ export const App: React.FC = () => {
           lastCollisionAt = now;
           audioHaptics.playEarSqueezeAlert();
           audioHaptics.speakDiveAlert('請立即做耳壓平衡', lang);
-          showToast('⚠️ 強制耳壓平衡警告！請立即點擊「平衡耳壓」再繼續下潛');
+          showToast(getToastMsgs(lang).equalizeForced);
         }
       }
 
@@ -1281,7 +1282,7 @@ export const App: React.FC = () => {
             if (next.depthM <= 1.5) {
               nextStage = 'stage3-tow';
               audioHaptics.playDiscoveryChime();
-              showToast('🌊 已安全帶抵水面！請進行人工呼吸 2 口並拖帶回起點');
+              showToast(getToastMsgs(lang).rescueAtSurface);
             }
           } else if (prevR.stage === 'stage3-tow') {
             if (prevR.breathsGiven >= 2 && Math.hypot(next.posX, next.posZ) < 12) {
@@ -1314,7 +1315,7 @@ export const App: React.FC = () => {
               scoreRef.current += m.rewardPts;
               setScore(scoreRef.current);
               audioHaptics.playDiscoveryChime();
-              showToast(`🎯 完成任務「${m.title}」！+${m.rewardPts} 分`);
+              showToast(getToastMsgs(lang).missionDone(m.title, m.rewardPts));
             }
             return { ...m, progress: np, completed: done };
           })
@@ -1336,7 +1337,7 @@ export const App: React.FC = () => {
           if (ss.remainingSeconds <= 0) {
             ss.phase = 'completed';
             audioHaptics.playDiscoveryChime();
-            showToast('✅ 5 米 3 分鐘安全停留完成！');
+            showToast(getToastMsgs(lang).safetyStopDone);
           }
         } else if (ss.phase === 'counting') {
           safetyStopOutOfZoneSecRef.current += dt;
@@ -1919,7 +1920,7 @@ export const App: React.FC = () => {
             setProgression(nextP);
             saveProgression(nextP);
             audioHaptics.playDiscoveryChime();
-            showToast(`♻️ 清理海底垃圾！環保加分 +60 pts · +25 潛水幣（累計 ${nextP.trashCollectedTotal} 件）`);
+            showToast(getToastMsgs(lang).trashCleaned(nextP.trashCollectedTotal));
           }}
           onRelicCollected={(relicName) => {
             scoreRef.current += 120;
@@ -1928,7 +1929,7 @@ export const App: React.FC = () => {
             setProgression(nextP);
             saveProgression(nextP);
             audioHaptics.triggerLegendaryHaptic();
-            showToast(`🏺 尋獲沈船歷史文物「${relicName}」！+120 pts · +35 潛水幣`);
+            showToast(getToastMsgs(lang).relicFound(relicName));
           }}
           onSpeciesDiscovered={handleSpeciesDiscovered}
           onSelectSpecies={handleSelectSpecies}
@@ -1969,26 +1970,27 @@ export const App: React.FC = () => {
           scoreRef.current += 15;
           setScore(Math.round(scoreRef.current));
           audioHaptics.playDiscoveryChime();
-          showToast('⚖️ 已恢復水平 Trim 姿勢！(+15 分)');
+          showToast(getToastMsgs(lang).trimRestored);
         }}
         onBuddySignal={(sig) => {
           audioHaptics.playDiscoveryChime();
           const alreadyUsed = buddySignalUsedRef.current.has(sig);
           buddySignalUsedRef.current.add(sig);
+          const ex = getExtraUi(lang);
           const msgMap = {
-            ok: '👌 已向潛伴打出 OK 手勢！',
-            'half-air': `⛽ 通知潛伴氣瓶殘壓 ${Math.round(physics.tankPressureBar)} bar！`,
-            look: '🦈 揮手示意潛伴來看海洋大物！',
-            problem: '⚠️ 向潛伴打出注意警示手勢！',
+            ok: ex.sigOk,
+            'half-air': `${ex.sigUp} (${Math.round(physics.tankPressureBar)} bar)`,
+            look: ex.sigLook,
+            problem: ex.sigProblem,
           };
           if (alreadyUsed) {
-            showToast(`${msgMap[sig]}（本趟此手勢已領取過分數）`);
+            showToast(getToastMsgs(lang).sigAlready(msgMap[sig]));
             return;
           }
           const pts = sig === 'ok' || sig === 'look' ? 20 : 15;
           scoreRef.current += pts;
           setScore(Math.round(scoreRef.current));
-          showToast(`${msgMap[sig]}（+${pts} 分）`);
+          showToast(getToastMsgs(lang).sigAwarded(msgMap[sig], pts));
         }}
         onPadiSkillExam={() => {
           const ex = getExtraUi(lang);
@@ -2067,7 +2069,7 @@ export const App: React.FC = () => {
           };
           setPhysics(physicsRef.current);
           audioHaptics.playDiscoveryChime();
-          showToast('⚖️ 已自動切換為完美中性浮力懸浮狀態！');
+          showToast(getToastMsgs(lang).instructorHover);
         }}
         onEqualize={() => {
           setEqualizeNeeded(false);
@@ -2076,13 +2078,13 @@ export const App: React.FC = () => {
           scoreRef.current += 20;
           setScore(scoreRef.current);
           audioHaptics.playDiscoveryChime();
-          showToast('👂 耳壓平衡完成！(+20 分)');
+          showToast(getToastMsgs(lang).equalizeDone);
         }}
         onBuddyOk={() => {
           scoreRef.current += 30;
           setScore(scoreRef.current);
           audioHaptics.playDiscoveryChime();
-          showToast('👌 已與潛伴互相確認 OK！(+30 分)');
+          showToast(getToastMsgs(lang).buddyOk);
         }}
         onOpenLog={() => setLogOpen(true)}
         onToggleChart={() => setChartOpen((v) => !v)}
@@ -2114,7 +2116,7 @@ export const App: React.FC = () => {
             const dist = 14 + Math.random() * 10;
             const vx = Math.round(Math.cos(angle) * dist * 10) / 10;
             const vz = Math.round(Math.sin(angle) * dist * 10) / 10;
-            showToast(`👌 已安撫恐慌潛伴！前往座標 (${vx}m, ${vz}m) 搜尋無意識潛伴`);
+            showToast(getToastMsgs(lang).rescueCalmed(vx, vz));
             const victimFloorY =
               -site.maxDepthM + 2 + getSeabedHeight(vx, vz, site, plan.entryMethod) + 0.6;
             setRescueState((r) => ({
@@ -2125,7 +2127,7 @@ export const App: React.FC = () => {
           }}
           onInflateVictimBcd={() => {
             audioHaptics.playBcdHiss(true);
-            showToast('⬆️ 傷患已建立正浮力！請控制安全速率帶至水面');
+            showToast(getToastMsgs(lang).rescueAscend);
             setRescueState((r) => ({ ...r, stage: 'stage2-ascend' }));
           }}
           onGiveRescueBreath={() => {
