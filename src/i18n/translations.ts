@@ -1325,6 +1325,11 @@ export interface ExtraUiText {
   gasCalcEstTime: string;
   gasCalcModWarn: string;
   gasCalcSafe: string;
+  photoGalleryTitle: string;
+  photoGalleryEmpty: string;
+  photoDownloadBtn: string;
+  photoDeleteBtn: string;
+  anchorDistLabel: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1507,6 +1512,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     gasCalcEstTime: '預估可用氣時 (18L/m)',
     gasCalcModWarn: '⚠️ 潛點深度超過此混氣 MOD！請降低氧氣比例或限制深度',
     gasCalcSafe: '✅ 氧分壓安全範圍內',
+    photoGalleryTitle: '🖼️ 水下攝影即時相簿',
+    photoGalleryEmpty: '尚未拍攝水下照片，按右下角快門即可隨時取景留念！',
+    photoDownloadBtn: '⬇️ 下載',
+    photoDeleteBtn: '🗑️ 刪除',
+    anchorDistLabel: '距離返航點',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1687,6 +1697,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     gasCalcEstTime: '预估可用气时 (18L/m)',
     gasCalcModWarn: '⚠️ 潜点深度超过此混气 MOD！请降低氧气比例或限制深度',
     gasCalcSafe: '✅ 氧分压安全范围内',
+    photoGalleryTitle: '🖼️ 水下摄影实时相册',
+    photoGalleryEmpty: '尚未拍摄水下照片，按右下角快门即可随时取景留念！',
+    photoDownloadBtn: '⬇️ 下载',
+    photoDeleteBtn: '🗑️ 删除',
+    anchorDistLabel: '距离返航点',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1867,6 +1882,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     gasCalcEstTime: '推定残圧時間 (18L/m)',
     gasCalcModWarn: '⚠️ 予定水深が MOD を超過！酸素濃度を下げるか水深制限してください',
     gasCalcSafe: '✅ PO₂ 安全範囲内',
+    photoGalleryTitle: '🖼️ 水中フォトギャラリー',
+    photoGalleryEmpty: 'まだ写真がありません。右下のシャッターで水中写真を撮影しましょう！',
+    photoDownloadBtn: '⬇️ 保存',
+    photoDeleteBtn: '🗑️ 削除',
+    anchorDistLabel: '帰還地点まで',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -2047,6 +2067,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     gasCalcEstTime: 'Est. Gas Time (18L/m)',
     gasCalcModWarn: '⚠️ Planned depth exceeds MOD! Lower FO₂ or limit depth',
     gasCalcSafe: '✅ Within safe PO₂ limits',
+    photoGalleryTitle: '🖼️ In-Dive Photo Gallery',
+    photoGalleryEmpty: 'No underwater photos yet — press the shutter button to capture reef shots!',
+    photoDownloadBtn: '⬇️ Save',
+    photoDeleteBtn: '🗑️ Delete',
+    anchorDistLabel: 'Return Distance',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2227,6 +2252,11 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     gasCalcEstTime: 'Autonomie Est. (18L/m)',
     gasCalcModWarn: '⚠️ Profondeur supérieure à la MOD ! Réduisez FO₂ ou limitez la prof.',
     gasCalcSafe: '✅ Dans les limites PO₂ sûres',
+    photoGalleryTitle: '🖼️ Galerie Photo Sous-Marine',
+    photoGalleryEmpty: 'Aucune photo pour le moment — utilisez le déclencheur pour capturer le récif !',
+    photoDownloadBtn: '⬇️ Enregistrer',
+    photoDeleteBtn: '🗑️ Supprimer',
+    anchorDistLabel: 'Distance Retour',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',

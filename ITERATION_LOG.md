@@ -53,5 +53,9 @@
 
 ## Round 10 — `v.4.9.0` (2026-12-28 03:50 +09:00)
 ### Completed
-- [x] `v.4.9.0`: Added Stormy Weather underwater surface raindrop ripple rings (`<15m`), subtle distant lightning sky pulses, and enhanced seabed surge oscillation (`DiveSceneCanvas.tsx`, `App.tsx`).
-- [ ] `v.5.0.0`: Next milestone round — PolarBearDiving v5.0.0 Grand Polish & Photo Gallery Album Modal with 5-language captions + full QA audit before 08:00 AM!
+- [x] `v.4.9.0`: Added Stormy Weather underwater surface raindrop ripple rings (`<15m`), subtle distant lightning sky pulses, and enhanced seabed surge oscillation (`DiveSceneCanvas.tsx`, `App.tsx`). Pushed `main` (`a634cd2`), tag `v4.9.0`, `gh-pages` (`d84bc9b`), and GitHub Release `v4.9.0` APK.
+
+## Round 11 — `v.5.0.0` Milestone (2026-12-28 04:05 +09:00)
+### Completed
+- [x] `v.5.0.0`: Added In-Dive Underwater Photo Gallery Lightbox (mid-dive preview, download, delete) + Live Return-to-Boat/Shore Bearing & Distance Compass Navigation across all 5 languages.
+- [ ] Continue autonomous evolution / scheduled health-check & polish cycles until 08:00 AM!

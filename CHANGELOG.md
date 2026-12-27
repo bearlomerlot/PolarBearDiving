@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.5.0.0] - 2026-12-28
+### Milestone Release: In-Dive Photo Gallery Lightbox & Compass Return Navigation
+- **In-Dive Underwater Photo Gallery (`DiveHUD.tsx`, `App.tsx`, `translations.ts`):** Added a live `🖼️` photo counter pill and mid-dive gallery lightbox modal to preview, download, or delete captured underwater photos without ending the dive, localized across all 5 languages.
+- **Return-to-Boat / Shore Compass Navigation (`DiveHUD.tsx`):** Upgraded the rotating dive compass and briefing overlay to compute true return bearing and live distance (`m`) to the dive boat (`z=0`) or shore entry (`z=22`).
+
 ## [v.4.9.0] - 2026-12-28
 ### Stormy Weather Surface Raindrop Ripples & Surge Realism
 - **Surface Rain Ripples & Sky Pulse (`DiveSceneCanvas.tsx`, `App.tsx`):** Added 14 expanding raindrop ripple rings on the underside of the ocean surface during stormy weather (visible below `<15m`), subtle distant lightning ambient pulses, and intensified seabed sand-wisp surge oscillation with zero overhead in calm weather.

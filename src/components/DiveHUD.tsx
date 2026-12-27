@@ -35,6 +35,8 @@ interface DiveHUDProps {
   currentChallenge: CurrentChallengeState;
   discoveredCount: number;
   totalSpeciesCount: number;
+  photoCount?: number;
+  onOpenPhotoGallery?: () => void;
   gyroEnabled: boolean;
   arCameraEnabled?: boolean;
   showYouTubeRef: boolean;
@@ -89,6 +91,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   currentChallenge,
   discoveredCount,
   totalSpeciesCount,
+  photoCount = 0,
+  onOpenPhotoGallery,
   gyroEnabled,
   arCameraEnabled = false,
   showYouTubeRef,
@@ -163,8 +167,10 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
     moved: false,
   });
   const criticalAlert = tankLow || physics.ascentRateAlert || ndlLow;
+  const anchorZ = _entryMethod === 'shore' ? 22 : 0;
   const anchorBearingDeg =
-    ((Math.atan2(-physics.posX, physics.posZ) * 180) / Math.PI + 360) % 360;
+    ((Math.atan2(-physics.posX, physics.posZ - anchorZ) * 180) / Math.PI + 360) % 360;
+  const anchorDistM = Math.round(Math.hypot(physics.posX, physics.posZ - anchorZ));
   const nitrogenPct = Math.min(100, (physics.nitrogenMinutes / 35) * 100);
   const nitrogenColor =
     nitrogenPct < 45 ? '#34d399' : nitrogenPct < 78 ? '#f59e0b' : '#ef4444';
@@ -205,7 +211,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           {/* Rotating SVG Dive Compass with Current + Anchor Waypoint */}
           <div
             className="compact-compass"
-            title={`Compass ${normalizedHeading}° ${formatDirectionLabel(headingDeg)} · Anchor ${Math.round(anchorBearingDeg)}°`}
+            title={`Compass ${normalizedHeading}° ${formatDirectionLabel(headingDeg)} · Anchor ${Math.round(anchorBearingDeg)}° (${anchorDistM}m)`}
           >
             <svg width="28" height="28" viewBox="0 0 36 36">
               <polygon points="18,1 15,6 21,6" fill="#fde047" />
@@ -356,6 +362,17 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             <BookOpen size={13} />
             <span>{discoveredCount}/{totalSpeciesCount}</span>
           </button>
+
+          {onOpenPhotoGallery && (
+            <button
+              type="button"
+              className={`hud-pill compact-pill ${photoCount > 0 ? 'active' : ''}`}
+              onClick={onOpenPhotoGallery}
+              title={getExtraUiForT(t).photoGalleryTitle}
+            >
+              <span>🖼️ {photoCount}</span>
+            </button>
+          )}
 
           <button type="button" className="hud-pill compact-pill" onClick={onCyclePhotoFilter} title={photoFilter}>
             <span>{photoFilter === 'red-filter' ? '🔴' : photoFilter === 'vivid' ? '✨' : '🎨'}</span>
@@ -518,7 +535,11 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               ).toFixed(1)}{' '}
               L/min
             </div>
-            {physics.distanceTraveledM > 15 && <div>{getExtraUiForT(t).briefReturnBearing}: {Math.round(anchorBearingDeg)}°</div>}
+            {physics.distanceTraveledM > 15 && (
+              <div>
+                {getExtraUiForT(t).briefReturnBearing}: {Math.round(anchorBearingDeg)}° · {getExtraUiForT(t).anchorDistLabel}: {anchorDistM}m
+              </div>
+            )}
           </div>
         )}
         {(lunarPhaseLabel || bountyTargetName || arCameraEnabled) && (

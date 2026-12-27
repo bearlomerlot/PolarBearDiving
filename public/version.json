@@ -1,33 +1,33 @@
 {
-  "version": "4.9.0",
-  "buildId": "2026.12.28.0352",
-  "updatedAt": "2026-12-27T18:52:05.260Z",
+  "version": "5.0.0",
+  "buildId": "2026.12.28.0404",
+  "updatedAt": "2026-12-27T19:04:45.333Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v4.9.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.0.0/PolarBearDiving.apk",
   "changelog": [
-    "v4.9.0 暴風雨天候水下真實物理視覺：淺水仰視海面時呈現 14 組動態擴散雨滴漣漪環、微弱遠方雷電天光脈動，並強化海底砂石浪湧幅度",
-    "晴天／陰天自動零額外渲染消耗，完整相容 Web 與 Android APK"
+    "v5.0.0 里程碑旗艦版：新增潛水中即時水下攝影相簿燈箱（免結束潛水即可隨時檢視高畫質作品、單張下載或刪除）與潛水羅盤即時返航方位＋距離導航",
+    "整合 v4.0–v4.9 全部 10 輪進化：fBM 零髒點渲染、Web+Android AR 實景疊加、Trim 姿態與 Boids 魚群互動、花園鰻／小丑魚共生、純淨攝影 HUD、深度剖面海圖、水下聲學、日誌分析、高氧計算機與夜潛藍眼淚／暴風雨漣漪"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v4.9.0 暴風雨天候水下真實物理視覺：淺水仰視海面時呈現 14 組動態擴散雨滴漣漪環、微弱遠方雷電天光脈動，並強化海底砂石浪湧幅度",
-      "晴天／陰天自動零額外渲染消耗，完整相容 Web 與 Android APK"
+      "v5.0.0 里程碑旗艦版：新增潛水中即時水下攝影相簿燈箱（免結束潛水即可隨時檢視高畫質作品、單張下載或刪除）與潛水羅盤即時返航方位＋距離導航",
+      "整合 v4.0–v4.9 全部 10 輪進化：fBM 零髒點渲染、Web+Android AR 實景疊加、Trim 姿態與 Boids 魚群互動、花園鰻／小丑魚共生、純淨攝影 HUD、深度剖面海圖、水下聲學、日誌分析、高氧計算機與夜潛藍眼淚／暴風雨漣漪"
     ],
     "zh-CN": [
-      "v4.9.0 暴风雨天候水下真实物理视觉：浅水仰视海面时呈现 14 组动态扩散雨滴涟漪环、微弱远方雷电天光脉动，并强化海底砂石浪涌幅度",
-      "晴天／阴天自动零额外渲染消耗，完整兼容 Web 与 Android APK"
+      "v5.0.0 里程碑旗舰版：新增潜水中实时水下摄影相册灯箱（免结束潜水即可随时查看高画质作品、单张下载或删除）与潜水罗盘实时返航方位＋距离导航",
+      "整合 v4.0–v4.9 全部 10 轮进化：fBM 零脏点渲染、Web+Android AR 实景叠加、Trim 姿态与 Boids 鱼群互动、花园鳗／小丑鱼共生、纯净摄影 HUD、深度剖面海图、水下声学、日志分析、高氧计算器与夜潜蓝眼泪／暴风雨涟漪"
     ],
     "ja": [
-      "v4.9.0 荒天・嵐モードの水中演出を強化：浅場から水面を見上げると雨粒の波紋リングが広がり、遠雷の微かな天光パルスと強い底層うねりを再現",
-      "晴天・曇天時は描画負荷ゼロで自動非表示、Web・Android APK 両対応"
+      "v5.0.0 マイルストーン版：潜水中にそのまま閲覧・保存・削除できる水中フォトギャラリー＆コンパス帰還方位・距離ナビゲーションを搭載",
+      "v4.0〜v4.9 の全進化（fBM高精細描画・ARカメラ重ね表示・Boids魚群＆チンアナゴ／クマノミ・クリーン撮影HUD・深度プロフィール海図・水中音響・ログ統計・ナイトロックス計算機・夜光虫＆荒天波紋）を完全統合"
     ],
     "en": [
-      "v4.9.0 Stormy Weather Underwater Visuals: expanding surface raindrop ripple rings visible when looking up in shallow water (<15m), subtle distant lightning sky pulses, and stronger seabed surge",
-      "Zero rendering overhead in calm weather across Web and Android APK"
+      "v5.0.0 Milestone Release: In-Dive Underwater Photo Gallery Lightbox (preview, download, or delete shots mid-dive) + Live Return-to-Boat/Shore Bearing & Distance Compass Navigation",
+      "Unifies all v4.0–v4.9 upgrades: speckle-free fBM rendering, Web+Android AR overlay, Diver Trim & Boids/Garden Eel/Clownfish interactions, Clean-Photo HUD, Depth Profile Chart, Hydrophone Acoustics, Logbook Analytics, Nitrox Planner & Bioluminescence/Storm Rain Ripples"
     ],
     "fr": [
-      "v4.9.0 Effets Sous-Marins de Tempête : ondulations de gouttes de pluie en surface visibles par en dessous (<15m), éclairs lointains subtils et houle de fond renforcée",
-      "Aucun surcoût par temps calme sur Web et APK Android"
+      "v5.0.0 Version Majeure : Galerie Photo Sous-Marine en direct pendant la plongée (aperçu, téléchargement, suppression) + Compas de retour avec cap et distance",
+      "Réunit toutes les avancées v4.0–v4.9 : rendu fBM sans artefacts, AR Web+Android, Trim & Boids, mode Photo Épuré, profil de profondeur, acoustique spatiale, carnet statistique, calculateur Nitrox et bioluminescence/tempête"
     ]
   }
 }

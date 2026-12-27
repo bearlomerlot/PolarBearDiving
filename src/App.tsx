@@ -269,12 +269,14 @@ export const App: React.FC = () => {
   const [thirdPerson, setThirdPerson] = useState(false);
   const [arCameraEnabled, setArCameraEnabled] = useState(false);
   const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
+  const [photoGalleryOpen, setPhotoGalleryOpen] = useState(false);
   const [diveTrail, setDiveTrail] = useState<DiveTrailPoint[]>([]);
   const lastTrailSampleSecRef = useRef<number>(-10);
   useEffect(() => {
     if (mode !== 'diving') {
       setArCameraEnabled(false);
       setCleanPhotoMode(false);
+      setPhotoGalleryOpen(false);
     } else {
       setDiveTrail([]);
       lastTrailSampleSecRef.current = -10;
@@ -2136,6 +2138,8 @@ export const App: React.FC = () => {
         currentChallenge={currentChallenge}
         discoveredCount={discoveredCount}
         totalSpeciesCount={speciesList.length}
+        photoCount={capturedPhotos.length}
+        onOpenPhotoGallery={() => setPhotoGalleryOpen(true)}
         gyroEnabled={gyroEnabled}
         arCameraEnabled={arCameraEnabled}
         showYouTubeRef={showYouTubeRef}
@@ -2553,6 +2557,70 @@ export const App: React.FC = () => {
             showToast(`${getExtraUi(lang).padiExamPass} (${tag})`);
           }}
         />
+      )}
+
+      {photoGalleryOpen && (
+        <div className="entry-modal-backdrop" onClick={() => setPhotoGalleryOpen(false)}>
+          <div
+            className="dive-computer-card"
+            style={{ maxWidth: 520, width: '92vw', maxHeight: '84vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="dc-header">
+              <span>{getExtraUi(lang).photoGalleryTitle} ({capturedPhotos.length})</span>
+              <button type="button" className="ghost-btn" onClick={() => setPhotoGalleryOpen(false)}>
+                {t.ui.closeBtn}
+              </button>
+            </div>
+            {capturedPhotos.length === 0 ? (
+              <p style={{ fontSize: '0.84rem', color: '#94a3b8', textAlign: 'center', padding: '16px 8px' }}>
+                {getExtraUi(lang).photoGalleryEmpty}
+              </p>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                {capturedPhotos.map((src, idx) => (
+                  <div
+                    key={`${idx}-${src.slice(-16)}`}
+                    style={{
+                      borderRadius: 10,
+                      overflow: 'hidden',
+                      background: 'rgba(2, 16, 28, 0.85)',
+                      border: '1px solid rgba(56, 189, 248, 0.3)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
+                    <img
+                      src={src}
+                      alt={`Dive shot #${idx + 1}`}
+                      style={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', gap: 6 }}>
+                      <a
+                        href={src}
+                        download={`PolarBearDiving_${site.id}_${idx + 1}.jpg`}
+                        className="chip-btn active"
+                        style={{ padding: '3px 8px', fontSize: '0.72rem', textDecoration: 'none' }}
+                      >
+                        {getExtraUi(lang).photoDownloadBtn}
+                      </a>
+                      <button
+                        type="button"
+                        className="chip-btn"
+                        style={{ padding: '3px 8px', fontSize: '0.72rem', borderColor: '#f87171', color: '#fca5a5' }}
+                        onClick={() =>
+                          setCapturedPhotos((prev) => prev.filter((_, pIdx) => pIdx !== idx))
+                        }
+                      >
+                        {getExtraUi(lang).photoDeleteBtn}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {photoTarget && (
