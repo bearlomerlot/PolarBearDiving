@@ -1093,6 +1093,15 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             <strong style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>{ex.briefingTitle}</strong>
             <div>
               • <strong>{ex.briefingPlan}:</strong> 8m → {Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification])}m · 25–40 min · 5m/3min
+              {profile.certification === 'nitrox' ? (
+                <span style={{ color: site.maxDepthM > 33 ? '#fbbf24' : '#6ee7b7', marginLeft: 6 }}>
+                  (EAN32 MOD 33.7m · PO₂ 1.4 bar)
+                </span>
+              ) : (
+                <span style={{ color: '#94a3b8', marginLeft: 6 }}>
+                  (Air PO₂ {(0.21 * (1 + Math.min(site.maxDepthM, CERT_MAX_DEPTH_M[profile.certification]) / 10)).toFixed(2)} bar)
+                </span>
+              )}
             </div>
             <div>
               • <strong>{ex.briefingTemp}:</strong> {surfaceTemp}°C → {deepTemp}°C ({site.thermoclineDepthM}m, −{site.thermoclineDropC}°C)
