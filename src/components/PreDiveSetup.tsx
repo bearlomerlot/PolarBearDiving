@@ -1436,14 +1436,32 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             {/* Email Dive Log & Score (Coins remain strictly local to browser/APK) */}
             <div style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: 'rgba(2,16,28,0.8)', border: '1px solid rgba(56,189,248,0.28)', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ fontSize: '0.78rem', color: '#7dd3fc', fontWeight: 700 }}>
-                📧 寄送成績與潛水日誌到 Email（註：潛水幣僅保存於本機瀏覽器／APK 端，不隨信件轉移）
+                {lang === 'ja'
+                  ? '📧 成績とダイブログをメール送信（注意：ダイブコインは端末ローカルのみに保存されます）'
+                  : lang === 'fr'
+                    ? '📧 Envoyer vos scores & carnet par Email (Les pièces restent stockées localement)'
+                    : lang === 'en'
+                      ? '📧 Email Dive Log & Scores (Note: Dive Coins stay local to this browser/APK)'
+                      : lang === 'zh-CN'
+                        ? '📧 发送成绩与潜水日志到 Email（注：潜水币仅保存于本地浏览器／APK 端，不随邮件转移）'
+                        : '📧 寄送成績與潛水日誌到 Email（註：潛水幣僅保存於本機瀏覽器／APK 端，不隨信件轉移）'}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <input
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="輸入您的 Email 信箱..."
+                  placeholder={
+                    lang === 'ja'
+                      ? 'メールアドレスを入力...'
+                      : lang === 'fr'
+                        ? 'Entrez votre adresse email...'
+                        : lang === 'en'
+                          ? 'Enter your email address...'
+                          : lang === 'zh-CN'
+                            ? '输入您的 Email 邮箱...'
+                            : '輸入您的 Email 信箱...'
+                  }
                   style={{ flex: '1 1 180px', padding: '6px 10px', borderRadius: 8, background: '#0f172a', border: '1px solid rgba(56,189,248,0.3)', color: '#fff', fontSize: '0.8rem' }}
                 />
                 <button
@@ -1452,7 +1470,17 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   onClick={() => {
                     const addr = emailInput.trim();
                     if (!addr || !addr.includes('@')) {
-                      setEmailSentMsg('⚠️ 請輸入有效的 Email 地址');
+                      setEmailSentMsg(
+                        lang === 'ja'
+                          ? '⚠️ 有効なメールアドレスを入力してください'
+                          : lang === 'fr'
+                            ? '⚠️ Veuillez saisir une adresse email valide'
+                            : lang === 'en'
+                              ? '⚠️ Please enter a valid email address'
+                              : lang === 'zh-CN'
+                                ? '⚠️ 请输入有效的 Email 地址'
+                                : '⚠️ 請輸入有效的 Email 地址'
+                      );
                       return;
                     }
                     recordUserEmailActivity({
@@ -1465,15 +1493,29 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     const bodyLines = logbook.slice(0, 10).map(
                       (l) => `#${l.diveNumber} ${l.siteName} (${l.date}) - Max ${l.maxDepthM.toFixed(1)}m - ${l.score} pts`
                     );
-                    const subject = encodeURIComponent(`PolarBearDiving 潛水日誌與成績 - ${profile.name}`);
+                    const subject = encodeURIComponent(
+                      lang === 'en' || lang === 'fr'
+                        ? `PolarBearDiving Dive Log & Score - ${profile.name}`
+                        : `PolarBearDiving 潛水日誌與成績 - ${profile.name}`
+                    );
                     const body = encodeURIComponent(
-                      `潛水員：${profile.name}\n最高成績：${progression?.bestScore || 0} pts\n總潛水支數：${logbook.length}\n\n最近潛水紀錄：\n${bodyLines.join('\n')}`
+                      `Diver: ${profile.name}\nBest Score: ${progression?.bestScore || 0} pts\nTotal Dives: ${logbook.length}\n\nRecent Dives:\n${bodyLines.join('\n')}`
                     );
                     window.location.href = `mailto:${addr}?subject=${subject}&body=${body}`;
-                    setEmailSentMsg(`✅ 已準備寄送至 ${addr}並登錄紀錄`);
+                    setEmailSentMsg(
+                      lang === 'ja'
+                        ? `✅ ${addr} 宛ての送信準備が完了しました`
+                        : lang === 'fr'
+                          ? `✅ Prêt pour l’envoi à ${addr}`
+                          : lang === 'en'
+                            ? `✅ Ready to send to ${addr} & logged`
+                            : lang === 'zh-CN'
+                              ? `✅ 已准备发送至 ${addr} 并登记记录`
+                              : `✅ 已準備寄送至 ${addr} 並登錄紀錄`
+                    );
                   }}
                 >
-                  寄送紀錄
+                  {lang === 'ja' ? '記録を送信' : lang === 'fr' ? 'Envoyer' : lang === 'en' ? 'Send Log' : lang === 'zh-CN' ? '发送记录' : '寄送紀錄'}
                 </button>
               </div>
               {emailSentMsg && <div style={{ fontSize: '0.74rem', color: '#34d399' }}>{emailSentMsg}</div>}
