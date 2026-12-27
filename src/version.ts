@@ -1,3 +1,3 @@
 // Auto-updated by scripts/stamp-version.mjs on every build
-export const APP_VERSION = '3.2.6';
-export const APP_BUILD_ID = '2026.12.27.1903';
+export const APP_VERSION = '3.2.7';
+export const APP_BUILD_ID = '2026.12.27.1920';

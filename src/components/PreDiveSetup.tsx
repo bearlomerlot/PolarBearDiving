@@ -1307,7 +1307,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   type="text"
                   value={fbCfg.apiKey}
                   onChange={(e) => setFbCfg({ ...fbCfg, apiKey: e.target.value })}
-                  placeholder="Firebase auth/apiKey（若 RTDB 規則為公開讀寫可留空）"
+                  placeholder={lang === 'ja' ? 'Firebase auth/apiKey（公開RTDBの場合は空欄可）' : lang === 'fr' ? 'Firebase auth/apiKey (vide si RTDB public)' : lang === 'en' ? 'Firebase auth/apiKey (optional if public RTDB)' : lang === 'zh-CN' ? 'Firebase auth/apiKey（若 RTDB 规则为公开读写可留空）' : 'Firebase auth/apiKey（若 RTDB 規則為公開讀寫可留空）'}
                   style={{ fontSize: '0.78rem', padding: '6px 8px', borderRadius: 6, background: 'rgba(2,16,28,0.85)', border: '1px solid rgba(125,211,252,0.28)', color: '#e2e8f0' }}
                 />
               </div>
