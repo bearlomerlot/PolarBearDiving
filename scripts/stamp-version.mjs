@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v4.6.0 潛點收藏星號（⭐）與氣候／地形快速篩選列：一鍵篩選收藏、熱帶珊瑚、冷水／高山湖、沉船／峭壁潛點，並支援篩選池內隨機抽籤潛點',
-  '收藏清單自動持久化於本機，並提供全 5 語系完整介面翻譯',
+  'v4.7.0 夜潛生物發光浮游生物（藍眼淚）：夜潛模式新增動態螢光藍浮游粒子，關掉手電筒時星點最為璀璨，並會隨潛水員撥水游動速度增強閃耀尾跡',
+  '日間潛水自動零消耗隱藏，全平台 Web 與 Android APK 流暢運行',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v4.6.0 潜点收藏星号（⭐）与气候／地形快速筛选列：一键筛选收藏、热带珊瑚、冷水／高山湖、沉船／峭壁潜点，并支持筛选池内随机抽签潜点',
-    '收藏清单自动持久化于本地，并提供全 5 语系完整界面翻译',
+    'v4.7.0 夜潜生物发光浮游生物（蓝眼泪）：夜潜模式新增动态荧光蓝浮游粒子，关掉手电筒时星点最为璀璨，并会随潜水员拨水游动速度增强闪耀尾迹',
+    '日间潜水自动零消耗隐藏，全平台 Web 与 Android APK 流畅运行',
   ],
   ja: [
-    'v4.6.0 ダイブポイントお気に入り登録（⭐）＆気候・地形クイックフィルター（熱帯サンゴ／寒冷・淡水湖／沈船・ドロップオフ）＋ランダム抽選機能を追加',
-    'お気に入りリストはローカルに自動保存され、全5言語に完全対応',
+    'v4.7.0 ナイトダイブ夜光虫（バイオルミネッセンス）：夜間潜水時に青白く光るプランクトン粒子を追加。ライト消灯時に最も美しく輝き、ダイバーの動きに合わせて発光が強まります',
+    '日中ダイブ時は描画コストゼロで自動非表示、Web・Android APK 両対応',
   ],
   en: [
-    'v4.6.0 Dive Site Favorites (⭐) & Quick Filter Pills: filter by Favorites, Tropical Reef, Cold/Lake, or Wreck/Wall, plus one-tap Random Dive Site picker',
-    'Favorites persist locally with complete 5-language UI localization',
+    'v4.7.0 Night Dive Bioluminescent Plankton: dynamic electric-cyan dinoflagellate sparkles during night dives that shine brightest with flashlight OFF and flare brighter as you swim',
+    'Zero draw-call overhead during daytime dives across Web and Android APK',
   ],
   fr: [
-    'v4.6.0 Favoris de sites (⭐) et filtres rapides : filtrez par Favoris, Récif Tropical, Froid/Lac ou Épave/Tombant, plus sélection aléatoire en un clic',
-    'Les favoris sont enregistrés localement avec traduction complète en 5 langues',
+    'v4.7.0 Plancton Bioluminescent en Plongée de Nuit : scintillements cyan électriques qui brillent le plus phare éteint et s’intensifient avec les mouvements du plongeur',
+    'Aucun surcoût graphique de jour sur Web et APK Android',
   ],
 };
 

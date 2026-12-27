@@ -1,5 +1,9 @@
 # Changelog
 
+## [v.4.7.0] - 2026-12-28
+### Night Dive Bioluminescent Plankton Sparkles
+- **Bioluminescent Dinoflagellate Field (`DiveSceneCanvas.tsx`):** Added an additive electric-cyan plankton particle field active during night dives that shines brightest when the dive torch is OFF and flares dynamically with diver movement speed, with zero daytime draw-call overhead and clean GPU disposal.
+
 ## [v.4.6.0] - 2026-12-28
 ### Dive Site Favorites, Climate/Topography Quick Filters & Random Site Picker
 - **Favorite Dive Sites (`PreDiveSetup.tsx`):** Added persistent `⭐` favorite toggle on the selected site card (saved in `localStorage`) with `⭐` prefix indicators in the site selector.

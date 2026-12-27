@@ -2063,6 +2063,36 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const sandWisps = new THREE.Points(sandWispGeo, sandWispMat);
     scene.add(sandWisps);
 
+    // v4.7.0: Night Dive Bioluminescent Plankton Sparkles (藍眼淚 — flares on diver motion & shines brightest when torch is OFF)
+    const bioCount = qualityMode === 'high' ? 220 : 120;
+    const bioGeo = new THREE.BufferGeometry();
+    const bioPos = new Float32Array(bioCount * 3);
+    const bioSeeds = new Float32Array(bioCount);
+    for (let i = 0; i < bioCount; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      const r = 1.6 + Math.cbrt(Math.random()) * 14.5;
+      bioPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      bioPos[i * 3 + 1] = r * Math.cos(phi) * 0.65;
+      bioPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      bioSeeds[i] = Math.random() * Math.PI * 2;
+    }
+    bioGeo.setAttribute('position', new THREE.BufferAttribute(bioPos, 3));
+    const bioMat = new THREE.PointsMaterial({
+      color: '#22d3ee',
+      map: softParticleTex,
+      size: 0.28,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const bioPoints = new THREE.Points(bioGeo, bioMat);
+    bioPoints.visible = false;
+    scene.add(bioPoints);
+
     // Sand-kick cloud particles (bursts when stirring up sand with flutter kick near seabed)
     const sandCloudCount = 36;
     const sandCloudMat = new THREE.MeshBasicMaterial({
@@ -3713,6 +3743,31 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
 
       // Animate marine snow & micro-bubbles drifting with ocean current direction
+      if (phys.isNightDive) {
+        bioPoints.visible = true;
+        bioPoints.position.set(phys.posX, Math.min(-1.0, -phys.depthM), phys.posZ);
+        const torchDim = ctrl.flashlightMode === 'off' ? 1.0 : ctrl.flashlightMode === 'low' ? 0.48 : 0.28;
+        const motionFlare = Math.min(0.38, smoothedDiverSpeedMs * 0.14);
+        const twinkle = 0.55 + 0.15 * Math.sin(t * 2.7);
+        bioMat.opacity = Math.min(0.95, (twinkle + motionFlare) * torchDim);
+        bioMat.size = 0.24 + motionFlare * 0.32;
+        const bAttr = bioGeo.getAttribute('position') as THREE.BufferAttribute;
+        const bArr = bAttr.array as Float32Array;
+        const swirlSpeed = 0.008 + Math.min(0.024, smoothedDiverSpeedMs * 0.007);
+        for (let i = 0; i < bioCount; i++) {
+          const seed = bioSeeds[i];
+          bArr[i * 3] += Math.sin(t * 1.1 + seed) * swirlSpeed;
+          bArr[i * 3 + 1] += Math.cos(t * 0.9 + seed) * swirlSpeed * 0.7;
+          bArr[i * 3 + 2] += Math.cos(t * 1.2 + seed) * swirlSpeed;
+          if (Math.abs(bArr[i * 3]) > 16) bArr[i * 3] *= -0.8;
+          if (Math.abs(bArr[i * 3 + 1]) > 10) bArr[i * 3 + 1] *= -0.8;
+          if (Math.abs(bArr[i * 3 + 2]) > 16) bArr[i * 3 + 2] *= -0.8;
+        }
+        bAttr.needsUpdate = true;
+      } else {
+        bioPoints.visible = false;
+      }
+
       if (phys.depthM > 8.5 && Math.sin(t * 0.17) > 0.996) {
         audioHaptics.playDistantWhaleCall(Math.sin(t * 0.31) * 0.75);
       }
@@ -3926,6 +3981,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       window.removeEventListener('resize', onResize);
       resizeObserver?.disconnect();
       softParticleTex.dispose();
+      bioGeo.dispose();
+      bioMat.dispose();
       blenderPanoTex.dispose();
       fishBatches.forEach((b) => {
         b.tex.dispose();

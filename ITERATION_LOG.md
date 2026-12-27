@@ -41,5 +41,9 @@
 
 ## Round 7 — `v.4.6.0` (2026-12-28 03:12 +09:00)
 ### Completed
-- [x] `v.4.6.0`: Added persistent Dive Site Favorites (`⭐`), Climate/Topography Quick Filter Pills (`All` / `Favorites` / `Tropical` / `Cold & Lake` / `Wreck & Wall`), and one-tap Random Dive Site Picker across all 5 languages.
-- [ ] `v.4.7.0`: Next autonomous evolution round — Dynamic Surface Weather Reflection & Night Dive Bioluminescence Plankton Sparkles in `DiveSceneCanvas.tsx` + `underwaterShaders.ts`.
+- [x] `v.4.6.0`: Added persistent Dive Site Favorites (`⭐`), Climate/Topography Quick Filter Pills (`All` / `Favorites` / `Tropical` / `Cold & Lake` / `Wreck & Wall`), and one-tap Random Dive Site Picker across all 5 languages. Pushed `main` (`f6652ce`), tag `v4.6.0`, `gh-pages` (`0d03728`), and GitHub Release `v4.6.0` APK.
+
+## Round 8 — `v.4.7.0` (2026-12-28 03:24 +09:00)
+### Completed
+- [x] `v.4.7.0`: Added Night Dive Bioluminescent Plankton Sparkles (`DiveSceneCanvas.tsx`) — dynamic electric-cyan additive particles that shine brightest when the torch is OFF and flare brighter with diver swim speed.
+- [ ] `v.4.8.0`: Next autonomous evolution round — Pre-Dive Nitrox / MOD / Best-Mix Interactive Gas Planner Calculator inside PreDiveSetup across all 5 languages.
