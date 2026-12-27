@@ -1869,7 +1869,17 @@ export const App: React.FC = () => {
               boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
             }}
           >
-            <span>⚠️ 偵測到 LINE / App 內建瀏覽器，可能無法儲存照片！請改用 Safari / Chrome 開啟</span>
+            <span>
+              {lang === 'ja'
+                ? '⚠️ LINE / アプリ内ブラウザでは写真保存できない場合があります。Safari / Chrome で開いてください'
+                : lang === 'fr'
+                  ? '⚠️ Navigateur intégré détecté : ouvrez dans Safari / Chrome pour enregistrer vos photos'
+                  : lang === 'en'
+                    ? '⚠️ In-app browser detected (LINE/etc.) — open in Safari / Chrome to save photos!'
+                    : lang === 'zh-CN'
+                      ? '⚠️ 检测到 LINE / App 内置浏览器，可能无法保存照片！请改用 Safari / Chrome 打开'
+                      : '⚠️ 偵測到 LINE / App 內建瀏覽器，可能無法儲存照片！請改用 Safari / Chrome 開啟'}
+            </span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
@@ -1881,7 +1891,7 @@ export const App: React.FC = () => {
                   window.location.href = u.toString();
                 }}
               >
-                🌐 外部瀏覽器開啟
+                🌐 {lang === 'ja' ? '外部ブラウザで開く' : lang === 'fr' ? 'Ouvrir dans le navigateur' : lang === 'en' ? 'Open External Browser' : lang === 'zh-CN' ? '外部浏览器打开' : '外部瀏覽器開啟'}
               </button>
               <button
                 type="button"
@@ -1889,10 +1899,10 @@ export const App: React.FC = () => {
                 style={{ padding: '4px 9px', fontSize: '0.76rem' }}
                 onClick={() => {
                   navigator.clipboard?.writeText(window.location.href).catch(() => {});
-                  showToast('📋 已複製網址，請貼到 Safari / Chrome 開啟');
+                  showToast(lang === 'en' || lang === 'fr' ? '📋 URL copied — paste in Safari / Chrome!' : '📋 已複製網址，請貼到 Safari / Chrome 開啟');
                 }}
               >
-                📋 複製網址
+                📋 {lang === 'ja' ? 'URLコピー' : lang === 'fr' ? 'Copier le lien' : lang === 'en' ? 'Copy URL' : lang === 'zh-CN' ? '复制网址' : '複製網址'}
               </button>
             </div>
           </div>
@@ -1902,7 +1912,7 @@ export const App: React.FC = () => {
           lang={lang}
           open={showEntryModal}
           entryMethod={plan.entryMethod}
-          siteName={site.name}
+          siteName={getLocalizedSiteInfo(site, lang).name}
           onCompleteEntry={handleCompleteEntry}
           onCancel={() => setShowEntryModal(false)}
         />
@@ -2271,7 +2281,7 @@ export const App: React.FC = () => {
           scoreRef.current += 15;
           setScore(Math.round(scoreRef.current));
           audioHaptics.playDiscoveryChime();
-          showToast('⚖️ 已恢復水平 Trim 姿勢！(+15 分)');
+          showToast(getToastMsgs(lang).trimRestored);
         }}
         onTakePhoto={() => {
           capturePhotoRequestRef.current = (res: LivePhotoResult) => {
@@ -2281,10 +2291,27 @@ export const App: React.FC = () => {
             if (res.hitTeddyBear) {
               if (teddyPhotographedRef.current) {
                 earned = 0;
-                note = '🧸 泰迪熊已經拍過囉！（每趟潛水限領一次 200 分）';
+                note =
+                  lang === 'ja'
+                    ? '🧸 テディベアは撮影済みです（1ダイブ1回 +200点）'
+                    : lang === 'fr'
+                      ? '🧸 Ours en peluche déjà photographié ! (1× par plongée)'
+                      : lang === 'en'
+                        ? '🧸 Teddy Bear already photographed! (Once per dive)'
+                        : lang === 'zh-CN'
+                          ? '🧸 泰迪熊已经拍过啰！（每趟潜水限领一次 200 分）'
+                          : '🧸 泰迪熊已經拍過囉！（每趟潛水限領一次 200 分）';
               } else {
                 teddyPhotographedRef.current = true;
                 earned = 200;
+                if (lang === 'en' || lang === 'fr' || lang === 'ja') {
+                  note =
+                    lang === 'ja'
+                      ? '🧸 巨大テディベア撮影成功！(+200 pts)'
+                      : lang === 'fr'
+                        ? '🧸 Ours en peluche géant capturé ! (+200 pts)'
+                        : '🧸 Giant Teddy Bear photographed! (+200 pts)';
+                }
               }
             } else if (res.spottedSpecies) {
               const sid = res.spottedSpecies.species.id;
@@ -2292,9 +2319,25 @@ export const App: React.FC = () => {
               photoSpeciesCountRef.current[sid] = cnt + 1;
               const mult = cnt === 0 ? 1.0 : cnt === 1 ? 0.4 : 0.1;
               earned = Math.max(1, Math.round(earned * mult));
-              if (cnt > 0) {
-                note = `${note} (重複拍攝 ${Math.round(mult * 100)}%)`;
+              const dispName = formatSpeciesDisplayName(res.spottedSpecies.species.commonName, lang);
+              if (lang === 'en' || lang === 'fr' || lang === 'ja') {
+                const repeatSuffix = cnt > 0 ? ` (${Math.round(mult * 100)}%)` : '';
+                note =
+                  lang === 'ja'
+                    ? `${dispName} を撮影！(+${earned} pts)${repeatSuffix}`
+                    : lang === 'fr'
+                      ? `${dispName} capturé ! (+${earned} pts)${repeatSuffix}`
+                      : `Captured ${dispName}! (+${earned} pts)${repeatSuffix}`;
+              } else if (cnt > 0) {
+                note = `${note} (${lang === 'zh-CN' ? '重复拍摄' : '重複拍攝'} ${Math.round(mult * 100)}%)`;
               }
+            } else if (lang === 'en' || lang === 'fr' || lang === 'ja') {
+              note =
+                lang === 'ja'
+                  ? `水中写真撮影！(+${earned} pts)`
+                  : lang === 'fr'
+                    ? `Photo sous-marine prise ! (+${earned} pts)`
+                    : `Underwater photo snapped! (+${earned} pts)`;
             }
             scoreRef.current += earned;
             setScore(scoreRef.current);
