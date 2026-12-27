@@ -35,4 +35,9 @@
 - **Web Build & QA:** `stamp-version.mjs` (`buildId: 2026.12.28.0117`), `tsc -b`, `vite build` (16.79s), `verify-release.mjs`, `check-i18n.mjs` all passed with 0 errors.
 - **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL`). Output: `releases/PolarBearDiving_v.4.0.0.apk` (56,806,719 bytes), also copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
 - **ADB Check:** `adb devices` reported 0 attached devices (no physical phone connected overnight).
-- **GitHub Push & Release:** Pushing `main`, tag `v4.0.0`, `gh-pages`, and GitHub Release `v4.0.0` with APK asset.
+- **GitHub Push & Release:** Pushed `main` (`084495d`), tag `v4.0.0`, `gh-pages` (`125a32b`), and GitHub Release `v4.0.0` with `PolarBearDiving.apk` and `PolarBearDiving_v.4.0.0.apk` (`https://github.com/bearlomerlot/PolarBearDiving/releases/tag/v4.0.0`). Moved `.github/workflows/build-android-apk.yml` to `scripts/github-actions-build-apk.yml` because the local OAuth token lacks `workflow` scope.
+
+## 2026-12-28 02:13 (+09:00) — `v.4.1.0` Build, APK & GitHub Deployment
+- **Web Build & QA:** `stamp-version.mjs` (`buildId: 2026.12.28.0211`), `tsc -b`, `vite build` (13.99s), `verify-release.mjs`, `check-i18n.mjs` all passed with 0 errors.
+- **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL in 1m 48s`). Output: `releases/PolarBearDiving_v.4.1.0.apk` (56,808,227 bytes), copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
+- **GitHub Push & Release:** Pushing `main`, tag `v4.1.0`, `gh-pages`, and GitHub Release `v4.1.0` with APK assets.

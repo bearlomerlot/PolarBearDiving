@@ -267,6 +267,10 @@ export const App: React.FC = () => {
   const [colorblindMode, setColorblindMode] = useState(false);
   const [useJoystick, setUseJoystick] = useState(false);
   const [thirdPerson, setThirdPerson] = useState(false);
+  const [arCameraEnabled, setArCameraEnabled] = useState(false);
+  useEffect(() => {
+    if (mode !== 'diving') setArCameraEnabled(false);
+  }, [mode]);
   const [updateInfo, setUpdateInfo] = useState<{
     version?: string;
     buildId: string;
@@ -1541,8 +1545,39 @@ export const App: React.FC = () => {
         return;
       }
     }
-    setGyroEnabled((g) => !g);
+    const nextGyro = !gyroEnabled;
+    setGyroEnabled(nextGyro);
+    const ex = getExtraUi(lang);
+    showToast(nextGyro ? ex.gyroOnToast : ex.gyroOffToast);
   };
+
+  const handleToggleArCamera = async () => {
+    const nextAr = !arCameraEnabled;
+    setArCameraEnabled(nextAr);
+    if (nextAr) {
+      const devOrient = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<'granted' | 'denied'>;
+      };
+      if (!gyroEnabled) {
+        if (typeof devOrient?.requestPermission === 'function') {
+          try {
+            const res = await devOrient.requestPermission();
+            if (res === 'granted') setGyroEnabled(true);
+          } catch {
+            // keep drag look if iOS gyro denied
+          }
+        } else {
+          setGyroEnabled(true);
+        }
+      }
+      showToast(getExtraUi(lang).arActiveToast);
+    }
+  };
+
+  const handleArFallback = useCallback(() => {
+    setArCameraEnabled(false);
+    showToast(getExtraUi(lang).arFallbackToast);
+  }, [lang, showToast]);
 
   if (mode === 'setup') {
     const capWin =
@@ -1995,6 +2030,8 @@ export const App: React.FC = () => {
           remotePeersRef={remotePeersRef}
           speciesList={speciesList}
           gyroEnabled={gyroEnabled}
+          arCameraEnabled={arCameraEnabled}
+          onArFallback={handleArFallback}
           batterySaver={batterySaver}
           thirdPerson={thirdPerson}
           wetsuitColorHex={progression.wetsuitColorHex}
@@ -2042,6 +2079,7 @@ export const App: React.FC = () => {
         discoveredCount={discoveredCount}
         totalSpeciesCount={speciesList.length}
         gyroEnabled={gyroEnabled}
+        arCameraEnabled={arCameraEnabled}
         showYouTubeRef={showYouTubeRef}
         qualityMode={qualityMode}
         proViewMode={proViewMode}
@@ -2111,6 +2149,7 @@ export const App: React.FC = () => {
         multiplayer={multiplayer}
         onLeaveRoom={handleLeaveRoom}
         onToggleGyro={handleToggleGyro}
+        onToggleArCamera={handleToggleArCamera}
         onToggleYouTubeRef={() => setShowYouTubeRef((v) => !v)}
         onToggleQuality={() => setQualityMode((q) => (q === 'high' ? 'eco' : 'high'))}
         onToggleProView={() => setProViewMode((v) => !v)}

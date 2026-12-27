@@ -1,5 +1,12 @@
 # Changelog
 
+## [v.4.1.0] - 2026-12-28
+### In-Game Web + Android AR Camera Overlay & Instant Gyroscope Look
+- **Transparent AR 3D Ocean Compositing (`DiveSceneCanvas.tsx`):** Enabled WebGL alpha compositing over live rear camera feed (`getUserMedia({ video: { facingMode: { ideal: 'environment' } } })`) with automatic underwater dome toggling, oceanic depth tint, and instant cleanup on exit.
+- **Graceful Fallback:** Automatically reverts to the 3D Ocean Dome with a localized 5-language toast when HTTPS or camera permissions are unavailable (zero runtime errors).
+- **Zero-Reload Gyroscope Toggle:** Moved `gyroEnabled` to a live ref so toggling Gyroscope 360° or AR Camera never rebuilds the WebGL scene, with smooth delta reset and iOS `DeviceOrientationEvent.requestPermission()` support.
+- **HUD & 5-Language i18n (`DiveHUD.tsx`, `translations.ts`):** Added compact `AR` toggle button, `AR LIVE` status badge, and full 5-language translations (`zh-TW`, `zh-CN`, `ja`, `en`, `fr`).
+
 ## [v.4.0.0] - 2026-12-28
 ### Rendering Core Refactor & Stability
 - **Eliminated Far-Distance Dark Speckles & Z-Fighting:** Replaced per-pixel white noise in procedural PBR textures with tileable quintic periodic fBM noise; enforced trilinear mipmaps, `anisotropy <= 8`, and strict `SRGBColorSpace` / `NoColorSpace` separation across all `.glb` and procedural textures; tightened camera clip planes (`0.2..260`); removed coplanar `causticPlane` and switched solid rock/terrain materials to `FrontSide` with tuned shadow bias.

@@ -17,7 +17,10 @@
 ### Verified & Released (2026-12-28 01:55 +09:00)
 - [x] Ran `stamp-version.mjs`, `tsc -b`, `vite build`, `scripts/verify-release.mjs` (12 divers, Lake Motosu 900m GLB+data, 11 Gemini photos), and `scripts/check-i18n.mjs` (5 languages, 0 CJK leaks in EN/FR).
 - [x] Synced Capacitor Android (`cap sync android`) and compiled `releases/PolarBearDiving_v.4.0.0.apk` (56.8 MB) with `gradlew assembleDebug`. Checked `adb devices` (0 devices attached overnight).
-- [x] Committed `v4.0.0`, tagged `v4.0.0`, pushed to GitHub `main` + `gh-pages` + GitHub Release APK.
-- [ ] `v.4.1.0`: Add in-game Web + Android AR Camera Overlay + Gyroscope Look toggle (`DiveHUD.tsx` + `DiveSceneCanvas.tsx` + 5-language i18n) with graceful fallback when WebXR / HTTPS camera is unavailable.
+- [x] Committed `v4.0.0`, tagged `v4.0.0`, pushed to GitHub `main` + `gh-pages` + GitHub Release APK (`https://github.com/bearlomerlot/PolarBearDiving/releases/tag/v4.0.0`).
+
+## Round 2 — `v.4.1.0` (2026-12-28 02:10 +09:00)
+### Completed
+- [x] `v.4.1.0`: Added in-game Web + Android AR Camera Overlay + instant zero-reload Gyroscope Look toggle (`DiveSceneCanvas.tsx`, `DiveHUD.tsx`, `App.tsx`, 5-language `translations.ts`) with graceful fallback when HTTPS / camera permission is unavailable.
 - [ ] `v.4.2.0`: Upgrade Diver Trim silhouette + Boids fish school reaction to rapid approach + Garden Eel / Clownfish anemone interactions.
 - [ ] `v.4.3.0`: Upgrade Dive Computer HUD clean-photo toggle + bathymetry dive chart contours & depth profile trail.

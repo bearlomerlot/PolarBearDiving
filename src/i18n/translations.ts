@@ -1288,6 +1288,12 @@ export interface ExtraUiText {
   adminBtn: string;
   arStarting: string;
   arCamError: string;
+  arHudBtn: string;
+  arLiveBadge: string;
+  arActiveToast: string;
+  arFallbackToast: string;
+  gyroOnToast: string;
+  gyroOffToast: string;
   loading360Title: string;
   bwrafBanner: string;
   signalsBtnTitle: string;
@@ -1433,6 +1439,12 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     adminBtn: '🛡️ 管理員',
     arStarting: '啟動相機中...',
     arCamError: '⚠️ 無法開啟相機（請確認瀏覽器相機權限或於支援裝置使用 AR 模式）',
+    arHudBtn: 'AR 實景疊加',
+    arLiveBadge: 'AR 實景',
+    arActiveToast: '📷 已開啟 AR 實景海洋疊加（自動啟用陀螺儀 360° 視角）',
+    arFallbackToast: '📷 此環境無法啟用實景相機（需 HTTPS 或 Android 權限），已自動切回 3D 海底穹頂',
+    gyroOnToast: '📱 陀螺儀 360° 視角已開啟',
+    gyroOffToast: '📱 陀螺儀 360° 視角已關閉',
     loading360Title: '🤿 正在載入 360° 海底實景…',
     bwrafBanner: '潛水前潛伴檢查 BWRAF：BCD 充氣 · 配重扣 · 快卸扣 · 氣源開啟 · 最後檢查',
     signalsBtnTitle: 'PADI 水下手勢溝通',
@@ -1576,6 +1588,12 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     adminBtn: '🛡️ 管理员',
     arStarting: '启动相机中...',
     arCamError: '⚠️ 无法开启相机（请确认浏览器相机权限或在支持设备上使用 AR 模式）',
+    arHudBtn: 'AR 实景叠加',
+    arLiveBadge: 'AR 实景',
+    arActiveToast: '📷 已开启 AR 实景海洋叠加（自动启用陀螺仪 360° 视角）',
+    arFallbackToast: '📷 当前环境无法启用实景相机（需 HTTPS 或 Android 权限），已自动切回 3D 海底穹顶',
+    gyroOnToast: '📱 陀螺仪 360° 视角已开启',
+    gyroOffToast: '📱 陀螺仪 360° 视角已关闭',
     loading360Title: '🤿 正在加载 360° 海底实景…',
     bwrafBanner: '潜水前潜伴检查 BWRAF：BCD 充气 · 配重扣 · 快卸扣 · 气源开启 · 最后检查',
     signalsBtnTitle: 'PADI 水下手势沟通',
@@ -1719,6 +1737,12 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     adminBtn: '🛡️ 管理者',
     arStarting: 'カメラ起動中...',
     arCamError: '⚠️ カメラを起動できません（ブラウザのカメラ権限をご確認ください）',
+    arHudBtn: 'ARカメラ重ね表示',
+    arLiveBadge: 'ARライブ',
+    arActiveToast: '📷 ARカメラ水中オーバーレイを開始しました（ジャイロ360°連動）',
+    arFallbackToast: '📷 カメラを利用できないため（HTTPS/権限が必要）、3D水中ドームへ自動切替しました',
+    gyroOnToast: '📱 ジャイロ 360° 視点 ON',
+    gyroOffToast: '📱 ジャイロ 360° 視点 OFF',
     loading360Title: '🤿 360° 水中シーンを読み込み中…',
     bwrafBanner: 'プレダイブセーフティチェック BWRAF：BCD · ウエイト · リリース · エア · 最終確認',
     signalsBtnTitle: 'PADI 水中ハンドシグナル',
@@ -1862,6 +1886,12 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     adminBtn: '🛡️ Admin',
     arStarting: 'Starting camera...',
     arCamError: '⚠️ Unable to open camera (please check browser camera permissions).',
+    arHudBtn: 'AR Camera Overlay',
+    arLiveBadge: 'AR LIVE',
+    arActiveToast: '📷 AR Camera Overlay enabled (360° Gyroscope synced)',
+    arFallbackToast: '📷 Camera unavailable (HTTPS or permission required) — fell back to 3D Ocean Dome',
+    gyroOnToast: '📱 360° Gyroscope Look ON',
+    gyroOffToast: '📱 360° Gyroscope Look OFF',
     loading360Title: '🤿 Loading 360° Underwater Scene…',
     bwrafBanner: 'Pre-Dive Buddy Check (BWRAF): BCD · Weights · Releases · Air · Final Check',
     signalsBtnTitle: 'PADI Underwater Hand Signals',
@@ -2005,6 +2035,12 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     adminBtn: '🛡️ Admin',
     arStarting: 'Démarrage caméra...',
     arCamError: '⚠️ Impossible d’ouvrir la caméra (vérifiez les autorisations).',
+    arHudBtn: 'Superposition Caméra AR',
+    arLiveBadge: 'AR DIRECT',
+    arActiveToast: '📷 Mode Caméra AR activé (Gyroscope 360° synchronisé)',
+    arFallbackToast: '📷 Caméra indisponible (HTTPS ou autorisation requis) — retour au dôme 3D',
+    gyroOnToast: '📱 Gyroscope 360° activé',
+    gyroOffToast: '📱 Gyroscope 360° désactivé',
     loading360Title: '🤿 Chargement de la scène 360°…',
     bwrafBanner: 'Check Binôme BWRAF : Gilet · Plombs · Boucles · Air · OK Final',
     signalsBtnTitle: 'Signes de Plongée PADI',

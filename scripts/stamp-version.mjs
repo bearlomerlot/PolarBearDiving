@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v4.0.0 水下渲染核心重構：以週期性 fBM 紋理、Trilinear Mipmap 與 Anisotropy 上限 8 根除遠景海圖暗色髒點與摩爾紋',
-  '升級 Beer-Lambert 深度與視距雙重衰減、柔和雙層世界空間動態焦散、微光束與自然去飽和珊瑚礁材質，並根除泰迪熊遍歷遞迴造成的 RangeError 零報錯',
+  'v4.1.0 遊戲內 Web + Android AR 實景海洋疊加：透明 WebGL 3D 珊瑚礁與魚群直接疊加於後鏡頭畫面，並支援陀螺儀 360° 無縫即時切換',
+  '無 HTTPS/無相機權限環境自動優雅退回 3D 海底穹頂，零報錯、全 5 語系完整翻譯',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v4.0.0 水下渲染核心重构：以周期性 fBM 纹理、Trilinear Mipmap 与 Anisotropy 上限 8 根除远景海图暗色脏点与摩尔纹',
-    '升级 Beer-Lambert 深度与视距双重衰减、柔和双层世界空间动态焦散、微光束与自然去饱和珊瑚礁材质，并根除泰迪熊遍历递归造成的 RangeError 零报错',
+    'v4.1.0 游戏内 Web + Android AR 实景海洋叠加：透明 WebGL 3D 珊瑚礁与鱼群直接叠加于后镜头画面，并支持陀螺仪 360° 无缝即时切换',
+    '无 HTTPS/无相机权限环境自动优雅退回 3D 海底穹顶，零报错、全 5 语系完整翻译',
   ],
   ja: [
-    'v4.0.0 水中レンダリング基盤を刷新：周期的 fBM ノイズ・トリリニア Mipmap・異方性フィルタリング（上限 8）で遠景の暗色ノイズやモアレを解消',
-    'Beer-Lambert 深度・距離二重減衰、滑らかな二層コースティクス、自然な低彩度サンゴ質感へ強化し、テディベア再帰バグ（RangeError）を完全修正',
+    'v4.1.0 ゲーム内 Web + Android AR カメラ重ね表示：透過 WebGL で 3D サンゴ礁・魚群を実写カメラ映像に合成し、ジャイロ 360° を即時切替',
+    'HTTPS 未対応やカメラ権限拒否時は 3D 水中ドームへ自動フォールバック（エラーなし・5言語対応）',
   ],
   en: [
-    'v4.0.0 Rendering Core Refactor: periodic fBM textures, trilinear mipmaps, capped anisotropy (<=8), tightened depth buffer & Z-fighting removal eliminate far-distance dark speckles',
-    'Upgraded Beer-Lambert depth/distance attenuation, soft dual-layer caustics, desaturated reef materials, removed floating polyhedra & fixed teddy-bear traverse RangeError',
+    'v4.1.0 In-Game Web + Android AR Camera Overlay: composites transparent 3D reefs & fish schools over live rear camera feed with instant zero-reload 360° Gyroscope toggle',
+    'Gracefully falls back to 3D Ocean Dome when HTTPS/camera permissions are unavailable, with full 5-language i18n',
   ],
   fr: [
-    'Refonte du moteur de rendu v4.0.0 : bruit fBM périodique, mipmaps trilinéaires, anisotropie (<=8) et suppression du Z-fighting éliminant les taches sombres à distance',
-    'Atténuation Beer-Lambert profondeur/distance, caustiques douces double couche, coraux naturels désaturés et correction du RangeError de récursion',
+    'v4.1.0 Superposition Caméra AR Web + Android en jeu : récifs et bancs 3D transparents sur flux caméra arrière avec gyroscope 360° instantané',
+    'Repli automatique vers le dôme sous-marin 3D si la caméra ou HTTPS est indisponible, avec traduction complète en 5 langues',
   ],
 };
 

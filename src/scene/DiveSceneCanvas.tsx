@@ -87,6 +87,8 @@ interface DiveSceneCanvasProps {
   remotePeersRef?: React.MutableRefObject<RemoteDiverState[]>;
   speciesList: SpawnedSpeciesInstance[];
   gyroEnabled: boolean;
+  arCameraEnabled?: boolean;
+  onArFallback?: () => void;
   batterySaver?: boolean;
   thirdPerson?: boolean;
   wetsuitColorHex?: string;
@@ -1473,6 +1475,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   remotePeersRef,
   speciesList,
   gyroEnabled,
+  arCameraEnabled = false,
+  onArFallback,
   batterySaver = false,
   thirdPerson = false,
   wetsuitColorHex = '#0f172a',
@@ -1504,11 +1508,78 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   equippedGearSetRef.current = new Set(equippedGear);
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
+  const gyroEnabledRef = useRef<boolean>(gyroEnabled);
+  gyroEnabledRef.current = gyroEnabled;
+  const arVideoRef = useRef<HTMLVideoElement | null>(null);
+  const arStreamActiveRef = useRef<boolean>(false);
+  const onArFallbackRef = useRef(onArFallback);
+  onArFallbackRef.current = onArFallback;
 
+  const [arFeedReady, setArFeedReady] = useState(false);
   const [maskColdFog, setMaskColdFog] = useState(false);
   const [dropletWaveKey, setDropletWaveKey] = useState(0);
   const wasDeepForMaskRef = useRef(false);
   const maskColdFogRef = useRef(false);
+
+  // Web + Android WebView AR Camera feed lifecycle with graceful fallback
+  useEffect(() => {
+    if (!arCameraEnabled) {
+      arStreamActiveRef.current = false;
+      setArFeedReady(false);
+      if (arVideoRef.current) {
+        arVideoRef.current.srcObject = null;
+      }
+      return;
+    }
+
+    let cancelledAr = false;
+    let stream: MediaStream | null = null;
+
+    const startArCamera = async () => {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        arStreamActiveRef.current = false;
+        setArFeedReady(false);
+        onArFallbackRef.current?.();
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        if (cancelledAr) {
+          stream.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        if (arVideoRef.current) {
+          arVideoRef.current.srcObject = stream;
+          await arVideoRef.current.play().catch(() => {});
+        }
+        arStreamActiveRef.current = true;
+        setArFeedReady(true);
+      } catch {
+        if (!cancelledAr) {
+          arStreamActiveRef.current = false;
+          setArFeedReady(false);
+          onArFallbackRef.current?.();
+        }
+      }
+    };
+
+    startArCamera();
+
+    return () => {
+      cancelledAr = true;
+      arStreamActiveRef.current = false;
+      setArFeedReady(false);
+      if (stream) {
+        stream.getTracks().forEach((tr) => tr.stop());
+      }
+      if (arVideoRef.current) {
+        arVideoRef.current.srcObject = null;
+      }
+    };
+  }, [arCameraEnabled]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -1529,9 +1600,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     const renderer = new THREE.WebGLRenderer({
       antialias: qCfg.antialias,
-      alpha: false,
+      alpha: true,
       powerPreference: 'high-performance',
     });
+    renderer.setClearColor(0x020617, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, Math.min(2.0, qCfg.maxPixelRatio)));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2285,7 +2357,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     let lastGyroBeta: number | null = null;
     const GYRO_SENSITIVITY = 1.65;
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
-      if (!gyroEnabled || e.alpha == null || e.beta == null) return;
+      if (!gyroEnabledRef.current) {
+        lastGyroAlpha = null;
+        lastGyroBeta = null;
+        return;
+      }
+      if (e.alpha == null || e.beta == null) return;
       if (lastGyroAlpha !== null && lastGyroBeta !== null) {
         let dAlpha = e.alpha - lastGyroAlpha;
         while (dAlpha > 180) dAlpha -= 360;
@@ -3487,7 +3564,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      if (composer && !batterySaver) {
+      const arOn = arStreamActiveRef.current;
+      panoSphere.visible = !arOn;
+      renderer.setClearAlpha(arOn ? 0 : 1);
+
+      if (composer && !batterySaver && !arOn) {
         composer.render();
       } else {
         renderer.render(scene, camera);
@@ -3627,7 +3708,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);
     };
-  }, [site, entryMethod, buddyCount, diverRole, qualityMode, gyroEnabled]);
+  }, [site, entryMethod, buddyCount, diverRole, qualityMode]);
 
   const liveCssFilter =
     photoFilter === 'red-filter'
@@ -3637,11 +3718,40 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         : 'saturate(0.92) hue-rotate(4deg) brightness(0.98)'; // Default natural underwater red-absorption tone
 
   return (
-    <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+    <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#020617' }}>
+      {arCameraEnabled && (
+        <video
+          ref={arVideoRef}
+          autoPlay
+          playsInline
+          muted
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            opacity: arFeedReady ? 1 : 0,
+            transition: 'opacity 0.3s ease',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {arCameraEnabled && arFeedReady && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            background: 'linear-gradient(180deg, rgba(14,116,144,0.22) 0%, rgba(2,132,199,0.14) 55%, rgba(3,7,18,0.34) 100%)',
+          }}
+        />
+      )}
       <div
         ref={mountRef}
         className="scene-canvas-mount"
-        style={{ filter: liveCssFilter, transition: 'filter 0.25s ease' }}
+        style={{ position: 'relative', zIndex: 1, filter: liveCssFilter, transition: 'filter 0.25s ease' }}
         aria-label="360 degree underwater diving view"
       />
       {/* Underwater Mask Lens Vignette, Cold Condensation & Surfacing Droplets */}

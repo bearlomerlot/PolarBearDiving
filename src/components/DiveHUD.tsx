@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Camera,
   Clock,
   Compass,
   Eye,
@@ -34,6 +35,7 @@ interface DiveHUDProps {
   discoveredCount: number;
   totalSpeciesCount: number;
   gyroEnabled: boolean;
+  arCameraEnabled?: boolean;
   showYouTubeRef: boolean;
   qualityMode: 'high' | 'eco';
   proViewMode: boolean;
@@ -57,6 +59,7 @@ interface DiveHUDProps {
   multiplayer: MultiplayerSnapshot;
   onLeaveRoom: () => void;
   onToggleGyro: () => void;
+  onToggleArCamera?: () => void;
   onToggleYouTubeRef: () => void;
   onToggleQuality: () => void;
   onToggleProView: () => void;
@@ -84,6 +87,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   discoveredCount,
   totalSpeciesCount,
   gyroEnabled,
+  arCameraEnabled = false,
   showYouTubeRef,
   qualityMode,
   proViewMode,
@@ -107,6 +111,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   multiplayer,
   onLeaveRoom,
   onToggleGyro,
+  onToggleArCamera,
   onToggleYouTubeRef,
   onToggleQuality,
   onToggleProView,
@@ -351,6 +356,17 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               >
                 <Smartphone size={13} />
               </button>
+              {onToggleArCamera && (
+                <button
+                  type="button"
+                  className={`hud-pill compact-pill ${arCameraEnabled ? 'active' : ''}`}
+                  onClick={onToggleArCamera}
+                  title={getExtraUiForT(t).arHudBtn}
+                >
+                  <Camera size={13} />
+                  <span>AR</span>
+                </button>
+              )}
               {site.panorama.youtubeVideoId && (
                 <button
                   type="button"
@@ -468,8 +484,13 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             {physics.distanceTraveledM > 15 && <div>{getExtraUiForT(t).briefReturnBearing}: {Math.round(anchorBearingDeg)}°</div>}
           </div>
         )}
-        {(lunarPhaseLabel || bountyTargetName) && (
+        {(lunarPhaseLabel || bountyTargetName || arCameraEnabled) && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {arCameraEnabled && (
+              <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(14,116,144,0.88)', border: '1px solid rgba(56,189,248,0.75)', color: '#e0f2fe', fontSize: '0.66rem', fontWeight: 700 }}>
+                📷 {getExtraUiForT(t).arLiveBadge}
+              </span>
+            )}
             {lunarPhaseLabel && (
               <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.32)', color: '#cbd5e1', fontSize: '0.66rem' }}>
                 {lunarPhaseLabel}
