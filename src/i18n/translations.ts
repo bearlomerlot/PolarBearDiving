@@ -857,7 +857,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     shoreEntryToast: '🏖️ Shore beach entry! Swim out along the sandy slope',
     exitConfirmBoat: 'Safely ascended to the dive boat ladder!',
     exitConfirmShore: 'Safely swam back to shore and exited!',
-    desktopHint: 'Drag to look 360° · Tap creatures to inspect · Keys: W/S swim, Q/E BCD, F flashlight',
+    desktopHint: 'Drag 360° · Keys: W/S swim, Q/E BCD, F torch, H clean HUD, M chart, G gallery, P 1P/3P, U units',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     suits: {
       'wetsuit-3mm': { name: '3mm Tropical Wetsuit', desc: 'Lightweight neoprene for warm reefs. Moderate surface lift that compresses gently with depth.' },

@@ -1,5 +1,10 @@
 # Changelog
 
+## [v.5.5.0] - 2026-12-28
+### Overnight Evolution Final QA Audit & Environment Engine Tests
+- **Environment Engine Unit Tests (`scripts/test-dive-engines.mjs`):** Added automated assertions for `computeLightingState` (day/storm/night attenuation), `computeWaterTemperatureC` (thermocline drop), and `formatDirectionLabel`.
+- **Desktop Hotkey Hint Update (`translations.ts`):** Updated the in-dive desktop hint bar to document `H`, `M`, `G`, `P`, and `U` hotkeys.
+
 ## [v.5.4.0] - 2026-12-28
 ### Full Metric/Imperial Chart Sync, Pre-Dive Unit Switcher & Desktop Hotkeys
 - **Pre-Dive & Chart Unit Synchronization (`PreDiveSetup.tsx`, `DiveChartModal.tsx`):** Added a Metric/Imperial toggle button in the Pre-Dive header and synced 2D Bathymetry Chart isobath labels, scale bar, and live depth profile readouts with `unitSystem`.

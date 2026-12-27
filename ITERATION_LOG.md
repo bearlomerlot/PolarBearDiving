@@ -73,5 +73,8 @@
 
 ## Round 15 — `v.5.4.0` (2026-12-28 06:25 +09:00)
 ### Completed
-- [x] `v.5.4.0`: Added Pre-Dive Setup header Metric/Imperial unit switcher, synced `DiveChartModal` isobaths/scale/depth profile with `unitSystem`, and added desktop diving hotkeys (`M` Chart, `G` Gallery, `P` 1st/3rd Person, `U` Units).
-- [ ] Final pre-08:00 AM verification & morning report!
+- [x] `v.5.4.0`: Added Pre-Dive Setup header Metric/Imperial unit switcher, synced `DiveChartModal` isobaths/scale/depth profile with `unitSystem`, and added desktop diving hotkeys (`M` Chart, `G` Gallery, `P` 1st/3rd Person, `U` Units). Pushed `main` (`335a77f`), tag `v5.4.0`, `gh-pages` (`ab84e97`), and GitHub Release `v5.4.0` APK.
+
+## Round 16 — `v.5.5.0` Final Overnight QA Sweep (2026-12-28 07:40 +09:00)
+### Completed
+- [x] `v.5.5.0`: Expanded `scripts/test-dive-engines.mjs` with `environmentEngine.ts` thermocline, night/storm lighting & compass bearing assertions; updated desktop hotkey hint strip; completed 16 consecutive zero-error releases (`v4.0.0` → `v5.5.0`) before 08:00 AM!

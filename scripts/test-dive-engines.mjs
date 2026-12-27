@@ -111,4 +111,39 @@ const pgLow = phys.computePressureGroup(5);
 const pgHigh = phys.computePressureGroup(30);
 assert.ok(pgHigh > pgLow, `Pressure group should advance with nitrogen (${pgHigh} > ${pgLow})`);
 
-console.log('[test-dive-engines] Passed all unit & physics invariants (diveUnits, diveLogbook, buoyancyPhysics)!');
+// 4. Test environmentEngine.ts (thermocline cooling, night/storm lighting, compass labels)
+const env = await loadTsModule('src/engine/environmentEngine.ts');
+const mockSite = {
+  id: 'test-reef',
+  name: 'Test Reef',
+  region: 'Taiwan',
+  latitude: 22.0,
+  maxDepthM: 30,
+  visibilityM: 25,
+  winterSurfaceTempC: 23,
+  summerSurfaceTempC: 29,
+  thermoclineDepthM: 16,
+  thermoclineDropC: 3.5,
+  baseCurrentSpeedMs: 0.4,
+  currentDirectionDeg: 90,
+  topography: 'coral-reef',
+  climate: 'tropical',
+  panorama: { palette: { surface: '#38bdf8', midwater: '#0284c7', deep: '#0c4a6e', seabed: '#d6be96', sunbeam: '#bae6fd' } },
+};
+const daySunny = env.computeLightingState(mockSite, 5, '12:00', 'sunny');
+const dayStorm = env.computeLightingState(mockSite, 5, '12:00', 'stormy');
+const nightDive = env.computeLightingState(mockSite, 5, '22:00', 'sunny');
+assert.equal(daySunny.isNightDive, false);
+assert.equal(nightDive.isNightDive, true);
+assert.ok(dayStorm.ambientLight < daySunny.ambientLight, 'Stormy weather must reduce underwater ambient light');
+assert.ok(nightDive.ambientLight < dayStorm.ambientLight, 'Night dive must be darker than stormy day');
+
+const tempShallow = env.computeWaterTemperatureC(mockSite, 7, 1);
+const tempDeep = env.computeWaterTemperatureC(mockSite, 7, 28);
+assert.ok(tempDeep < tempShallow - 3.0, `Thermocline must cool deep water (${tempDeep} < ${tempShallow})`);
+assert.equal(env.formatDirectionLabel(0), 'N');
+assert.equal(env.formatDirectionLabel(90), 'E');
+assert.equal(env.formatDirectionLabel(180), 'S');
+assert.equal(env.formatDirectionLabel(270), 'W');
+
+console.log('[test-dive-engines] Passed all unit & physics invariants (diveUnits, diveLogbook, buoyancyPhysics, environmentEngine)!');

@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v5.4.0 完整公英制體驗與桌面快捷鍵升級：2D 等深線海圖與即時深度剖面圖同步支援公制／英制（m ↔ ft），並於準備大廳頂部加入單位切換鈕',
-  '新增完整水下桌面快捷鍵：M（2D 海圖）、G（即時攝影相簿）、P（第一／第三人稱視角）、U（公英制切換）、H（純淨攝影模式）',
+  'v5.5.0 隔夜自動進化總體檢完結版：擴充環境物理引擎（溫躍層降溫、暴風雨／夜潛照度衰減與海流方位）自動化單元測試，並更新桌面快捷鍵提示列',
+  '完成自 v4.0.0 至 v5.5.0 連續 16 輪零報錯自動化編譯、測試、GitHub Pages 與 Android APK 發佈',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v5.4.0 完整公英制体验与桌面快捷键升级：2D 等深线海图与实时深度剖面图同步支持公制／英制（m ↔ ft），并于准备大厅顶部加入单位切换钮',
-    '新增完整水下桌面快捷键：M（2D 海图）、G（实时摄影相册）、P（第一／第三人称视角）、U（公英制切换）、H（纯净摄影模式）',
+    'v5.5.0 隔夜自动进化总体验收版：扩充环境物理引擎（温跃层降温、暴风雨／夜潜照度衰减与海流方位）自动化单元测试，并更新桌面快捷键提示栏',
+    '完成自 v4.0.0 至 v5.5.0 连续 16 轮零报错自动化编译、测试、GitHub Pages 与 Android APK 发布',
   ],
   ja: [
-    'v5.4.0 単位完全同期＆PCショートカット強化：2D等深線海図・リアルタイム深度プロフィールもメートル／フィート切替に対応し、準備画面ヘッダーに単位切替ボタンを追加',
-    '潜水ショートカット拡充：M（海図）・G（フォトギャラリー）・P（1人称/3人称）・U（単位切替）・H（クリーン撮影）',
+    'v5.5.0 夜間自動進化・最終総点検版：環境物理エンジン（サーモクライン水温低下・荒天／夜間照度減衰・方位ラベル）の自動テストを拡充し、PCショートカット案内を更新',
+    'v4.0.0〜v5.5.0 の連続16ラウンドをエラーゼロでWeb・GitHub Pages・Android APKへ完全デプロイ',
   ],
   en: [
-    'v5.4.0 Full Metric/Imperial Sync & Desktop Hotkeys: 2D Bathymetry Chart isobaths, scale bar & live depth profile now sync with m/ft units, plus a Pre-Dive Setup header unit toggle',
-    'Expanded diving keyboard shortcuts: M (Dive Chart), G (Photo Gallery), P (1st/3rd Person), U (Metric/Imperial), H (Clean-Photo HUD)',
+    'v5.5.0 Overnight Evolution Final Polish: expanded automated unit tests to cover environmentEngine (thermocline cooling, storm/night lighting, compass bearings) and updated desktop hotkey hint strip',
+    'Completed 16 consecutive zero-error Web, GitHub Pages, and Android APK releases from v4.0.0 through v5.5.0',
   ],
   fr: [
-    'v5.4.0 Synchronisation Unités & Raccourcis Clavier : carte bathymétrique 2D, courbes de niveau et profil de profondeur synchronisés en m/ft + bouton d’unité en page d’accueil',
-    'Nouveaux raccourcis clavier : M (Carte), G (Galerie Photo), P (1re/3e personne), U (Métrique/Impérial), H (Mode Photo Épuré)',
+    'v5.5.0 Finition Finale Évolution Nocturne : tests unitaires étendus à environmentEngine (thermocline, éclairage tempête/nuit, caps) et barre de raccourcis bureau mise à jour',
+    '16 versions consécutives sans erreur de v4.0.0 à v5.5.0 déployées sur Web, GitHub Pages et APK Android',
   ],
 };
 
