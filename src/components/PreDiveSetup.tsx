@@ -500,11 +500,38 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   {LENS_CATALOG.map((lens) => {
                     const owned = progression.unlockedLenses.includes(lens.id);
                     const equipped = progression.equippedLens === lens.id;
+                    const lensI18n: Record<string, Partial<Record<LanguageCode, { name: string; desc: string }>>> = {
+                      standard: {
+                        'zh-CN': { name: '标准水下镜头', desc: '均衡对焦与标准得分' },
+                        ja: { name: '標準水中レンズ', desc: 'バランス重視のフォーカス＆標準スコア' },
+                        en: { name: 'Standard UW Lens', desc: 'Balanced focus & standard photo scoring' },
+                        fr: { name: 'Objectif Standard', desc: 'Mise au point équilibrée & score standard' },
+                      },
+                      macro: {
+                        'zh-CN': { name: '微距镜 (+50% 稀有小生物)', desc: '近距海蛞蝓/小丑鱼 +50% 分' },
+                        ja: { name: 'マクロレンズ (+50% 小型生物)', desc: 'ウミウシ・クマノミ接写 +50% スコア' },
+                        en: { name: 'Macro Lens (+50% Small Life)', desc: '+50% pts for nudibranchs & clownfish' },
+                        fr: { name: 'Objectif Macro (+50% Petite Faune)', desc: '+50% pts pour nudibranches & poissons-clowns' },
+                      },
+                      wide: {
+                        'zh-CN': { name: '广角镜 (+40% 大物/鱼群)', desc: '鲨鱼/海龟/鱼球距离容许更广' },
+                        ja: { name: 'ワイドレンズ (+40% 大物・魚群)', desc: 'サメ・ウミガメ・魚群の撮影範囲拡大' },
+                        en: { name: 'Wide-Angle Lens (+40% Pelagics)', desc: 'Wider framing range for sharks, turtles & schools' },
+                        fr: { name: 'Grand-Angle (+40% Pélagiques)', desc: 'Cadrage élargi pour requins, tortues & bancs' },
+                      },
+                      'dual-strobe': {
+                        'zh-CN': { name: '双外接闪灯 (抗浊水)', desc: '低能见度无需开手电筒也能补光' },
+                        ja: { name: 'デュアルストロボ (濁り対策)', desc: '低透明度でもライトなしで鮮やかに照射' },
+                        en: { name: 'Dual Strobe Rig (Low-Vis)', desc: 'Full flash fill in murky water without torch' },
+                        fr: { name: 'Double Flash (Eau Trouble)', desc: 'Éclairage puissant sans lampe en faible visibilité' },
+                      },
+                    };
+                    const lLoc = lensI18n[lens.id]?.[lang];
                     return (
                       <div key={lens.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.25)' }}>
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{lens.name}</div>
-                          <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{lens.bonusDesc}</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{lLoc?.name ?? lens.name}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{lLoc?.desc ?? lens.bonusDesc}</div>
                         </div>
                         <button
                           type="button"
