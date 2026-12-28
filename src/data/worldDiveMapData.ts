@@ -822,39 +822,39 @@ const REGION_LOCAL_FALLBACK: Record<CountryDiveProfile['regionGroup'], string> =
   'Red Sea & Africa': './images/encyclopedia/anemone.jpg',
 };
 
-const COUNTRY_HERO_PHOTOS: Record<string, { url: string; caption: string }> = {
-  TW: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Green_sea_turtle_swimming_in_Xiaoliuqiu.jpg/800px-Green_sea_turtle_swimming_in_Xiaoliuqiu.jpg', caption: 'Taiwan · Xiaoliuqiu & Kenting Reef' },
-  JP: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Blue_Cave_Okinawa_Japan.jpg/800px-Blue_Cave_Okinawa_Japan.jpg', caption: 'Japan · Okinawa Blue Cave & Kerama Blue' },
-  PH: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Sardine_run_Moalboal.jpg/800px-Sardine_run_Moalboal.jpg', caption: 'Philippines · Moalboal Sardine Run' },
-  ID: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Raja_Ampat_coral_reef.jpg/800px-Raja_Ampat_coral_reef.jpg', caption: 'Indonesia · Raja Ampat Coral Gardens' },
-  MY: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Sipadan_Barracuda.jpg/800px-Sipadan_Barracuda.jpg', caption: 'Malaysia · Sipadan Barracuda Point' },
-  TH: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Similan_Islands_underwater.jpg/800px-Similan_Islands_underwater.jpg', caption: 'Thailand · Similan & Richelieu Rock' },
-  PW: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Blue_Corner_Palau.jpg/800px-Blue_Corner_Palau.jpg', caption: 'Palau · Blue Corner & German Channel' },
-  MV: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Manta_ray_Maldives.jpg/800px-Manta_ray_Maldives.jpg', caption: 'Maldives · Ari Atoll Manta Rays' },
-  AU: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Great_Barrier_Reef_008.jpg/800px-Great_Barrier_Reef_008.jpg', caption: 'Australia · Great Barrier Reef' },
-  FM: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Fujikawa_Maru_Truk.jpg/800px-Fujikawa_Maru_Truk.jpg', caption: 'Micronesia · Chuuk Lagoon Wrecks' },
-  PG: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Kimbe_Bay_coral.jpg/800px-Kimbe_Bay_coral.jpg', caption: 'Papua New Guinea · Kimbe Bay' },
-  FJ: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Soft_coral_Fiji.jpg/800px-Soft_coral_Fiji.jpg', caption: 'Fiji · Great White Wall Soft Corals' },
-  EG: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Red_Sea_Coral_Reef.jpg/800px-Red_Sea_Coral_Reef.jpg', caption: 'Egypt · Red Sea Coral Walls' },
-  MX: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Cenote_Dos_Ojos_light_beams.jpg/800px-Cenote_Dos_Ojos_light_beams.jpg', caption: 'Mexico · Riviera Maya Cenotes' },
-  BZ: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Great_Blue_Hole.jpg/800px-Great_Blue_Hole.jpg', caption: 'Belize · Great Blue Hole' },
-  IS: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Silfra_fissure_Iceland.jpg/800px-Silfra_fissure_Iceland.jpg', caption: 'Iceland · Silfra Fissure' },
-  NO: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Lofoten_kelp.jpg/800px-Lofoten_kelp.jpg', caption: 'Norway · Arctic Kelp Fjords' },
-  US: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Kelp_forest_Catalina.jpg/800px-Kelp_forest_Catalina.jpg', caption: 'USA · Kelp Forests & Florida Keys' },
-  EC: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Hammerhead_Galapagos.jpg/800px-Hammerhead_Galapagos.jpg', caption: 'Ecuador · Galapagos Hammerheads' },
-  GR: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mediterranean_cave_dive.jpg/800px-Mediterranean_cave_dive.jpg', caption: 'Greece · Aegean Caverns' },
-  TR: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Kas_underwater.jpg/800px-Kas_underwater.jpg', caption: 'Turkey · Kas Canyons & C-47 Wreck' },
-  OM: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Daymaniyat_Islands_Oman.jpg/800px-Daymaniyat_Islands_Oman.jpg', caption: 'Oman · Daymaniyat Islands' },
-  JO: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Cedar_Pride_wreck_Aqaba.jpg/800px-Cedar_Pride_wreck_Aqaba.jpg', caption: 'Jordan · Aqaba Cedar Pride Wreck' },
-  VN: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Nha_Trang_coral.jpg/800px-Nha_Trang_coral.jpg', caption: 'Vietnam · Nha Trang Hon Mun' },
-  KR: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Jeju_soft_coral.jpg/800px-Jeju_soft_coral.jpg', caption: 'South Korea · Jeju Munseom Soft Corals' },
-  NZ: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Poor_Knights_Islands_cave.jpg/800px-Poor_Knights_Islands_cave.jpg', caption: 'New Zealand · Poor Knights Islands' },
-  TO: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tonga_humpback_whale.jpg/800px-Tonga_humpback_whale.jpg', caption: 'Tonga · Vavau Swallows Cave' },
-  CU: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Jardines_de_la_Reina.jpg/800px-Jardines_de_la_Reina.jpg', caption: 'Cuba · Jardines de la Reina' },
-  HN: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Roatan_coral_reef.jpg/800px-Roatan_coral_reef.jpg', caption: 'Honduras · Roatan & Utila' },
-  BR: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Fernando_de_Noronha_dive.jpg/800px-Fernando_de_Noronha_dive.jpg', caption: 'Brazil · Fernando de Noronha' },
-  FR: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Mediterranean_red_coral.jpg/800px-Mediterranean_red_coral.jpg', caption: 'France · Marseille & Corsica' },
-  CY: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/MS_Zenobia_wreck.jpg/800px-MS_Zenobia_wreck.jpg', caption: 'Cyprus · MS Zenobia Wreck' },
+const COUNTRY_HERO_PHOTOS: Record<string, { url: string; caption: string; fallback?: string }> = {
+  TW: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chelonia_mydas_E.JPG?width=800', caption: 'Taiwan · Xiaoliuqiu, Kenting & Lanyu', fallback: './images/encyclopedia/shark.jpg' },
+  JP: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sea_of_okinawa.jpg?width=800', caption: 'Japan · Okinawa Blue Cave & Kerama Blue', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  PH: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Acropora_cervicornis.jpg?width=800', caption: 'Philippines · Moalboal & Coron Wrecks', fallback: './images/encyclopedia/lionfish.jpg' },
+  ID: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coral_in_Raja_Ampat.jpg?width=800', caption: 'Indonesia · Raja Ampat Coral Gardens', fallback: './images/encyclopedia/clownfish.jpg' },
+  MY: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Green_Turtle_(Chelonia_mydas)_(8504162944).jpg?width=800', caption: 'Malaysia · Sipadan Barracuda Point', fallback: './images/encyclopedia/shark.jpg' },
+  TH: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gorgonia_ventalina.jpg?width=800', caption: 'Thailand · Similan & Richelieu Rock', fallback: './images/encyclopedia/lionfish.jpg' },
+  PW: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Anemonefish_on_Big_Drop_Off_reef,_Palau_(9971794944).jpg?width=800', caption: 'Palau · Blue Corner & Big Drop Off', fallback: './images/encyclopedia/shark.jpg' },
+  MV: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Manta_alfredi_maldives.jpg?width=800', caption: 'Maldives · Ari Atoll Manta Rays', fallback: './images/encyclopedia/whale_dolphin.jpg' },
+  AU: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Barrier_Reef_Coral.jpg?width=800', caption: 'Australia · Great Barrier Reef', fallback: './images/encyclopedia/giant_clam.jpg' },
+  FM: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fujikawa_maru.jpg?width=800', caption: 'Micronesia · Chuuk Lagoon Wrecks', fallback: './images/encyclopedia/shark.jpg' },
+  PG: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coral_in_Raja_Ampat.jpg?width=800', caption: 'Papua New Guinea · Kimbe Bay', fallback: './images/encyclopedia/starfish_urchin.jpg' },
+  FJ: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gorgonia_ventalina.jpg?width=800', caption: 'Fiji · Great White Wall Soft Corals', fallback: './images/encyclopedia/anemone.jpg' },
+  EG: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Red_sea_coral_reef.jpg?width=800', caption: 'Egypt · Red Sea Coral Walls', fallback: './images/encyclopedia/lionfish.jpg' },
+  MX: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cenote_Pool_Uinic,_Homun,_Yucatan,_Mexico_-_05.jpg?width=800', caption: 'Mexico · Riviera Maya Cenotes', fallback: './images/encyclopedia/whale_dolphin.jpg' },
+  BZ: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Blue_Hole.jpg?width=800', caption: 'Belize · Great Blue Hole', fallback: './images/encyclopedia/shark.jpg' },
+  IS: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Silfra_TectonicPlates.jpg?width=800', caption: 'Iceland · Silfra Fissure', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  NO: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kelp_forest_Monterey.jpg?width=800', caption: 'Norway · Arctic Kelp Fjords', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  US: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kelp_forest_Monterey.jpg?width=800', caption: 'USA · Kelp Forests & Florida Keys', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  EC: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sphyrna_lewini_school.jpg?width=800', caption: 'Ecuador · Galapagos Hammerheads', fallback: './images/encyclopedia/shark.jpg' },
+  GR: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Thistlegorm_propellor.jpg?width=800', caption: 'Greece · Aegean Caverns & Wrecks', fallback: './images/encyclopedia/octopus.jpg' },
+  TR: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Thistlegorm_propellor.jpg?width=800', caption: 'Turkey · Kas Canyons & Wrecks', fallback: './images/encyclopedia/octopus.jpg' },
+  OM: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Red_sea_coral_reef.jpg?width=800', caption: 'Oman · Daymaniyat Islands', fallback: './images/encyclopedia/giant_clam.jpg' },
+  JO: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/USAT_Liberty_Wreck_Dive.jpg?width=800', caption: 'Jordan · Aqaba Cedar Pride Wreck', fallback: './images/encyclopedia/tube_worm.jpg' },
+  VN: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Acropora_cervicornis.jpg?width=800', caption: 'Vietnam · Nha Trang Hon Mun', fallback: './images/encyclopedia/starfish_urchin.jpg' },
+  KR: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gorgonia_ventalina.jpg?width=800', caption: 'South Korea · Jeju Munseom Soft Corals', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  NZ: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kelp_forest_Monterey.jpg?width=800', caption: 'New Zealand · Poor Knights Islands', fallback: './images/encyclopedia/kelp_seagrass.jpg' },
+  TO: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Manta_alfredi_maldives.jpg?width=800', caption: 'Tonga · Vavau Swallows Cave', fallback: './images/encyclopedia/whale_dolphin.jpg' },
+  CU: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Carcharhinus_amblyrhynchos_1.jpg?width=800', caption: 'Cuba · Jardines de la Reina', fallback: './images/encyclopedia/shark.jpg' },
+  HN: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Acropora_cervicornis.jpg?width=800', caption: 'Honduras · Roatan & Utila', fallback: './images/encyclopedia/shell_cowrie.jpg' },
+  BR: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Carcharhinus_amblyrhynchos_1.jpg?width=800', caption: 'Brazil · Fernando de Noronha', fallback: './images/encyclopedia/whale_dolphin.jpg' },
+  FR: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zenobia_2003_7.jpg?width=800', caption: 'France · Marseille & Corsica', fallback: './images/encyclopedia/octopus.jpg' },
+  CY: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zenobia_2003_7.jpg?width=800', caption: 'Cyprus · MS Zenobia Wreck', fallback: './images/encyclopedia/shark.jpg' },
 };
 
 export function getCountryHeroPhoto(
@@ -862,7 +862,7 @@ export function getCountryHeroPhoto(
   regionGroup: CountryDiveProfile['regionGroup']
 ): CountryPhotoInfo {
   const entry = COUNTRY_HERO_PHOTOS[code];
-  const fallbackUrl = REGION_LOCAL_FALLBACK[regionGroup] ?? './images/encyclopedia/clownfish.jpg';
+  const fallbackUrl = entry?.fallback ?? REGION_LOCAL_FALLBACK[regionGroup] ?? './images/encyclopedia/shark.jpg';
   if (entry) {
     return {
       photoUrl: entry.url,
@@ -875,4 +875,62 @@ export function getCountryHeroPhoto(
     fallbackUrl,
     caption: regionGroup,
   };
+}
+
+export function getDiveSiteHeroPhoto(
+  country: CountryDiveProfile,
+  site?: WorldDiveSiteInfo
+): CountryPhotoInfo {
+  if (!site) return getCountryHeroPhoto(country.code, country.regionGroup);
+  const txt = `${site.name} ${site.region} ${site.info}`;
+  if (/八代灣|沈船|沉船|Wreck|Maru|Liberty|Zenobia|Thistlegorm/i.test(txt)) {
+    const url = /Zenobia/i.test(txt)
+      ? 'https://commons.wikimedia.org/wiki/Special:FilePath/Zenobia_2003_7.jpg?width=800'
+      : /Fujikawa|富士川|楚克|Chuuk|八代灣/i.test(txt)
+        ? 'https://commons.wikimedia.org/wiki/Special:FilePath/Fujikawa_maru.jpg?width=800'
+        : /Thistlegorm/i.test(txt)
+          ? 'https://commons.wikimedia.org/wiki/Special:FilePath/Thistlegorm_propellor.jpg?width=800'
+          : 'https://commons.wikimedia.org/wiki/Special:FilePath/USAT_Liberty_Wreck_Dive.jpg?width=800';
+    return { photoUrl: url, fallbackUrl: './images/encyclopedia/shark.jpg', caption: site.name };
+  }
+  if (/與那國|Yonaguni/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Yonaguni_Ruins_Scuba.jpg?width=800', fallbackUrl: './images/encyclopedia/shark.jpg', caption: site.name };
+  }
+  if (/青之洞窟|Blue Cave|沖繩|Okinawa/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sea_of_okinawa.jpg?width=800', fallbackUrl: './images/encyclopedia/giant_clam.jpg', caption: site.name };
+  }
+  if (/鎚頭鯊|雙髻鯊|神子元|Galapagos|Hammerhead/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sphyrna_lewini_school.jpg?width=800', fallbackUrl: './images/encyclopedia/shark.jpg', caption: site.name };
+  }
+  if (/鯊|Shark|藍角|Blue Corner/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Carcharhinus_amblyrhynchos_1.jpg?width=800', fallbackUrl: './images/encyclopedia/shark.jpg', caption: site.name };
+  }
+  if (/鬼蝠魟|Manta|石垣/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Manta_alfredi_maldives.jpg?width=800', fallbackUrl: './images/encyclopedia/whale_dolphin.jpg', caption: site.name };
+  }
+  if (/Cenote|洞穴/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cenote_Pool_Uinic,_Homun,_Yucatan,_Mexico_-_05.jpg?width=800', fallbackUrl: './images/encyclopedia/octopus.jpg', caption: site.name };
+  }
+  if (/Blue Hole|藍洞/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Blue_Hole.jpg?width=800', fallbackUrl: './images/encyclopedia/shark.jpg', caption: site.name };
+  }
+  if (/Silfra|史費拉|冰島/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Silfra_TectonicPlates.jpg?width=800', fallbackUrl: './images/encyclopedia/kelp_seagrass.jpg', caption: site.name };
+  }
+  if (/Kelp|海帶|巨藻|峽灣|冷/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kelp_forest_Monterey.jpg?width=800', fallbackUrl: './images/encyclopedia/kelp_seagrass.jpg', caption: site.name };
+  }
+  if (/綠蠵龜|小琉球|Sipadan|詩巴丹|Turtle/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chelonia_mydas_E.JPG?width=800', fallbackUrl: './images/encyclopedia/giant_clam.jpg', caption: site.name };
+  }
+  if (/四王|Raja Ampat/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coral_in_Raja_Ampat.jpg?width=800', fallbackUrl: './images/encyclopedia/starfish_urchin.jpg', caption: site.name };
+  }
+  if (/大堡礁|Barrier Reef/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Barrier_Reef_Coral.jpg?width=800', fallbackUrl: './images/encyclopedia/giant_clam.jpg', caption: site.name };
+  }
+  if (/紅海|Red Sea/i.test(txt)) {
+    return { photoUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Red_sea_coral_reef.jpg?width=800', fallbackUrl: './images/encyclopedia/lionfish.jpg', caption: site.name };
+  }
+  return getCountryHeroPhoto(country.code, country.regionGroup);
 }

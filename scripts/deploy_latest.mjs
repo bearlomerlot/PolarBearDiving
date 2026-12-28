@@ -184,7 +184,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes v10.1.0 (Update 3/20): Spine-parented DIN tank valve & 1st-stage turret, snug left-shoulder corrugated LPI inflator hose, stainless weight buckle & hip trim pockets, ascent bubble-watch tilt, calibrated 1.75m diver vs marine life real-world scales (fixed oversized sharks/fish/schools + hammerhead/houndshark/french-angelfish/crab GLB routing), and automatic Dive Highlight Reel (6 side-captures + 1280×860 JPG collage export) with explicit Save & Exit vs Exit Directly choices.`,
+    `Includes v10.8.0 (Updates 5/20–10/20 Milestone): full bone-parented GUE/DIR diver gear kit (cam-bands, D-rings, fin spring straps, BCD dump cord, compact rolled DSMB + spool, wrist compass, Kevlar knee pads, titanium line-cutter, low-volume mask frame); interactive 3P hand-signal gestures + live SPG/OLED emissive telemetry; and complete 5-language localization sweep across World Dive Map (51 countries / 207+ sites), Gear Shop, built-in 3D dive sites & app toasts.`,
   ]);
 }
 

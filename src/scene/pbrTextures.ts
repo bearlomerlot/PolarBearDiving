@@ -140,13 +140,16 @@ export function createProceduralPbrSet(
         mixAccent = height < 0.44 ? Math.min(1, (0.44 - height) * 1.8) : 0;
         rough = 0.8 + fbm * 0.16;
       } else if (kind === 'neoprene') {
-        // Soft diamond-knit neoprene + panel seams (band-limited to prevent shimmer)
+        // Fine Jersey diamond-knit neoprene + twin-needle flatlock stitch tracks (Update 11/20)
         const weave = (Math.sin(u * 32) * Math.sin(v * 32) * 0.5 + 0.5) * 0.24;
         const seamLine = x % 128 < 3 || y % 128 < 3 ? -0.22 : 0.0;
+        const stitchTrack =
+          (x % 128 === 4 || x % 128 === 124 || y % 128 === 4 || y % 128 === 124) &&
+          (x + y) % 8 < 4;
         const grain = periodicFbm(u01, v01, 16, 2, 43);
-        height = Math.max(0.1, Math.min(0.98, 0.48 + weave * 0.3 + grain * 0.2 + seamLine));
-        mixAccent = weave * 0.26 + (seamLine < 0 ? 0.3 : 0.0);
-        rough = seamLine < 0 ? 0.84 : 0.66 + grain * 0.14;
+        height = Math.max(0.1, Math.min(0.98, 0.48 + weave * 0.3 + grain * 0.2 + seamLine + (stitchTrack ? -0.10 : 0.0)));
+        mixAccent = weave * 0.26 + (seamLine < 0 ? 0.3 : stitchTrack ? 0.18 : 0.0);
+        rough = seamLine < 0 ? 0.86 : stitchTrack ? 0.78 : 0.62 + grain * 0.14;
       } else {
         // Organic turtle shell / fish scale pattern
         const scale = (Math.sin(u * 8) * Math.sin(v * 8) + 1) * 0.5;

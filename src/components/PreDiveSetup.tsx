@@ -73,6 +73,7 @@ import { WorldDiveMapModal } from './WorldDiveMapModal';
 import { AdminPanelModal, recordUserEmailActivity } from './AdminPanelModal';
 import { LANGUAGE_LABELS, LanguageCode, Translations, formatSpeciesDisplayName, generateRandomFunnyName, getExtraUi } from '../i18n/translations';
 import { getLocalizedSiteInfo } from '../i18n/siteTranslations';
+import { localizeGearProduct, localizeShopCategory } from '../i18n/shopGearI18n';
 
 interface PreDiveSetupProps {
   lang: LanguageCode;
@@ -655,18 +656,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     );
                   })()}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {(['全部', '面鏡/防霧', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => {
-                      const catLabels: Record<string, Record<LanguageCode, string>> = {
-                        '全部': { 'zh-TW': '全部', 'zh-CN': '全部', ja: 'すべて', en: 'All', fr: 'Tout' },
-                        '面鏡/防霧': { 'zh-TW': '面鏡/防霧', 'zh-CN': '面镜/防雾', ja: 'マスク/防曇', en: 'Mask/Anti-Fog', fr: 'Masque/Buée' },
-                        '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computers', fr: 'Ordinateurs' },
-                        '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
-                        '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Suits', fr: 'Combinaisons' },
-                        '照明/攝影': { 'zh-TW': '照明/攝影', 'zh-CN': '照明/摄影', ja: 'ライト/撮影', en: 'Lights/Photo', fr: 'Phares/Photo' },
-                        '安全/導航': { 'zh-TW': '安全/導航', 'zh-CN': '安全/导航', ja: '安全/ナビ', en: 'Safety/Nav', fr: 'Sécurité/Nav' },
-                        '呼吸/配重': { 'zh-TW': '呼吸/配重', 'zh-CN': '呼吸/配重', ja: 'レギュ/ウェイト', en: 'Reg/Weight', fr: 'Dét./Lest' },
-                      };
-                      return (
+                    {(['全部', '面鏡/防霧', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -674,24 +664,15 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                         style={{ fontSize: '0.74rem', padding: '4px 9px' }}
                         onClick={() => setShopCategory(cat)}
                       >
-                        {catLabels[cat]?.[lang] ?? cat}
+                        {localizeShopCategory(cat, lang)}
                       </button>
-                      );
-                    })}
+                    ))}
                   </div>
                   {GEAR_SHOP_CATALOG.filter((it) => shopCategory === '全部' || it.category === shopCategory).map((item) => {
                     const owned = (progression.unlockedGear || []).includes(item.id);
                     const equipped = (progression.equippedGear || progression.unlockedGear || []).includes(item.id);
-                    const catBadgeMap: Record<string, Record<LanguageCode, string>> = {
-                      '面鏡/防霧': { 'zh-TW': '面鏡/防霧', 'zh-CN': '面镜/防雾', ja: 'マスク/防曇', en: 'Anti-Fog', fr: 'Anti-Buée' },
-                      '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computer', fr: 'Ordinateur' },
-                      '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
-                      '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Exposure', fr: 'Combinaison' },
-                      '照明/攝影': { 'zh-TW': '照明/攝影', 'zh-CN': '照明/摄影', ja: 'ライト/撮影', en: 'Light/Photo', fr: 'Phare/Photo' },
-                      '安全/導航': { 'zh-TW': '安全/導航', 'zh-CN': '安全/导航', ja: '安全/ナビ', en: 'Safety/Nav', fr: 'Sécurité/Nav' },
-                      '呼吸/配重': { 'zh-TW': '呼吸/配重', 'zh-CN': '呼吸/配重', ja: 'レギュ/ウェイト', en: 'Reg/Weight', fr: 'Dét./Lest' },
-                    };
-                    const catBadge = catBadgeMap[item.category]?.[lang] ?? item.category;
+                    const itemLoc = localizeGearProduct(item, lang);
+                    const catBadge = itemLoc.category;
                     const catImgMap: Record<string, string> = {
                       '面鏡/防霧': 'cat_mask.jpg',
                       '電腦錶': 'cat_computer.jpg',
@@ -710,7 +691,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
                         <img
                           src={gearImgSrc}
-                          alt={item.name}
+                          alt={itemLoc.name}
                           loading="lazy"
                           onError={(e) => {
                             const imgEl = e.currentTarget;
@@ -724,10 +705,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                           style={{ width: 64, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(56,189,248,0.35)', background: '#041423' }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({catBadge})</span></div>
-                          <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.desc}</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {itemLoc.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({catBadge})</span></div>
+                          <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{itemLoc.desc}</div>
                           <div style={{ marginTop: 3, display: 'inline-block', fontSize: '0.68rem', fontWeight: 700, color: '#34d399', background: 'rgba(6, 78, 59, 0.45)', border: '1px solid rgba(52, 211, 153, 0.35)', borderRadius: 6, padding: '1px 6px' }}>
-                            ⚡ {item.statBadge}
+                            ⚡ {itemLoc.statBadge}
                           </div>
                         </div>
                         <button
@@ -748,14 +729,14 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                               });
                               setShopToast(
                                 lang === 'ja'
-                                  ? `✅ 購入＆装備しました：「${item.name}」！`
+                                  ? `✅ 購入＆装備しました：「${itemLoc.name}」！`
                                   : lang === 'fr'
-                                    ? `✅ Acheté et équipé : ${item.name} !`
+                                    ? `✅ Acheté et équipé : ${itemLoc.name} !`
                                     : lang === 'en'
-                                      ? `✅ Purchased & equipped: ${item.name}!`
+                                      ? `✅ Purchased & equipped: ${itemLoc.name}!`
                                       : lang === 'zh-CN'
-                                        ? `✅ 已购买并自动装备「${item.name}」！`
-                                        : `✅ 已購買並自動裝備「${item.name}」！`
+                                        ? `✅ 已购买并自动装备「${itemLoc.name}」！`
+                                        : `✅ 已購買並自動裝備「${itemLoc.name}」！`
                               );
                               setTimeout(() => setShopToast(''), 2800);
                             }

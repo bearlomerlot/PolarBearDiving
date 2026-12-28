@@ -467,10 +467,10 @@ export function applyBeerLambertUnderwaterShader(
             uUwWarmSkin * 0.65
           );
           gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.75);
-          // Wet neoprene grazing sheen on curved shoulders & thighs underwater
+          // Wet neoprene grazing sheen on curved shoulders & thighs underwater (sunbeams + torch cone)
           if (uUwWarmSkin < 0.5 && uUwRim > 0.25) {
             float wetSheen = pow(uwRim, 3.2) * max(0.0, vUwWorldNormal.y * 0.6 + 0.4);
-            gl_FragColor.rgb += vec3(0.62, 0.90, 1.0) * wetSheen * 0.28 * uUwAmbient * (1.0 - uUwNight * 0.7);
+            gl_FragColor.rgb += vec3(0.62, 0.90, 1.0) * wetSheen * (0.28 * uUwAmbient * (1.0 - uUwNight * 0.7) + torch * 0.22);
           }
         }
 

@@ -435,6 +435,7 @@ export const App: React.FC = () => {
   const nextEqualizeDepthRef = useRef<number>(3.5);
   const teddyPhotographedRef = useRef<boolean>(false);
   const padiExamUsedRef = useRef<boolean>(false);
+  const activeSignalRef = useRef<{ id: string; atMs: number } | null>(null);
   const [padiExamDone, setPadiExamDone] = useState<boolean>(false);
   const [padiModalOpen, setPadiModalOpen] = useState<boolean>(false);
   const buddySignalUsedRef = useRef<Set<string>>(new Set());
@@ -985,7 +986,15 @@ export const App: React.FC = () => {
       return nextNit;
     });
     showToast(
-      `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 建議水面休息 ${recSitMin} 分鐘`
+      lang === 'en'
+        ? `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · Recommended Surface Interval: ${recSitMin} min`
+        : lang === 'fr'
+          ? `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · Intervalle de surface recommandé : ${recSitMin} min`
+          : lang === 'ja'
+            ? `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 推奨水面休息：${recSitMin} 分`
+            : lang === 'zh-CN'
+              ? `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 建议水面休息 ${recSitMin} 分钟`
+              : `${plan.entryMethod === 'boat' ? t.exitConfirmBoat : t.exitConfirmShore} · 建議水面休息 ${recSitMin} 分鐘`
     );
     const consumedBar = Math.max(1, 200 - physicsRef.current.tankPressureBar);
     const cylLiters = gear.cylinderId === 'steel-hp100' ? 12.9 : 11.1;
@@ -999,18 +1008,18 @@ export const App: React.FC = () => {
     const avgDepthM = Math.max(3, Math.round(safetyStopRef.current.maxDepthReachedM * 0.58 * 10) / 10);
     const suitLabel =
       gear.suitId === 'drysuit'
-        ? '寒帶乾衣裝'
+        ? t.ui.presetCold
         : gear.suitId === 'wetsuit-5mm'
-          ? '強流深潛裝'
-          : '休閒熱帶裝';
+          ? t.ui.presetDrift
+          : t.ui.presetTropical;
 
     setLogbook(
       appendDiveLogEntry({
         date: plan.diveDate,
         timeIn: plan.diveTime,
         timeOut: timeOutStr,
-        siteName: site.name,
-        entryMethod: plan.entryMethod === 'shore' ? '岸潛' : '船潛',
+        siteName: getLocalizedSiteInfo(site, lang).name,
+        entryMethod: plan.entryMethod === 'shore' ? t.shoreDive : t.boatDive,
         maxDepthM: safetyStopRef.current.maxDepthReachedM,
         avgDepthM,
         durationSec: physicsRef.current.elapsedSeconds,
@@ -1023,7 +1032,16 @@ export const App: React.FC = () => {
         visibilityM: site.visibilityM,
         currentSpeedMs: site.baseCurrentSpeedMs,
         buddyName: plan.buddyCount > 0 ? `Buddy x${plan.buddyCount}` : 'Solo',
-        notes: `發現生物 ${speciesList.filter((s) => s.discovered).length} 種 · 拍攝 ${capturedPhotos.length} 張`,
+        notes:
+          lang === 'en'
+            ? `Spotted ${speciesList.filter((s) => s.discovered).length} species · ${capturedPhotos.length} photos`
+            : lang === 'fr'
+              ? `${speciesList.filter((s) => s.discovered).length} espèces observées · ${capturedPhotos.length} photos`
+              : lang === 'ja'
+                ? `発見生物 ${speciesList.filter((s) => s.discovered).length} 種 · 撮影 ${capturedPhotos.length} 枚`
+                : lang === 'zh-CN'
+                  ? `发现生物 ${speciesList.filter((s) => s.discovered).length} 种 · 拍摄 ${capturedPhotos.length} 张`
+                  : `發現生物 ${speciesList.filter((s) => s.discovered).length} 種 · 拍攝 ${capturedPhotos.length} 張`,
         score: scoreRef.current,
         missionsCompleted: missions.filter((m) => m.completed).length,
         photoCount: capturedPhotos.length,
@@ -1108,7 +1126,15 @@ export const App: React.FC = () => {
         ch.status = 'active';
         showToast(
           ch.level === 'washing-machine'
-            ? '🌀 遭遇洗衣機亂流！請維持中性浮力 30 秒 (+550分)'
+            ? lang === 'en'
+              ? '🌀 Washing-machine turbulence! Hold neutral buoyancy for 30s (+550 pts)'
+              : lang === 'fr'
+                ? '🌀 Turbulences violentes ! Maintenez la flottabilité neutre 30 s (+550 pts)'
+                : lang === 'ja'
+                  ? '🌀 洗濯機ダウンカレント発生！30秒間中性浮力を維持 (+550 pts)'
+                  : lang === 'zh-CN'
+                    ? '🌀 遭遇洗衣机乱流！请维持中性浮力 30 秒 (+550分)'
+                    : '🌀 遭遇洗衣機亂流！請維持中性浮力 30 秒 (+550分)'
             : `${getExtraUi(lang).currentEncounterToast} (${ch.level}) (+${ch.rewardPoints})`
         );
       } else if (ch.status === 'active') {
@@ -1731,7 +1757,17 @@ export const App: React.FC = () => {
           const updater = capWin?.Plugins?.AppUpdater ?? NativeAppUpdater;
           if (updater?.downloadAndInstall) {
             setApkDownloadPct(0);
-            setApkDownloadDetail('準備下載新版 APK...');
+            setApkDownloadDetail(
+              lang === 'en'
+                ? 'Preparing APK download...'
+                : lang === 'fr'
+                  ? 'Préparation du téléchargement APK...'
+                  : lang === 'ja'
+                    ? 'APK ダウンロードを準備中...'
+                    : lang === 'zh-CN'
+                      ? '准备下载新版 APK...'
+                      : '準備下載新版 APK...'
+            );
             const listener = await updater.addListener?.('updateProgress', (d) => {
               setApkDownloadPct(d.percent);
               if (d.downloadedMb !== undefined && d.totalMb !== undefined) {
@@ -1743,9 +1779,29 @@ export const App: React.FC = () => {
             setApkDownloadPct(null);
             setApkDownloadDetail('');
             if (res?.needsPermission) {
-              showToast('⚙️ 請先允許「安裝未知應用程式」權限，授權後再點一次更新即可自動安裝重啟');
+              showToast(
+                lang === 'en'
+                  ? '⚙️ Please enable "Install unknown apps", then tap Update again.'
+                  : lang === 'fr'
+                    ? '⚙️ Autorisez « Installer des applis inconnues », puis relancez la mise à jour.'
+                    : lang === 'ja'
+                      ? '⚙️ 「不明なアプリのインストール」を許可してから再度更新してください'
+                      : lang === 'zh-CN'
+                        ? '⚙️ 请先允许“安装未知应用”权限，授权后再点一次更新即可自动安装重启'
+                        : '⚙️ 請先允許「安裝未知應用程式」權限，授權後再點一次更新即可自動安裝重啟'
+              );
             } else {
-              showToast('📦 下載完成！正在啟動軟體內安裝程序...');
+              showToast(
+                lang === 'en'
+                  ? '📦 Download complete! Launching installer...'
+                  : lang === 'fr'
+                    ? '📦 Téléchargement terminé ! Lancement de l’installation...'
+                    : lang === 'ja'
+                      ? '📦 ダウンロード完了！インストーラーを起動中...'
+                      : lang === 'zh-CN'
+                        ? '📦 下载完成！正在启动应用内安装程序...'
+                        : '📦 下載完成！正在啟動軟體內安裝程序...'
+              );
             }
             return;
           }
@@ -1754,7 +1810,18 @@ export const App: React.FC = () => {
         } catch (err) {
           setApkDownloadPct(null);
           setApkDownloadDetail('');
-          showToast(`⚠️ 軟體內下載失敗（${err instanceof Error ? err.message : '未知錯誤'}），已改為開啟瀏覽器直接下載 APK`);
+          const errMsg = err instanceof Error ? err.message : 'Error';
+          showToast(
+            lang === 'en'
+              ? `⚠️ In-app download failed (${errMsg}) — opening browser APK link`
+              : lang === 'fr'
+                ? `⚠️ Échec du téléchargement (${errMsg}) — ouverture dans le navigateur`
+                : lang === 'ja'
+                  ? `⚠️ アプリ内ダウンロード失敗（${errMsg}）— ブラウザで開きます`
+                  : lang === 'zh-CN'
+                    ? `⚠️ 应用内下载失败（${errMsg}），已改为打开浏览器直接下载 APK`
+                    : `⚠️ 軟體內下載失敗（${errMsg}），已改為開啟瀏覽器直接下載 APK`
+          );
           window.open(updateInfo.apkUrl, '_blank', 'noopener,noreferrer');
           return;
         }
@@ -2221,6 +2288,7 @@ export const App: React.FC = () => {
           onAutoHighlightCapture={(frame) =>
             setHighlightReel((prev) => (prev.length >= 6 ? prev : [...prev, frame]))
           }
+          activeSignalRef={activeSignalRef}
         />
       </Suspense>
 
@@ -2272,6 +2340,7 @@ export const App: React.FC = () => {
           showToast(getToastMsgs(lang).trimRestored);
         }}
         onBuddySignal={(sig: HandSignalId) => {
+          activeSignalRef.current = { id: sig, atMs: performance.now() };
           audioHaptics.playDiscoveryChime();
           const alreadyUsed = buddySignalUsedRef.current.has(sig);
           buddySignalUsedRef.current.add(sig);

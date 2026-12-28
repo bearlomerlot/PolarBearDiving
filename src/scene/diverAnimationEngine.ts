@@ -67,6 +67,8 @@ export interface DiverAnimParams {
   inLowVis?: boolean;
   tankPressureBar?: number;
   allowComputerGlance?: boolean;
+  activeSignalId?: string | null;
+  activeSignalAgeSec?: number;
 }
 
 export interface DiverAnimTelemetry {
@@ -118,16 +120,33 @@ export function animateDiverBiomechanics(
     inLowVis = false,
     tankPressureBar = 180,
     allowComputerGlance = false,
+    activeSignalId = null,
+    activeSignalAgeSec = 99,
   } = params;
 
   const lowAirStress = tankPressureBar < 60 ? clamp01((60 - tankPressureBar) / 35) : 0;
   const breathAmpMult = 1.0 + lowAirStress * 0.48;
-  // Subtle periodic wrist dive-computer check glance every ~22s while calmly hovering
+  // Subtle periodic wrist dive-computer & left-hip SPG check glance while calmly hovering
   const glancePhase = (t + phaseOffset * 3.1) % 22.0;
   const glanceGate =
     allowComputerGlance && !isMoving && !isReversing && !dpvEnabled && !flashlightOn && glancePhase > 18.4 && glancePhase < 21.0
       ? Math.sin(((glancePhase - 18.4) / 2.6) * Math.PI)
       : 0;
+  const spgPhase = (t + phaseOffset * 2.3 + 9.0) % 22.0;
+  const spgGlanceGate =
+    allowComputerGlance && tankPressureBar < 130 && !isMoving && !isReversing && !dpvEnabled && !flashlightOn && spgPhase > 18.6 && spgPhase < 21.2
+      ? Math.sin(((spgPhase - 18.6) / 2.6) * Math.PI)
+      : 0;
+
+  // Update 9/20: Interactive 3P underwater hand-signal envelope (0..2.2s smooth raise & return)
+  const sigBlend =
+    activeSignalId && activeSignalAgeSec >= 0 && activeSignalAgeSec <= 2.2
+      ? smoothstep(0.0, 0.28, activeSignalAgeSec) * (1.0 - smoothstep(1.65, 2.2, activeSignalAgeSec))
+      : 0;
+  const isAirSig =
+    activeSignalId === 'air-check' || activeSignalId === 'half-air' || activeSignalId === 'low-air';
+  const isDownSig = activeSignalId === 'down';
+  const isLookOrDangerSig = activeSignalId === 'look' || activeSignalId === 'danger';
 
   const isFemale = gender === 'female';
   const isMale = gender === 'male';
@@ -424,16 +443,18 @@ export function animateDiverBiomechanics(
     handle.spine.rotation.z = -turn * 0.085 - pelvicRollRad * 0.65;
   }
 
-  // Living Head look-around + surface horizon watch + ascent bubble-watch + computer glance + breathing micro-nod
+  // Living Head look-around + surface horizon watch + ascent bubble-watch + computer/SPG glance + breathing micro-nod
   if (handle.head) {
-    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24 - glanceGate * 0.28;
+    const spgHeadYaw = spgGlanceGate * -0.34 + (isAirSig ? sigBlend * -0.28 : 0);
+    const spgHeadPitch = spgGlanceGate * -0.26 + (isAirSig ? sigBlend * -0.24 : 0);
+    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24 - glanceGate * 0.28 + spgHeadYaw;
     const backWatch = isReversing ? -0.09 * amp : isSurfaceTread ? 0.22 : 0;
     const ascentLookUp =
       verticalVelocityMs < -0.25 && !isSurfaceTread
         ? Math.min(0.22, -verticalVelocityMs * 0.22)
         : 0;
     const breathNod = Math.sin(breathPhaseRad) * 0.018 * breathAmpMult;
-    const targetPitch = -0.14 + backWatch + ascentLookUp + breathNod - glanceGate * 0.20 + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
+    const targetPitch = -0.14 + backWatch + ascentLookUp + breathNod - glanceGate * 0.20 + spgHeadPitch + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
     st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
     st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
     handle.head.rotation.x = st.headPitchSmooth;
@@ -472,19 +493,28 @@ export function animateDiverBiomechanics(
   } else {
     const surgeTuck = 0.032 * surgeImpulse;
     if (handle.armL) {
-      const targetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38 + surgeTuck;
+      const spgReachX = spgGlanceGate * -0.34;
+      const spgReachZ = spgGlanceGate * 0.22;
+      const baseTargetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38 + spgReachX + surgeTuck;
+      const targetL = isAirSig && sigBlend > 0 ? lerp(baseTargetL, -0.52, sigBlend) : baseTargetL;
+      const baseZL = -0.04 - genderArmSpread - scullSpread + glanceGate * 0.24 + spgReachZ + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
       handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.0);
-      handle.armL.rotation.z = -0.04 - genderArmSpread - scullSpread + glanceGate * 0.24 + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
+      handle.armL.rotation.z = isAirSig && sigBlend > 0 ? lerp(baseZL, 0.34, sigBlend) : baseZL;
     }
     if (handle.armR) {
       const torchSweep = inLowVis ? 0.22 : 0.16;
       const torchScanYaw = flashlightOn ? Math.sin(t * 0.72 + phaseOffset) * torchSweep + turn * 0.22 : 0;
-      const targetArmPitch = flashlightOn
+      const baseTargetArmPitch = flashlightOn
         ? -0.44 + lookPitchRad * 0.42 + exhaleShoulderDrop * 0.5
         : armFloat + turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop + surgeTuck;
-      handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 6.0);
-      handle.armR.rotation.y += (torchScanYaw - handle.armR.rotation.y) * Math.min(1, dt * 5.0);
-      handle.armR.rotation.z = 0.04 + genderArmSpread + scullSpread - Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 + descentTuck;
+      const sigPitchR = isAirSig ? -0.45 : isDownSig ? -0.38 : isLookOrDangerSig ? -0.62 : -0.72;
+      const targetArmPitch = sigBlend > 0 ? lerp(baseTargetArmPitch, sigPitchR, sigBlend) : baseTargetArmPitch;
+      const sigYawR = isLookOrDangerSig ? Math.sin(t * 5.0) * 0.24 : 0;
+      const baseZR = 0.04 + genderArmSpread + scullSpread - Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 + descentTuck;
+      const targetZR = sigBlend > 0 ? lerp(baseZR, isAirSig ? -0.22 : -0.24, sigBlend) : baseZR;
+      handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 7.5);
+      handle.armR.rotation.y += ((sigBlend > 0 ? sigYawR : torchScanYaw) - handle.armR.rotation.y) * Math.min(1, dt * 6.0);
+      handle.armR.rotation.z = targetZR;
     }
   }
 

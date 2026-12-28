@@ -17,7 +17,7 @@ import {
   CountryDiveProfile,
   WORLD_DIVE_COUNTRIES,
   WorldDiveSiteInfo,
-  getCountryHeroPhoto,
+  getDiveSiteHeroPhoto,
   resolveWorldSiteCoords,
 } from '../data/worldDiveMapData';
 import { DIVE_SITES } from '../data/diveSites';
@@ -36,6 +36,7 @@ import {
   worldTileToLatLng,
 } from '../engine/bathymetryChartService';
 import { LanguageCode } from '../i18n/translations';
+import { localizeWorldCountryName, localizeWorldSite } from '../i18n/worldMapI18n';
 
 interface WorldDiveMapModalProps {
   open: boolean;
@@ -245,7 +246,7 @@ const TILE_SIZE = 256;
 const MAP_HEIGHT = 270;
 
 function getCountryLabel(c: CountryDiveProfile, lang: LanguageCode): string {
-  return lang === 'en' || lang === 'fr' ? c.countryEn : c.countryZh;
+  return localizeWorldCountryName(c, lang);
 }
 
 export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
@@ -304,18 +305,25 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
     return WORLD_DIVE_COUNTRIES.filter((c) => {
       if (regionFilter !== 'all' && c.regionGroup !== regionFilter) return false;
       if (!q) return true;
+      const locCountry = localizeWorldCountryName(c, lang).toLowerCase();
       return (
         c.countryZh.toLowerCase().includes(q) ||
         c.countryEn.toLowerCase().includes(q) ||
-        c.sites.some(
-          (s) =>
+        locCountry.includes(q) ||
+        c.sites.some((s, idx) => {
+          const loc = localizeWorldSite(c, s, idx, lang);
+          return (
             s.name.toLowerCase().includes(q) ||
             s.region.toLowerCase().includes(q) ||
-            s.info.toLowerCase().includes(q)
-        )
+            s.info.toLowerCase().includes(q) ||
+            loc.name.toLowerCase().includes(q) ||
+            loc.region.toLowerCase().includes(q) ||
+            loc.info.toLowerCase().includes(q)
+          );
+        })
       );
     });
-  }, [regionFilter, query]);
+  }, [regionFilter, query, lang]);
 
   const activeCountry: CountryDiveProfile = useMemo(() => {
     return (
@@ -325,10 +333,25 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
     );
   }, [filteredCountries, selectedCode]);
 
-  const heroPhoto = useMemo(
-    () => getCountryHeroPhoto(activeCountry.code, activeCountry.regionGroup),
-    [activeCountry.code, activeCountry.regionGroup]
+  const activeSiteIdx = useMemo(() => {
+    const idx = activeCountry.sites.findIndex((s) => s.name === selectedSiteName);
+    return idx >= 0 ? idx : 0;
+  }, [activeCountry, selectedSiteName]);
+
+  const activeSiteObj = activeCountry.sites[activeSiteIdx];
+  const activeSiteLoc = useMemo(
+    () => (activeSiteObj ? localizeWorldSite(activeCountry, activeSiteObj, activeSiteIdx, lang) : null),
+    [activeCountry, activeSiteObj, activeSiteIdx, lang]
   );
+
+  const heroPhoto = useMemo(
+    () => getDiveSiteHeroPhoto(activeCountry, activeSiteObj),
+    [activeCountry, activeSiteObj]
+  );
+
+  React.useEffect(() => {
+    setPhotoSrc(null);
+  }, [activeCountry.code, selectedSiteName]);
 
   const bathyProfile = useMemo(
     () => estimateBathymetryProfile(pinLat, pinLng),
@@ -363,8 +386,9 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
     const firstSite = c.sites[0];
     if (firstSite) {
       const coords = resolveWorldSiteCoords(c, firstSite, 0);
+      const locFirst = localizeWorldSite(c, firstSite, 0, lang);
       setSelectedSiteName(firstSite.name);
-      focusCoords(coords.lat, coords.lng, firstSite.name, Math.max(zoom, 6));
+      focusCoords(coords.lat, coords.lng, locFirst.name, Math.max(zoom, 6));
     } else {
       setSelectedSiteName('');
       focusCoords(c.lat, c.lng, getCountryLabel(c, lang), Math.max(zoom, 5));
@@ -373,22 +397,24 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
 
   const handleFocusSubSite = (c: CountryDiveProfile, s: WorldDiveSiteInfo, idx: number, minZoom = 8) => {
     const coords = resolveWorldSiteCoords(c, s, idx);
+    const loc = localizeWorldSite(c, s, idx, lang);
     setSelectedSiteName(s.name);
-    focusCoords(coords.lat, coords.lng, s.name, Math.max(zoom, minZoom));
+    focusCoords(coords.lat, coords.lng, loc.name, Math.max(zoom, minZoom));
   };
 
   const handleDiveWorldSite = (c: CountryDiveProfile, s: WorldDiveSiteInfo, idx: number) => {
     const coords = resolveWorldSiteCoords(c, s, idx);
+    const loc = localizeWorldSite(c, s, idx, lang);
     setSelectedSiteName(s.name);
-    focusCoords(coords.lat, coords.lng, s.name, Math.max(zoom, 8));
+    focusCoords(coords.lat, coords.lng, loc.name, Math.max(zoom, 8));
     const builtIn = s.builtInSiteId ? DIVE_SITES.find((ds) => ds.id === s.builtInSiteId) : undefined;
     const chosen: DiveSite =
       builtIn ??
-      generateBathymetryDiveSite(coords.lat, coords.lng, s.name, {
+      generateBathymetryDiveSite(coords.lat, coords.lng, loc.name, {
         maxDepthM: s.maxDepthM,
         topography: s.topography,
-        region: `${getCountryLabel(c, lang)} · ${s.region}`,
-        description: `${s.info} (${copy.seasonPrefix}${s.bestSeason})`,
+        region: `${getCountryLabel(c, lang)} · ${loc.region}`,
+        description: `${loc.info} (${copy.seasonPrefix}${loc.bestSeason})`,
       });
     if (onSelectDiveSite) {
       onSelectDiveSite(chosen);
@@ -523,12 +549,17 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
     const q = query.trim().toLowerCase();
     if (!q) return;
     for (const c of filteredCountries) {
-      const mIdx = c.sites.findIndex(
-        (s) =>
+      const mIdx = c.sites.findIndex((s, idx) => {
+        const loc = localizeWorldSite(c, s, idx, lang);
+        return (
           s.name.toLowerCase().includes(q) ||
           s.region.toLowerCase().includes(q) ||
-          s.info.toLowerCase().includes(q)
-      );
+          s.info.toLowerCase().includes(q) ||
+          loc.name.toLowerCase().includes(q) ||
+          loc.region.toLowerCase().includes(q) ||
+          loc.info.toLowerCase().includes(q)
+        );
+      });
       if (mIdx >= 0) {
         setSelectedCode(c.code);
         setPhotoSrc(null);
@@ -803,6 +834,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
           {/* Active Country Sub-Site Clickable Pins on Nautical Chart */}
           {activeCountry.sites.map((s, idx) => {
             const coords = resolveWorldSiteCoords(activeCountry, s, idx);
+            const loc = localizeWorldSite(activeCountry, s, idx, lang);
             const sp = projectToView(coords.lat, coords.lng);
             if (sp.x < -18 || sp.x > viewW + 18 || sp.y < -18 || sp.y > viewH + 18) return null;
             const isActiveSite = s.name === selectedSiteName;
@@ -810,7 +842,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
               <button
                 key={`subpin-${activeCountry.code}-${s.name}`}
                 type="button"
-                title={`${idx + 1}. ${s.name} (${s.maxDepthM}m)`}
+                title={`${idx + 1}. ${loc.name} (${s.maxDepthM}m)`}
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={(ev) => {
                   ev.stopPropagation();
@@ -1060,7 +1092,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
               >
                 <img
                   src={photoSrc ?? heroPhoto.photoUrl}
-                  alt={heroPhoto.caption}
+                  alt={activeSiteLoc?.name ?? heroPhoto.caption}
                   onError={() => setPhotoSrc(heroPhoto.fallbackUrl)}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
@@ -1078,9 +1110,9 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                 >
                   <div>
                     <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#fff' }}>
-                      {getCountryLabel(activeCountry, lang)} ({activeCountry.countryEn})
+                      {getCountryLabel(activeCountry, lang)} {lang === 'en' || lang === 'fr' ? '' : `(${activeCountry.countryEn})`}
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: '#bae6fd' }}>{heroPhoto.caption}</div>
+                    <div style={{ fontSize: '0.68rem', color: '#bae6fd' }}>{activeSiteLoc?.name ?? heroPhoto.caption}</div>
                   </div>
                 </div>
               </div>
@@ -1221,6 +1253,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
             <div style={{ display: 'grid', gap: 8 }}>
               {activeCountry.sites.map((s, idx) => {
                 const coords = resolveWorldSiteCoords(activeCountry, s, idx);
+                const loc = localizeWorldSite(activeCountry, s, idx, lang);
                 const isSelectedSite = s.name === selectedSiteName;
                 const hasBuiltIn = Boolean(s.builtInSiteId && DIVE_SITES.some((ds) => ds.id === s.builtInSiteId));
                 return (
@@ -1252,7 +1285,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                         >
                           {idx + 1}
                         </span>
-                        <MapPin size={14} color={isSelectedSite ? '#fef08a' : '#facc15'} /> {s.name}
+                        <MapPin size={14} color={isSelectedSite ? '#fef08a' : '#facc15'} /> {loc.name}
                         {hasBuiltIn && (
                           <span style={{ padding: '1px 6px', borderRadius: 999, background: 'rgba(16,185,129,0.28)', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 700 }}>
                             {copy.builtInBadge}
@@ -1294,10 +1327,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                       </div>
                     </div>
                     <div style={{ fontSize: '0.74rem', color: '#7dd3fc', marginTop: 3 }}>
-                      📍 {s.region} ({coords.lat.toFixed(3)}°, {coords.lng.toFixed(3)}°) · {copy.seasonPrefix}{s.bestSeason}
+                      📍 {loc.region} ({coords.lat.toFixed(3)}°, {coords.lng.toFixed(3)}°) · {copy.seasonPrefix}{loc.bestSeason}
                     </div>
                     <p style={{ margin: '5px 0 7px', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4 }}>
-                      {s.info}
+                      {loc.info}
                     </p>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button

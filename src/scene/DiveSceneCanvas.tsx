@@ -113,6 +113,7 @@ interface DiveSceneCanvasProps {
   onSpeciesDiscovered: (instance: SpawnedSpeciesInstance) => void;
   onSelectSpecies: (instance: SpawnedSpeciesInstance) => void;
   onAutoHighlightCapture?: (frame: DiveHighlightFrame) => void;
+  activeSignalRef?: React.MutableRefObject<{ id: string; atMs: number } | null>;
 }
 
 /**
@@ -1008,10 +1009,110 @@ function buildOceanEnvironmentGroup(
     });
   }
 
-  if (topoMode === 'shipwreck') {
+  if (site.id === 'orchid-island-wreck') {
+    // Faithful 1983 MV Korean Castle (堡壘號 / 昭博丸): split two-section vintage bulk cement carrier
+    const rustHullMat = new THREE.MeshStandardMaterial({ color: '#5c3a28', roughness: 0.88, metalness: 0.32 });
+    const darkOxideMat = new THREE.MeshStandardMaterial({ color: '#3b251c', roughness: 0.90, metalness: 0.25 });
+    const algaeTrimMat = new THREE.MeshStandardMaterial({ color: '#3b5e4c', roughness: 0.92, metalness: 0.05 });
+    const bronzePropMat = new THREE.MeshStandardMaterial({ color: '#92703a', roughness: 0.42, metalness: 0.72 });
+    if (uwUniforms) {
+      applyBeerLambertUnderwaterShader(rustHullMat, uwUniforms, 0.26);
+      applyBeerLambertUnderwaterShader(darkOxideMat, uwUniforms, 0.26);
+      applyBeerLambertUnderwaterShader(algaeTrimMat, uwUniforms, 0.22);
+      applyBeerLambertUnderwaterShader(bronzePropMat, uwUniforms, 0.22);
+    }
+
+    // Section 1: Forward & Midships Bulk Carrier Hull (tilted 14° roll, open cargo holds & twin derrick masts)
+    const fwdGrp = new THREE.Group();
+    const fwdFloorY = floorDepth + getSeabedHeight(0, -25, site, entryMethod);
+    const bowBottom = new THREE.Mesh(new THREE.BoxGeometry(9.2, 4.4, 21.0), rustHullMat);
+    bowBottom.position.set(0, 2.2, 0);
+    // Flared vintage bow stem + hawsepipes
+    const bowStem = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 4.4, 7.2, 4), rustHullMat);
+    bowStem.rotation.set(Math.PI / 2, Math.PI / 4, 0);
+    bowStem.scale.set(1.05, 1.0, 0.62);
+    bowStem.position.set(0, 2.6, 13.0);
+    const bowBulwark = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.85, 4.2), darkOxideMat);
+    bowBulwark.position.set(0, 4.8, 9.6);
+    fwdGrp.add(bowBottom, bowStem, bowBulwark);
+
+    // Two large open rectangular bulk-cement cargo holds with raised steel hatch coamings
+    [-4.8, 3.2].forEach((hz) => {
+      const holdVoid = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.6, 6.2), darkOxideMat);
+      holdVoid.position.set(0, 4.22, hz);
+      const coamFront = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.15, 0.42), rustHullMat);
+      coamFront.position.set(0, 4.95, hz + 3.15);
+      const coamBack = coamFront.clone();
+      coamBack.position.z = hz - 3.15;
+      const coamL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 6.7), algaeTrimMat);
+      coamL.position.set(-3.2, 4.95, hz);
+      const coamR = coamL.clone();
+      coamR.position.x = 3.2;
+      fwdGrp.add(holdVoid, coamFront, coamBack, coamL, coamR);
+    });
+
+    // Classic 1970s twin kingpost derrick masts & angled cargo booms
+    [-2.4, 2.4].forEach((mx) => {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 9.2, 10), rustHullMat);
+      mast.position.set(mx, 8.8, -0.8);
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 8.4, 8), darkOxideMat);
+      boom.rotation.set(0.68, mx < 0 ? 0.25 : -0.25, 0);
+      boom.position.set(mx * 0.85, 8.4, 2.5);
+      fwdGrp.add(mast, boom);
+    });
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.36, 0.36), rustHullMat);
+    crossBeam.position.set(0, 12.2, -0.8);
+    // Deck bollards
+    [-3.8, 3.8].forEach((bx) => {
+      const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.72, 8), darkOxideMat);
+      bollard.position.set(bx, 4.76, 8.0);
+      fwdGrp.add(bollard);
+    });
+    fwdGrp.add(crossBeam);
+    fwdGrp.position.set(0, fwdFloorY - 0.35, -25);
+    fwdGrp.rotation.set(0.04, 0.38, 0.24);
+    env.add(fwdGrp);
+
+    // Section 2: Fractured Aft Superstructure, 2-Tier Wheelhouse, Funnel & 4-Blade Bronze Propeller
+    const aftGrp = new THREE.Group();
+    const aftFloorY = floorDepth + getSeabedHeight(4, -45, site, entryMethod);
+    const aftHull = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.2, 13.5), rustHullMat);
+    aftHull.position.set(0, 2.1, 0);
+    const bridgeL1 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.8, 6.2), algaeTrimMat);
+    bridgeL1.position.set(0, 5.5, 0.6);
+    const bridgeL2 = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.2, 4.2), rustHullMat);
+    bridgeL2.position.set(0, 7.9, 1.0);
+    // Recessed dark wheelhouse bridge windows
+    const winBand = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.78, 0.22), darkOxideMat);
+    winBand.position.set(0, 8.15, 3.12);
+    // Classic cylindrical weathered smokestack funnel
+    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.38, 4.2, 14), rustHullMat);
+    funnel.rotation.x = -0.14;
+    funnel.position.set(0, 9.2, -1.9);
+    const funnelCap = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.45, 12), darkOxideMat);
+    funnelCap.rotation.x = -0.14;
+    funnelCap.position.set(0, 11.2, -2.18);
+    // Stern rudder & 4-blade aged bronze propeller
+    const rudder = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.4, 2.2), darkOxideMat);
+    rudder.position.set(0, 1.9, -7.2);
+    const propHub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 10), bronzePropMat);
+    propHub.rotation.x = Math.PI / 2;
+    propHub.position.set(0, 1.7, -5.8);
+    for (let bi = 0; bi < 4; bi++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.9, 0.14), bronzePropMat);
+      blade.position.set(0, 1.7, -5.8);
+      blade.rotation.z = (bi * Math.PI) / 2;
+      blade.translateY(1.1);
+      aftGrp.add(blade);
+    }
+    aftGrp.add(aftHull, bridgeL1, bridgeL2, winBand, funnel, funnelCap, rudder, propHub);
+    aftGrp.position.set(4.0, aftFloorY - 0.35, -45);
+    aftGrp.rotation.set(-0.05, 0.18, -0.18);
+    env.add(aftGrp);
+  } else if (topoMode === 'shipwreck') {
     const isCargoWreck = site.id === 'suao-cargo-wreck' || site.id === 'truk-shipwreck';
     const wreckKey: MarineGlbKey = isCargoWreck ? 'cargoShipwreck' : 'shipwreck';
-    const wreckScale = site.id === 'orchid-island-wreck' ? 78.0 : isCargoWreck ? 46.0 : 48.0;
+    const wreckScale = isCargoWreck ? 46.0 : 48.0;
     tryInstantiateMarineGlb(wreckKey, wreckScale, { groundAtZero: true }).then((loaded) => {
       if (!loaded) return;
       const wy = floorDepth + getSeabedHeight(0, -32, site, entryMethod) - 0.25;
@@ -1029,6 +1130,168 @@ function buildOceanEnvironmentGroup(
       }
       env.add(loaded.model);
     });
+  }
+
+  // Signature Site Landmarks (Item 8): Green Island, Yonaguni, Tateyama, Silfra & Lake Motosu
+  if (site.id === 'green-island-shihlang') {
+    // 1. Giant 12m Mushroom Coral (大香菇微孔珊瑚)
+    const mushGrp = new THREE.Group();
+    const mushMat = new THREE.MeshStandardMaterial({
+      map: coralPbrs[2].map,
+      normalMap: coralPbrs[2].normalMap,
+      roughness: 0.86,
+      metalness: 0.0,
+      color: '#b89f6d',
+    });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(mushMat, uwUniforms, 0.22);
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.3, 4.2, 12), mushMat);
+    stalk.position.y = 2.1;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(3.8, 18, 12), mushMat);
+    cap.scale.set(1.0, 0.58, 1.0);
+    cap.position.y = 4.6;
+    mushGrp.add(stalk, cap);
+    mushGrp.position.set(-6, floorDepth + getSeabedHeight(-6, -14, site, entryMethod) - 0.3, -14);
+    env.add(mushGrp);
+
+    // 2. Green Island 3-Tier Open-Frame Steel Reef (鋼鐵礁)
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.82, metalness: 0.55 });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(steelMat, uwUniforms, 0.24);
+    const steelGrp = new THREE.Group();
+    [0, 2.4, 4.8].forEach((tierY, idx) => {
+      const span = 5.6 - idx * 1.1;
+      const half = span * 0.5;
+      const postGeo = new THREE.BoxGeometry(0.28, 2.5, 0.28);
+      [[-half, -half], [half, -half], [-half, half], [half, half]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(postGeo, steelMat);
+        post.position.set(px, tierY + 1.25, pz);
+        steelGrp.add(post);
+      });
+      const beamX = new THREE.BoxGeometry(span + 0.28, 0.26, 0.26);
+      const beamZ = new THREE.BoxGeometry(0.26, 0.26, span + 0.28);
+      [-half, half].forEach((zOff) => {
+        const bx = new THREE.Mesh(beamX, steelMat);
+        bx.position.set(0, tierY + 2.45, zOff);
+        steelGrp.add(bx);
+      });
+      [-half, half].forEach((xOff) => {
+        const bz = new THREE.Mesh(beamZ, steelMat);
+        bz.position.set(xOff, tierY + 2.45, 0);
+        steelGrp.add(bz);
+      });
+    });
+    steelGrp.position.set(12, floorDepth + getSeabedHeight(12, -16, site, entryMethod) - 0.2, -16);
+    steelGrp.rotation.y = 0.28;
+    env.add(steelGrp);
+
+    // 3. Underwater Seahorse Mailbox (豆丁海馬郵筒)
+    const mbGrp = new THREE.Group();
+    const mbPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.45, 10), rockBaseMat);
+    mbPlinth.position.y = 0.22;
+    const mbBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.92, 0.36),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.42 })
+    );
+    mbBody.position.y = 0.92;
+    const mbCap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.22, 0.42),
+      new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.35 })
+    );
+    mbCap.position.y = 1.46;
+    mbGrp.add(mbPlinth, mbBody, mbCap);
+    mbGrp.position.set(2.5, floorDepth + getSeabedHeight(2.5, -10.5, site, entryMethod) - 0.1, -10.5);
+    env.add(mbGrp);
+  }
+
+  if (site.id === 'yonaguni-monument') {
+    const yonGrp = new THREE.Group();
+    const stoneMat = new THREE.MeshStandardMaterial({
+      map: rockPbr.map,
+      normalMap: rockPbr.normalMap,
+      roughness: 0.88,
+      metalness: 0.0,
+      color: '#6b7280',
+    });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(stoneMat, uwUniforms, 0.24);
+    [
+      { w: 18, d: 14, h: 1.8, y: 0.9 },
+      { w: 14, d: 10.5, h: 1.7, y: 2.65 },
+      { w: 10, d: 7.5, h: 1.6, y: 4.3 },
+      { w: 6, d: 4.8, h: 1.5, y: 5.85 },
+    ].forEach((tier) => {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(tier.w, tier.h, tier.d), stoneMat);
+      slab.position.set(0, tier.y, 0);
+      yonGrp.add(slab);
+    });
+    [-7.5, 7.5].forEach((px) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 6.2, 2.1), stoneMat);
+      pillar.position.set(px, 3.1, 6.2);
+      yonGrp.add(pillar);
+    });
+    yonGrp.position.set(0, floorDepth + getSeabedHeight(0, -18, site, entryMethod) - 0.4, -18);
+    yonGrp.rotation.y = 0.22;
+    env.add(yonGrp);
+  }
+
+  if (site.id === 'tateyama-shark-scramble') {
+    // Iconic vermilion Underwater Shrine Torii Gate (海底鳥居)
+    const toriiMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.62, metalness: 0.08 });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(toriiMat, uwUniforms, 0.22);
+    const toriiGrp = new THREE.Group();
+    [-1.8, 1.8].forEach((tx) => {
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.65, 10), rockBaseMat);
+      plinth.position.set(tx, 0.32, 0);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 4.8, 12), toriiMat);
+      col.position.set(tx, 2.8, 0);
+      toriiGrp.add(plinth, col);
+    });
+    const kasagi = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.34, 0.48), toriiMat);
+    kasagi.position.set(0, 5.15, 0);
+    const nuki = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 0.22), toriiMat);
+    nuki.position.set(0, 4.35, 0);
+    const gakuzuka = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.72, 0.26), rockBaseMat);
+    gakuzuka.position.set(0, 4.75, 0);
+    toriiGrp.add(kasagi, nuki, gakuzuka);
+    toriiGrp.position.set(0, floorDepth + getSeabedHeight(0, -14, site, entryMethod) - 0.15, -14);
+    env.add(toriiGrp);
+  }
+
+  if (site.id === 'silfra-fissure') {
+    // Twin towering columnar basalt volcanic rift canyon walls
+    const basaltMat = new THREE.MeshStandardMaterial({
+      color: '#1e293b',
+      normalMap: rockPbr.normalMap,
+      roughness: 0.90,
+      metalness: 0.05,
+    });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(basaltMat, uwUniforms, 0.20);
+    for (let z = -4; z >= -46; z -= 4.2) {
+      [-7.5, 7.5].forEach((sideX, sIdx) => {
+        const hWall = 10.5 + ((Math.abs(z * 7 + sIdx * 13) % 5) * 1.1);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, hWall, 6), basaltMat);
+        col.position.set(
+          sideX + (sIdx === 0 ? -0.4 : 0.4) * Math.sin(z * 0.3),
+          floorDepth + getSeabedHeight(sideX, z, site, entryMethod) + hWall * 0.32 - 3.5,
+          z
+        );
+        col.rotation.y = z * 0.17 + sIdx;
+        env.add(col);
+      });
+    }
+  }
+
+  if (site.id === 'lake-motosu-altitude') {
+    // Submerged Ancient Deadwood Forest along the Fuji volcanic lava slope
+    const woodMat = new THREE.MeshStandardMaterial({ color: '#4b3d30', roughness: 0.92, metalness: 0.0 });
+    if (uwUniforms) applyBeerLambertUnderwaterShader(woodMat, uwUniforms, 0.20);
+    for (let ti = 0; ti < 10; ti++) {
+      const tx = -14 + (ti % 5) * 7 + Math.sin(ti * 2.1) * 1.8;
+      const tz = -8 - Math.floor(ti / 5) * 14 + Math.cos(ti * 1.7) * 2.2;
+      const hLog = 4.2 + (ti % 4) * 1.4;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, hLog, 7), woodMat);
+      trunk.position.set(tx, floorDepth + getSeabedHeight(tx, tz, site, entryMethod) + hLog * 0.38, tz);
+      trunk.rotation.set(0.18 + (ti % 3) * 0.12, ti * 0.9, -0.14 + (ti % 2) * 0.28);
+      env.add(trunk);
+    }
   }
 
   if (site.id === 'penghu-artificial-reef') {
@@ -1528,6 +1791,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   onSpeciesDiscovered,
   onSelectSpecies,
   onAutoHighlightCapture,
+  activeSignalRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const onAutoHighlightCaptureRef = useRef(onAutoHighlightCapture);
@@ -2107,7 +2371,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
               m.roughness = 0.36;
               applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28, 0.0, 0.24, true);
             } else if (m.name === 'FinMat') {
-              m.roughness = Math.min(m.roughness, 0.32);
+              m.roughness = Math.min(m.roughness, 0.28);
+              m.metalness = Math.max(m.metalness, 0.06);
               applyFinFlexShader(m, uwUniforms, finLoadU);
             } else {
               m.roughness = Math.min(m.roughness, 0.46);
@@ -2129,15 +2394,23 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           new THREE.BoxGeometry(0.038, 0.012, 0.046),
           new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.28 })
         );
+        const compFaceMat = new THREE.MeshStandardMaterial({
+          color: '#0891b2',
+          emissive: '#22d3ee',
+          emissiveIntensity: 0.86,
+          roughness: 0.14,
+          metalness: 0.15,
+        });
         const compFace = new THREE.Mesh(
           new THREE.PlaneGeometry(0.028, 0.034),
-          new THREE.MeshStandardMaterial({ color: '#0891b2', emissive: '#22d3ee', emissiveIntensity: 0.86, roughness: 0.14, metalness: 0.15 })
+          compFaceMat
         );
         compFace.rotation.x = -Math.PI / 2;
         compFace.position.set(0, 0.0066, 0);
         compGrp.add(wristStrap, compCase, compFace);
         compGrp.position.set(0.0, -0.02, 0.24);
         h.armL.add(compGrp);
+        h.group.userData.compFaceMat = compFaceMat;
       }
       // Bone-parented sleek anodized handheld dive torch with Goodman bracket & knurled bezel
       const torchLensMat = new THREE.MeshStandardMaterial({
@@ -2183,9 +2456,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.22 })
         );
         spgBezel.position.y = 0.001;
+        const spgDialMat = new THREE.MeshStandardMaterial({
+          color: '#ecfeff',
+          emissive: '#38bdf8',
+          emissiveIntensity: 0.34,
+          roughness: 0.18,
+        });
         const spgDial = new THREE.Mesh(
           new THREE.CircleGeometry(0.020, 14),
-          new THREE.MeshStandardMaterial({ color: '#ecfeff', emissive: '#38bdf8', emissiveIntensity: 0.28, roughness: 0.18 })
+          spgDialMat
         );
         spgDial.rotation.x = -Math.PI / 2;
         spgDial.position.y = 0.0078;
@@ -2193,6 +2472,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         spgGrp.position.set(-0.16, -0.04, 0.14);
         spgGrp.rotation.set(0.45, 0.25, -0.35);
         h.spine.add(spgGrp);
+        h.group.userData.spgDialMat = spgDialMat;
 
         // DIN Tank Valve & 1st-Stage Regulator Turret (Update 3/20)
         const chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
@@ -2252,6 +2532,184 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         purgeRing.position.set(0, 0, -0.008);
         regGrp.add(regCap, purgeRing);
         h.regMouth.add(regGrp);
+      }
+      // Bone-parented primary LP hose, HP SPG hose & right-chest yellow octopus (Update 4/20)
+      if (h.spine) {
+        const hoseMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.05 });
+        const lpCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.02, 0.17, 0.15),
+          new THREE.Vector3(0.13, 0.16, 0.04),
+          new THREE.Vector3(0.11, 0.11, -0.09),
+          new THREE.Vector3(0.06, 0.07, -0.18),
+        ]);
+        const lpHose = new THREE.Mesh(new THREE.TubeGeometry(lpCurve, 16, 0.0068, 7, false), hoseMat);
+        const hpCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.02, 0.16, 0.15),
+          new THREE.Vector3(-0.14, 0.11, 0.17),
+          new THREE.Vector3(-0.16, 0.03, 0.16),
+          new THREE.Vector3(-0.16, -0.04, 0.14),
+        ]);
+        const hpHose = new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 14, 0.0056, 7, false), hoseMat);
+        const octoGrp = new THREE.Group();
+        const octoBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.024, 0.024, 0.015, 12),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.50, metalness: 0.18 })
+        );
+        octoBody.rotation.x = Math.PI / 2;
+        const octoCover = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.019, 0.019, 0.005, 12),
+          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.22 })
+        );
+        octoCover.rotation.x = Math.PI / 2;
+        octoCover.position.set(0, 0, -0.009);
+        octoGrp.add(octoBody, octoCover);
+        octoGrp.position.set(0.10, 0.04, -0.14);
+        h.spine.add(lpHose, hpHose, octoGrp);
+      }
+      // Bone-parented matte silicone rear mask strap (Update 4/20) + low-volume mask frame rim & nose pocket (Update 8/20)
+      if (h.head) {
+        const siliconeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.04 });
+        const maskStrap = new THREE.Mesh(
+          new THREE.TorusGeometry(0.095, 0.009, 6, 16, Math.PI * 1.15),
+          siliconeMat
+        );
+        maskStrap.position.set(0, 0.01, 0.01);
+        maskStrap.rotation.set(Math.PI / 2, 0, -Math.PI * 0.075);
+        const maskFrameRim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.052, 0.0065, 6, 18),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.28 })
+        );
+        maskFrameRim.scale.set(1.22, 0.68, 0.65);
+        maskFrameRim.position.set(0, 0.018, -0.088);
+        const nosePocket = new THREE.Mesh(
+          new THREE.ConeGeometry(0.016, 0.028, 8),
+          siliconeMat
+        );
+        nosePocket.rotation.x = -Math.PI * 0.35;
+        nosePocket.position.set(0, -0.004, -0.098);
+        h.head.add(maskStrap, maskFrameRim, nosePocket);
+      }
+      // Update 5/20: GUE/DIR Tank Cam-Bands, Stainless Cam Buckles & Harness D-Rings on Spine
+      if (h.spine) {
+        const camBandMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.88, metalness: 0.04 });
+        const buckleMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
+        [0.06, -0.08].forEach((bandY) => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0085, 6, 20), camBandMat);
+          band.rotation.x = Math.PI / 2;
+          band.position.set(0, bandY, 0.16);
+          const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.022, 0.010), buckleMat);
+          buckle.position.set(0, bandY, 0.245);
+          h.spine!.add(band, buckle);
+        });
+        const dRingGeo = new THREE.TorusGeometry(0.016, 0.0028, 6, 14);
+        const dChestL = new THREE.Mesh(dRingGeo, buckleMat);
+        dChestL.position.set(-0.105, 0.075, -0.132);
+        const dChestR = new THREE.Mesh(dRingGeo, buckleMat);
+        dChestR.position.set(0.105, 0.075, -0.132);
+        const dWaistL = new THREE.Mesh(dRingGeo, buckleMat);
+        dWaistL.position.set(-0.155, -0.075, -0.045);
+        dWaistL.rotation.y = Math.PI / 2;
+        h.spine.add(dChestL, dChestR, dWaistL);
+
+        // Update 7/20: Right-Shoulder BCD Over-Pressure Dump Cord + Toggle Ball & Rear-Left Compact Rolled Orange DSMB + Spool
+        const dumpGrp = new THREE.Group();
+        const dumpCord = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0022, 0.0022, 0.075, 6),
+          new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 })
+        );
+        const dumpBall = new THREE.Mesh(
+          new THREE.SphereGeometry(0.011, 10, 8),
+          new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.42, metalness: 0.08 })
+        );
+        dumpBall.position.y = -0.042;
+        dumpGrp.add(dumpCord, dumpBall);
+        dumpGrp.position.set(0.13, 0.06, -0.125);
+        const dsmbRoll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.022, 0.13, 10),
+          new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.56, metalness: 0.04 })
+        );
+        dsmbRoll.rotation.z = Math.PI / 2.2;
+        dsmbRoll.position.set(-0.14, -0.10, 0.165);
+        const fingerSpool = new THREE.Mesh(
+          new THREE.TorusGeometry(0.020, 0.007, 6, 14),
+          new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.24 })
+        );
+        fingerSpool.rotation.x = Math.PI / 2.4;
+        fingerSpool.position.set(-0.185, -0.10, 0.162);
+        h.spine.add(dumpGrp, dsmbRoll, fingerSpool);
+      }
+      // Update 6/20: Stainless Steel Fin Spring Straps, Heel Pull Tabs & Neoprene Bootie Cuffs
+      const bootieMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.04 });
+      const springMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
+      const tabMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.62, metalness: 0.08 });
+      [h.ankleL, h.ankleR].forEach((ankleBone) => {
+        if (!ankleBone) return;
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.042, 12), bootieMat);
+        cuff.position.set(0, 0.03, 0);
+        const springStrap = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0055, 6, 16, Math.PI * 1.12), springMat);
+        springStrap.rotation.set(Math.PI / 2, 0, Math.PI * 0.94);
+        springStrap.position.set(0, -0.015, 0.018);
+        const heelTab = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.010), tabMat);
+        heelTab.position.set(0, -0.015, 0.072);
+        ankleBone.add(cuff, springStrap, heelTab);
+      });
+      // Update 7/20: Right-Wrist Oil-Filled Dive Compass Pod
+      if (h.armR) {
+        const compassGrp = new THREE.Group();
+        const compassBezel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.023, 0.012, 14),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45, metalness: 0.35 })
+        );
+        const compassDial = new THREE.Mesh(
+          new THREE.CircleGeometry(0.0175, 14),
+          new THREE.MeshStandardMaterial({ color: '#cffafe', emissive: '#67e8f9', emissiveIntensity: 0.35, roughness: 0.16 })
+        );
+        compassDial.rotation.x = -Math.PI / 2;
+        compassDial.position.y = 0.0066;
+        const northNeedle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.004, 0.002, 0.015),
+          new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.25 })
+        );
+        northNeedle.position.set(0, 0.0076, -0.004);
+        compassGrp.add(compassBezel, compassDial, northNeedle);
+        compassGrp.position.set(0.0, 0.02, 0.21);
+        h.armR.add(compassGrp);
+      }
+      // Update 8/20: Matte Kevlar Neoprene Knee Pads & Inner-Calf Titanium Line-Cutter Sheath
+      const kevlarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.88, metalness: 0.04 });
+      [h.kneeL, h.kneeR].forEach((kneeBone) => {
+        if (!kneeBone) return;
+        const kneePad = new THREE.Mesh(
+          new THREE.SphereGeometry(0.056, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          kevlarMat
+        );
+        kneePad.scale.set(0.86, 1.35, 0.42);
+        kneePad.rotation.x = -Math.PI / 2;
+        kneePad.position.set(0, -0.02, -0.052);
+        kneeBone.add(kneePad);
+      });
+      if (h.kneeL) {
+        const sheathGrp = new THREE.Group();
+        const sheathBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.014, 0.105, 0.026),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.58, metalness: 0.18 })
+        );
+        const tiPommel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.012, 0.026, 0.022),
+          new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 })
+        );
+        tiPommel.position.y = 0.062;
+        const calfStrapTop = new THREE.Mesh(
+          new THREE.TorusGeometry(0.048, 0.004, 6, 14),
+          new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 })
+        );
+        calfStrapTop.rotation.x = Math.PI / 2;
+        calfStrapTop.position.set(-0.046, 0.028, 0);
+        const calfStrapBot = calfStrapTop.clone();
+        calfStrapBot.position.y = -0.028;
+        sheathGrp.add(sheathBody, tiPommel, calfStrapTop, calfStrapBot);
+        sheathGrp.position.set(0.052, -0.14, 0.0);
+        h.kneeL.add(sheathGrp);
       }
       h.group.userData.torchLensMat = torchLensMat;
     };
@@ -3069,6 +3527,60 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     scene.add(playerDiverRimLight);
     scene.add(playerDiverBounceLight);
 
+    // Circling 14-Shark Vortex for iconic shark sites (Update 4/20)
+    const isHammerheadVortex = /mikomoto|palau-blue-corner|yonaguni|galapagos|cocos|hammerhead|鎚頭鯊|雙髻鯊/i.test(
+      `${site.id} ${site.name}`
+    );
+    const isHoundsharkSwarm =
+      !isHammerheadVortex &&
+      /tateyama|shark-scramble|皺唇鯊|鯊魚風暴|shark/i.test(`${site.id} ${site.name}`);
+    const sharkVortexItems: {
+      group: THREE.Group;
+      angle: number;
+      radius: number;
+      yOffset: number;
+      speed: number;
+      phase: number;
+    }[] = [];
+    const vortexCenterY =
+      site.id === 'tateyama-shark-scramble'
+        ? -site.maxDepthM + 2 + getSeabedHeight(0, -14, site, entryMethod) + 2.5
+        : -10;
+    const vortexCenterZ = site.id === 'tateyama-shark-scramble' ? -14 : -18;
+    if (isHammerheadVortex || isHoundsharkSwarm) {
+      const sCount = 14;
+      const glbSlot: MarineGlbKey = isHammerheadVortex ? 'hammerheadShark' : 'reefShark';
+      const fallbackMat = new THREE.MeshStandardMaterial({
+        color: isHammerheadVortex ? '#64748b' : '#6b7280',
+        roughness: 0.45,
+        metalness: 0.12,
+      });
+      for (let i = 0; i < sCount; i++) {
+        const sGrp = new THREE.Group();
+        const sizeM = isHammerheadVortex ? 2.4 + (i % 4) * 0.16 : 1.25 + (i % 4) * 0.11;
+        // Clean shark fallback silhouette while GLB loads
+        const body = new THREE.Mesh(new THREE.SphereGeometry(sizeM * 0.25, 10, 8), fallbackMat);
+        body.scale.set(2.1, 0.55, 0.52);
+        const dorsal = new THREE.Mesh(new THREE.ConeGeometry(sizeM * 0.08, sizeM * 0.26, 4), fallbackMat);
+        dorsal.position.set(0, sizeM * 0.16, 0);
+        sGrp.add(body, dorsal);
+        scene.add(sGrp);
+        tryInstantiateMarineGlb(glbSlot, sizeM).then((loaded) => {
+          if (!loaded || cancelled) return;
+          sGrp.clear();
+          sGrp.add(loaded.model);
+        });
+        sharkVortexItems.push({
+          group: sGrp,
+          angle: (i / sCount) * Math.PI * 2,
+          radius: 7.5 + (i % 4) * 2.4,
+          yOffset: ((i % 5) - 2) * 1.1,
+          speed: (isHammerheadVortex ? 0.34 : 0.42) + (i % 3) * 0.05,
+          phase: i * 0.65,
+        });
+      }
+    }
+
     const animate = (nowMs: number) => {
       rafId = requestAnimationFrame(animate);
       if (!shaderPrecompileDone) {
@@ -3222,6 +3734,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           equippedGearSetRef.current.has('camera-tray-arms') ||
           equippedGearSetRef.current.has('dome-port-6in') ||
           equippedGearSetRef.current.has('video-light-5000');
+        const activeSig = activeSignalRef?.current ?? null;
+        const activeSignalAgeSec = activeSig ? (performance.now() - activeSig.atMs) / 1000 : 99;
         const animTel = animateDiverBiomechanics(playerDiverHandle, {
           t,
           phaseOffset: 0,
@@ -3244,10 +3758,30 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           inLowVis: phys.lowVisibilityActive || phys.isNightDive,
           tankPressureBar: phys.tankPressureBar,
           allowComputerGlance: true,
+          activeSignalId: activeSig?.id ?? null,
+          activeSignalAgeSec,
         });
         const pTorchLens = playerDiverHandle.group.userData.torchLensMat as THREE.MeshStandardMaterial | undefined;
         if (pTorchLens) {
           pTorchLens.emissiveIntensity = ctrl.flashlightMode === 'high' ? 2.6 : ctrl.flashlightMode === 'low' ? 1.35 : 0.08;
+        }
+        // Update 10/20: Live 3P SPG dial emissive color & OLED wrist computer brightness
+        const pSpgDial = playerDiverHandle.group.userData.spgDialMat as THREE.MeshStandardMaterial | undefined;
+        if (pSpgDial) {
+          if (phys.tankPressureBar < 50) {
+            pSpgDial.emissive.set('#ef4444');
+            pSpgDial.emissiveIntensity = 0.95 + 0.55 * Math.sin(t * 7.0);
+          } else if (phys.tankPressureBar <= 100) {
+            pSpgDial.emissive.set('#fbbf24');
+            pSpgDial.emissiveIntensity = 0.75;
+          } else {
+            pSpgDial.emissive.set('#38bdf8');
+            pSpgDial.emissiveIntensity = phys.isNightDive || phys.lowVisibilityActive ? 0.78 : 0.34;
+          }
+        }
+        const pCompFace = playerDiverHandle.group.userData.compFaceMat as THREE.MeshStandardMaterial | undefined;
+        if (pCompFace) {
+          pCompFace.emissiveIntensity = phys.isNightDive || phys.lowVisibilityActive ? 1.45 : 0.86;
         }
         const pDpv3p = playerDiverHandle.group.userData.playerDpv3p as THREE.Group | undefined;
         if (pDpv3p) pDpv3p.visible = ctrl.dpvEnabled && phys.dpvBattery > 0;
@@ -4245,6 +4779,21 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           onSpeciesDiscovered(instance);
         }
       });
+
+      // Animate circling 14-shark vortex
+      if (sharkVortexItems.length > 0) {
+        for (let si = 0; si < sharkVortexItems.length; si++) {
+          const sk = sharkVortexItems[si];
+          const ang = sk.angle + t * sk.speed;
+          const sx = Math.cos(ang) * sk.radius;
+          const sz = vortexCenterZ + Math.sin(ang) * sk.radius;
+          const sy = vortexCenterY + sk.yOffset + Math.sin(t * 1.2 + sk.phase) * 0.65;
+          sk.group.position.set(sx, sy, sz);
+          const tx = -Math.sin(ang);
+          const tz = Math.cos(ang);
+          sk.group.rotation.set(0, Math.atan2(-tz, tx), Math.sin(t * 3.8 + sk.phase) * 0.05);
+        }
+      }
 
       if (composer && !batterySaver) {
         composer.render();
