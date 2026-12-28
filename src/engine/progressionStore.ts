@@ -59,6 +59,7 @@ export interface GearStatDelta {
   currentResistPct?: number;  // -current drift / push %
   fishStealthPct?: number;    // +fish approach calmness %
   trashBonusPct?: number;     // +marine trash cleanup bonus %
+  instantDefog?: boolean;     // 1-tap instant mask defogging
 }
 
 export interface GearShopProduct {
@@ -115,7 +116,12 @@ export const GEAR_SHOP_CATALOG: GearShopProduct[] = [
   { id: 'macro-diopter-10', name: '+10 微距放大濕式鏡片', category: '照明/攝影', cost: 420, desc: '海蛞蝓與豆丁海馬拍攝分數額外 +20%', icon: '🔬', statBadge: '得分 +12% · 魚群親近 +10%', effects: { scorePct: 12, fishStealthPct: 10 } },
   { id: 'dome-port-6in', name: '6 吋半圓球廣角防水罩', category: '照明/攝影', cost: 580, desc: '消除水下折射畸變，大物攝影加分', icon: '🌐', statBadge: '得分 +14% · 防霧 +10%', effects: { scorePct: 14, maskFogResistPct: 10 } },
   { id: 'beacon-strobe-mini', name: '夜潛氣瓶閃光定位信號燈', category: '照明/攝影', cost: 170, desc: '讓潛伴在黑暗中隨時掌握你的位置', icon: '🚨', statBadge: '省電 +10% · 得分 +4%', effects: { batterySavePct: 10, scorePct: 4 } },
-  { id: 'anti-fog-gel', name: '長效面鏡防霧凝膠', category: '照明/攝影', cost: 90, desc: '全程保持面鏡清晰視野，大幅延緩起霧', icon: '💧', statBadge: '防霧 +60% · 得分 +3%', effects: { maskFogResistPct: 60, scorePct: 3 } },
+
+  // 5. 面鏡/防霧 (4)
+  { id: 'anti-fog-gel', name: '長效面鏡防霧凝膠', category: '面鏡/防霧', cost: 90, desc: '全程保持面鏡清晰視野，大幅延緩起霧', icon: '💧', statBadge: '防霧 +60% · 得分 +3%', effects: { maskFogResistPct: 60, scorePct: 3 } },
+  { id: 'anti-fog-spray-pro', name: '奈米親水面鏡除霧噴霧', category: '面鏡/防霧', cost: 160, desc: '高效親水塗層，遇霧時支援一鍵快速除霧', icon: '🧴', statBadge: '防霧 +85% · 一鍵快速除霧', effects: { maskFogResistPct: 85, instantDefog: true } },
+  { id: 'anti-fog-film-insert', name: '日本原裝永久防霧貼片', category: '面鏡/防霧', cost: 320, desc: '醫療級防霧光學膜，全程 100% 杜絕起霧', icon: '🛡️', statBadge: '防霧 +100% (全程不起霧) · 得分 +5%', effects: { maskFogResistPct: 100, scorePct: 5 } },
+  { id: 'heated-anti-fog-mask', name: '主動加熱除霧低鐵面鏡', category: '面鏡/防霧', cost: 580, desc: '微電流控溫除霧玻璃，冰水深潛完全不起霧', icon: '🥽', statBadge: '防霧 +100% · 一鍵除霧 · 耐寒 +2°C · 得分 +8%', effects: { maskFogResistPct: 100, instantDefog: true, coldResistC: 2, scorePct: 8 } },
 
   // 5. 安全/導航 (10)
   { id: 'pro-dsmb', name: '高能見度 1.8m 象拔浮力帶', category: '安全/導航', cost: 220, desc: '安全停留與水面標記得分加成', icon: '🟠', statBadge: '得分 +8% · Trim +4%', effects: { scorePct: 8, trimStabilityPct: 4 } },
@@ -155,6 +161,7 @@ export interface EquippedGearBonuses {
   currentResistMult: number;
   fishStealthMult: number;
   trashBonusMult: number;
+  instantDefog: boolean;
 }
 
 export function computeGearBonuses(prog?: PlayerProgression): EquippedGearBonuses {
@@ -171,6 +178,7 @@ export function computeGearBonuses(prog?: PlayerProgression): EquippedGearBonuse
   let currentResistPct = 0;
   let fishStealthPct = 0;
   let trashBonusPct = 0;
+  let instantDefog = false;
 
   for (const item of GEAR_SHOP_CATALOG) {
     if (!eq.has(item.id)) continue;
@@ -187,6 +195,7 @@ export function computeGearBonuses(prog?: PlayerProgression): EquippedGearBonuse
     if (ef.currentResistPct) currentResistPct += ef.currentResistPct;
     if (ef.fishStealthPct) fishStealthPct += ef.fishStealthPct;
     if (ef.trashBonusPct) trashBonusPct += ef.trashBonusPct;
+    if (ef.instantDefog) instantDefog = true;
   }
 
   return {
@@ -198,10 +207,11 @@ export function computeGearBonuses(prog?: PlayerProgression): EquippedGearBonuse
     batteryDrainMult: Math.max(0.35, 1 - batterySavePct / 100),
     coldResistC: Math.min(16, coldResistC),
     scoreMult: Math.min(2.2, 1 + scorePct / 100),
-    maskFogResistMult: Math.max(0.25, 1 - maskFogResistPct / 100),
+    maskFogResistMult: Math.max(0, 1 - maskFogResistPct / 100),
     currentResistMult: Math.max(0.45, 1 - currentResistPct / 100),
     fishStealthMult: Math.max(0.45, 1 - fishStealthPct / 100),
     trashBonusMult: Math.min(2.0, 1 + trashBonusPct / 100),
+    instantDefog,
   };
 }
 

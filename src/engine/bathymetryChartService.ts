@@ -241,12 +241,22 @@ export function estimateBathymetryProfile(lat: number, lng: number): BathymetryP
   };
 }
 
+export interface BathymetrySiteOverrides {
+  maxDepthM?: number;
+  topography?: TopographyType;
+  region?: string;
+  description?: string;
+}
+
 export function generateBathymetryDiveSite(
   lat: number,
   lng: number,
-  customLabel?: string
+  customLabel?: string,
+  overrides?: BathymetrySiteOverrides
 ): DiveSite {
   const prof = estimateBathymetryProfile(lat, lng);
+  const effectiveTopo: TopographyType = overrides?.topography ?? prof.topography;
+  const effectiveMaxDepthM = Math.max(8, Math.round(overrides?.maxDepthM ?? prof.estimatedMaxDepthM));
   const latTag = `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? 'N' : 'S'}`;
   const lngTag = `${Math.abs(lng).toFixed(3)}°${lng >= 0 ? 'E' : 'W'}`;
   const id = `chart-${lat.toFixed(3)}_${lng.toFixed(3)}`.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -289,21 +299,25 @@ export function generateBathymetryDiveSite(
   return {
     id,
     name: title,
-    region: `OpenSeaMap / Esri Bathymetry (${latTag}, ${lngTag})`,
+    region: overrides?.region
+      ? `${overrides.region} (${latTag}, ${lngTag})`
+      : `OpenSeaMap / Esri Bathymetry (${latTag}, ${lngTag})`,
     latitude: lat,
     longitude: lng,
     climate: prof.climate,
-    topography: prof.topography,
-    maxDepthM: prof.estimatedMaxDepthM,
+    topography: effectiveTopo,
+    maxDepthM: effectiveMaxDepthM,
     bathymetryGrid: prof.bathymetryGrid,
     summerSurfaceTempC: prof.summerTempC,
     winterSurfaceTempC: prof.winterTempC,
-    thermoclineDepthM: prof.thermoclineDepthM,
+    thermoclineDepthM: Math.min(effectiveMaxDepthM - 3, prof.thermoclineDepthM),
     thermoclineDropC: prof.thermoclineDropC,
     visibilityM: prof.visibilityM,
     baseCurrentSpeedMs: prof.currentSpeedMs,
     currentDirectionDeg: prof.currentDirectionDeg,
-    description: `Real nautical-chart coordinates (${latTag}, ${lngTag}). Estimated reef ${prof.minReefDepthM}–${prof.estimatedMaxDepthM}m · Slope ${prof.slopeDegrees}° · 5×5 bathymetry heightmap sculpted.`,
+    description:
+      overrides?.description ||
+      `Real nautical-chart coordinates (${latTag}, ${lngTag}). Estimated reef ${prof.minReefDepthM}–${effectiveMaxDepthM}m · Slope ${prof.slopeDegrees}° · 5×5 bathymetry heightmap sculpted.`,
     panorama: {
       palette: paletteByClimate[prof.climate],
     },
@@ -312,11 +326,11 @@ export function generateBathymetryDiveSite(
         id: `${id}-ridge`,
         name: 'Chart Bathymetry Ridge',
         glbPath: '/models/coral_arch.glb',
-        fallbackKind: prof.topography === 'shipwreck' ? 'shipwreck-hull' : 'coral-arch',
-        position: [0, -Math.min(prof.estimatedMaxDepthM - 4, prof.minReefDepthM + 4), -14],
+        fallbackKind: effectiveTopo === 'shipwreck' ? 'shipwreck-hull' : effectiveTopo === 'kelp-forest' ? 'kelp-cluster' : 'coral-arch',
+        position: [0, -Math.min(effectiveMaxDepthM - 4, prof.minReefDepthM + 4), -14],
         rotation: [0, 0.3, 0],
         scale: 1.25,
-        description: `Sculpted from nautical depth profile (${prof.minReefDepthM}m → ${prof.estimatedMaxDepthM}m).`,
+        description: `Sculpted from nautical depth profile (${prof.minReefDepthM}m → ${effectiveMaxDepthM}m).`,
         flashlightReactive: true,
       },
     ],

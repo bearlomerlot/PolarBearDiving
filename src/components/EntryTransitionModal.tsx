@@ -289,7 +289,6 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                 animStyle === 'shore'
                   ? './images/encyclopedia/kelp_seagrass.jpg'
                   : './images/encyclopedia/whale_dolphin.jpg';
-              const keyframeUrl = `./images/animations/entry_${animStyle.replace('-', '_')}_${frameIdx}.jpg`;
               return (
                 <div
                   style={{
@@ -303,27 +302,50 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
                     boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
                   }}
                 >
-                  <img
-                    key={`${animStyle}-${frameIdx}`}
-                    src={keyframeUrl}
-                    alt={animLabel}
-                    onError={(e) => {
-                      const img = e.currentTarget as HTMLImageElement;
-                      if (!img.dataset.fallback) {
-                        img.dataset.fallback = '1';
-                        img.src = fallbackBg;
-                      }
-                    }}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      transform: `scale(${zoomScale.toFixed(3)}) translateY(${(-p * 6).toFixed(1)}%)`,
-                      filter: `brightness(${(1.05 - p * 0.22).toFixed(2)}) saturate(1.12) contrast(1.06)`,
-                      transition: 'transform 0.12s linear',
-                      display: 'block',
-                    }}
-                  />
+                  {[1, 2, 3].map((idx) => {
+                    const localP =
+                      idx === 1
+                        ? p < 0.34
+                          ? 1
+                          : Math.max(0, 1 - (p - 0.34) / 0.14)
+                        : idx === 2
+                          ? p < 0.24
+                            ? 0
+                            : p < 0.38
+                              ? (p - 0.24) / 0.14
+                              : p < 0.66
+                                ? 1
+                                : Math.max(0, 1 - (p - 0.66) / 0.14)
+                          : p < 0.58
+                            ? 0
+                            : Math.min(1, (p - 0.58) / 0.14);
+                    return (
+                      <img
+                        key={`${animStyle}-${idx}`}
+                        src={`./images/animations/entry_${animStyle.replace('-', '_')}_${idx}.jpg`}
+                        alt={animLabel}
+                        onError={(e) => {
+                          const img = e.currentTarget as HTMLImageElement;
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
+                            img.src = fallbackBg;
+                          }
+                        }}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          opacity: localP,
+                          transform: `scale(${(zoomScale + (idx - 1) * 0.02).toFixed(3)}) translateY(${(-p * 6).toFixed(1)}%)`,
+                          filter: `brightness(${(1.06 - p * 0.18).toFixed(2)}) saturate(1.14) contrast(1.06)`,
+                          transition: 'opacity 0.18s linear, transform 0.12s linear',
+                          display: 'block',
+                        }}
+                      />
+                    );
+                  })}
                   {/* Dynamic Underwater Descent Vignette & Sunbeam Veil */}
                   <div
                     style={{
@@ -419,6 +441,14 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
             {!enteredWater ? (
               <>
+                <img
+                  src="./images/animations/entry_shore_1.jpg"
+                  alt={L.shoreTitle}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                  style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 12, border: '1px solid rgba(56,189,248,0.35)', display: 'block' }}
+                />
                 <div className="dc-status-banner ok" style={{ justifyContent: 'center' }}>
                   <span>{L.shorePrompt}</span>
                 </div>
@@ -487,12 +517,20 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
               <button
                 type="button"
                 className="option-card"
-                style={{ textAlign: 'center', padding: '16px 10px', cursor: 'pointer' }}
+                style={{ textAlign: 'center', padding: '8px 8px 12px', cursor: 'pointer', overflow: 'hidden' }}
                 onClick={() => runEntryTransition(L.giantStrideAnim, 'giant-stride')}
               >
-                <Footprints size={28} color="#38bdf8" style={{ margin: '0 auto 6px' }} />
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{L.giantStride}</div>
-                <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '4px 0 0' }}>
+                <img
+                  src="./images/animations/entry_giant_stride_1.jpg"
+                  alt={L.giantStride}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                  style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 8, marginBottom: 6, display: 'block' }}
+                />
+                <Footprints size={22} color="#38bdf8" style={{ margin: '0 auto 4px' }} />
+                <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{L.giantStride}</div>
+                <p style={{ fontSize: '0.76rem', color: '#94a3b8', margin: '4px 0 0' }}>
                   {L.giantStrideDesc}
                 </p>
               </button>
@@ -500,12 +538,20 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
               <button
                 type="button"
                 className="option-card"
-                style={{ textAlign: 'center', padding: '16px 10px', cursor: 'pointer' }}
+                style={{ textAlign: 'center', padding: '8px 8px 12px', cursor: 'pointer', overflow: 'hidden' }}
                 onClick={() => runEntryTransition(L.backRollAnim, 'back-roll')}
               >
-                <RotateCcw size={28} color="#34d399" style={{ margin: '0 auto 6px' }} />
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{L.backRoll}</div>
-                <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '4px 0 0' }}>
+                <img
+                  src="./images/animations/entry_back_roll_1.jpg"
+                  alt={L.backRoll}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                  style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 8, marginBottom: 6, display: 'block' }}
+                />
+                <RotateCcw size={22} color="#34d399" style={{ margin: '0 auto 4px' }} />
+                <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{L.backRoll}</div>
+                <p style={{ fontSize: '0.76rem', color: '#94a3b8', margin: '4px 0 0' }}>
                   {L.backRollDesc}
                 </p>
               </button>

@@ -63,6 +63,10 @@ export interface DiverAnimParams {
   currentAlongHeadingMs?: number;
   isExhaling?: boolean;
   buoyancyState?: 'Positive' | 'Neutral' | 'Negative';
+  depthM?: number;
+  inLowVis?: boolean;
+  tankPressureBar?: number;
+  allowComputerGlance?: boolean;
 }
 
 export interface DiverAnimTelemetry {
@@ -110,14 +114,30 @@ export function animateDiverBiomechanics(
     currentAlongHeadingMs = 0,
     isExhaling = false,
     buoyancyState = 'Neutral',
+    depthM = 8,
+    inLowVis = false,
+    tankPressureBar = 180,
+    allowComputerGlance = false,
   } = params;
+
+  const lowAirStress = tankPressureBar < 60 ? clamp01((60 - tankPressureBar) / 35) : 0;
+  const breathAmpMult = 1.0 + lowAirStress * 0.48;
+  // Subtle periodic wrist dive-computer check glance every ~22s while calmly hovering
+  const glancePhase = (t + phaseOffset * 3.1) % 22.0;
+  const glanceGate =
+    allowComputerGlance && !isMoving && !isReversing && !dpvEnabled && !flashlightOn && glancePhase > 18.4 && glancePhase < 21.0
+      ? Math.sin(((glancePhase - 18.4) / 2.6) * Math.PI)
+      : 0;
 
   const isFemale = gender === 'female';
   const isMale = gender === 'male';
   const isSteepDescent = verticalVelocityMs > 0.45 && !isReversing;
+  const isSurfaceTread = depthM <= 1.35 && !isMoving && !isReversing && !dpvEnabled;
+  const isSafetyStopHover = depthM >= 4.0 && depthM <= 6.0 && !isMoving && !isReversing && !dpvEnabled;
   const isHeadCurrent = currentAlongHeadingMs < -0.35;
   const isTailCurrent = currentAlongHeadingMs > 0.35;
-  const currentCadenceMult = isHeadCurrent ? 1.12 : isTailCurrent ? 0.85 : 1.0;
+  const lowVisCadence = inLowVis ? 0.88 : 1.0;
+  const currentCadenceMult = (isHeadCurrent ? 1.12 : isTailCurrent ? 0.85 : 1.0) * lowVisCadence;
   const currentSweepBoost = isHeadCurrent ? 1.10 : 1.0;
   const buoyancyAmpMult = buoyancyState === 'Positive' ? 0.94 : buoyancyState === 'Negative' ? 1.06 : 1.0;
   const buoyancyPitchBias = buoyancyState === 'Positive' ? 0.045 : buoyancyState === 'Negative' ? -0.045 : 0;
@@ -321,11 +341,14 @@ export function animateDiverBiomechanics(
       finWhipX = microRipple * 0.7;
     }
 
-    // Asymmetric GUE Modified Frog-Turn modulation + buoyant hover micro-scull when stationary
+    // Asymmetric GUE Modified Frog-Turn modulation + buoyant hover micro-scull / surface tread / low-vis fin lift
     const hoverMix = !isMoving && !isReversing && !dpvEnabled ? 1.0 - clamp01((amp - 0.28) / 0.5) : 0;
     const femaleFeather = isFemale ? -0.08 : 0;
-    const hoverScullL = Math.sin(t * 1.45 + phaseOffset) * 0.14 * hoverMix;
-    const hoverScullR = -Math.sin(t * 1.45 + phaseOffset) * 0.14 * hoverMix;
+    const lowVisFinLift = inLowVis ? -0.08 : 0;
+    const treadOffsetL = isSurfaceTread ? Math.sin(t * 2.2 + phaseOffset) * 0.24 : 0;
+    const treadOffsetR = isSurfaceTread ? -Math.sin(t * 2.2 + phaseOffset) * 0.24 : 0;
+    const hoverScullL = Math.sin(t * 1.45 + phaseOffset) * (isSafetyStopHover ? 0.08 : 0.14) * hoverMix;
+    const hoverScullR = -Math.sin(t * 1.45 + phaseOffset) * (isSafetyStopHover ? 0.08 : 0.14) * hoverMix;
     const spreadL = hipSpreadY * (1.0 + turn * 0.26);
     const spreadR = hipSpreadY * (1.0 - turn * 0.26);
     const finTwistL = finWhipX * (1.0 + turn * 0.22) + hoverScullL * 0.6;
@@ -334,8 +357,8 @@ export function animateDiverBiomechanics(
     if (hasFullRig) {
       handle.hipL!.rotation.set(hipPitchX, -spreadL, -spreadL * 0.22);
       handle.hipR!.rotation.set(hipPitchX, spreadR, spreadR * 0.22);
-      handle.kneeL!.rotation.set(kneeFlexX, 0, -spreadL * 0.18);
-      handle.kneeR!.rotation.set(kneeFlexX, 0, spreadR * 0.18);
+      handle.kneeL!.rotation.set(kneeFlexX + treadOffsetL + lowVisFinLift, 0, -spreadL * 0.18);
+      handle.kneeR!.rotation.set(kneeFlexX + treadOffsetR + lowVisFinLift, 0, spreadR * 0.18);
       if (handle.ankleL && handle.ankleR) {
         handle.ankleL.rotation.set(anklePitchX + hoverScullL + femaleFeather, -ankleEvertZ * 0.55 - turn * 0.12, -ankleEvertZ);
         handle.ankleR.rotation.set(anklePitchX + hoverScullR + femaleFeather, ankleEvertZ * 0.55 - turn * 0.12, ankleEvertZ);
@@ -392,21 +415,21 @@ export function animateDiverBiomechanics(
   // Smooth hydrodynamic surge momentum so kicks visibly pulse then glide cleanly
   st.surgeSmooth += (targetSurgeZ - st.surgeSmooth) * Math.min(1, dt * (Math.abs(targetSurgeZ) > Math.abs(st.surgeSmooth) ? 6.5 : 2.6));
 
-  // Diaphragmatic chest expansion + subtle thoracic pitch & counter-stabilized spine roll
+  // Diaphragmatic chest expansion + subtle thoracic pitch & counter-stabilized spine roll (amplified when low air)
   if (handle.spine) {
-    const chestExp = 1.0 + Math.sin(breathPhaseRad) * 0.028;
-    const breathPitch = Math.sin(breathPhaseRad) * 0.024;
+    const chestExp = 1.0 + Math.sin(breathPhaseRad) * 0.028 * breathAmpMult;
+    const breathPitch = Math.sin(breathPhaseRad) * 0.024 * breathAmpMult;
     handle.spine.scale.set(chestExp, 1.0, chestExp);
     handle.spine.rotation.x = strokePitchMicro + breathPitch;
     handle.spine.rotation.z = -turn * 0.085 - pelvicRollRad * 0.65;
   }
 
-  // Living Head look-around + diaphragmatic breathing micro-nod + camera gaze pitch blend + turn anticipation
+  // Living Head look-around + surface horizon watch + periodic computer glance + breathing micro-nod
   if (handle.head) {
-    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24;
-    const backWatch = isReversing ? -0.09 * amp : 0;
-    const breathNod = Math.sin(breathPhaseRad) * 0.018;
-    const targetPitch = -0.14 + backWatch + breathNod + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
+    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24 - glanceGate * 0.28;
+    const backWatch = isReversing ? -0.09 * amp : isSurfaceTread ? 0.22 : 0;
+    const breathNod = Math.sin(breathPhaseRad) * 0.018 * breathAmpMult;
+    const targetPitch = -0.14 + backWatch + breathNod - glanceGate * 0.20 + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
     st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
     st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
     handle.head.rotation.x = st.headPitchSmooth;
@@ -431,14 +454,26 @@ export function animateDiverBiomechanics(
       handle.armR.rotation.x += (-0.56 - handle.armR.rotation.x) * Math.min(1, dt * 6.5);
       handle.armR.rotation.z += (-0.14 - handle.armR.rotation.z) * Math.min(1, dt * 6.5);
     }
-  } else {
+  } else if (isSafetyStopHover && !flashlightOn) {
+    // Calm GUE 5m Safety-Stop zen hover: hands poised gently together in front of chest
     if (handle.armL) {
-      const targetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop;
-      handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.0);
-      handle.armL.rotation.z = -0.04 - genderArmSpread - scullSpread + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
+      handle.armL.rotation.x += (-0.18 + exhaleShoulderDrop - handle.armL.rotation.x) * Math.min(1, dt * 4.5);
+      handle.armL.rotation.z += (0.12 - handle.armL.rotation.z) * Math.min(1, dt * 4.5);
     }
     if (handle.armR) {
-      const torchScanYaw = flashlightOn ? Math.sin(t * 0.72 + phaseOffset) * 0.16 + turn * 0.22 : 0;
+      handle.armR.rotation.x += (-0.18 + exhaleShoulderDrop - handle.armR.rotation.x) * Math.min(1, dt * 4.5);
+      handle.armR.rotation.z += (-0.12 - handle.armR.rotation.z) * Math.min(1, dt * 4.5);
+      handle.armR.rotation.y += (0 - handle.armR.rotation.y) * Math.min(1, dt * 4.5);
+    }
+  } else {
+    if (handle.armL) {
+      const targetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38;
+      handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.0);
+      handle.armL.rotation.z = -0.04 - genderArmSpread - scullSpread + glanceGate * 0.24 + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
+    }
+    if (handle.armR) {
+      const torchSweep = inLowVis ? 0.22 : 0.16;
+      const torchScanYaw = flashlightOn ? Math.sin(t * 0.72 + phaseOffset) * torchSweep + turn * 0.22 : 0;
       const targetArmPitch = flashlightOn
         ? -0.44 + lookPitchRad * 0.42 + exhaleShoulderDrop * 0.5
         : armFloat + turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop;

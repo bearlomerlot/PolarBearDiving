@@ -467,6 +467,11 @@ export function applyBeerLambertUnderwaterShader(
             uUwWarmSkin * 0.65
           );
           gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.75);
+          // Wet neoprene grazing sheen on curved shoulders & thighs underwater
+          if (uUwWarmSkin < 0.5 && uUwRim > 0.25) {
+            float wetSheen = pow(uwRim, 3.2) * max(0.0, vUwWorldNormal.y * 0.6 + 0.4);
+            gl_FragColor.rgb += vec3(0.62, 0.90, 1.0) * wetSheen * 0.28 * uUwAmbient * (1.0 - uUwNight * 0.7);
+          }
         }
 
         // 5. Dual distance + water-depth oceanic scatter so distant reefs melt naturally into water
@@ -817,6 +822,9 @@ export function applyFinFlexShader(
         `#include <common>
         uniform float uUwTime;
         uniform vec3 uUwCamPos;
+        uniform vec3 uUwFlashPos;
+        uniform vec3 uUwFlashDir;
+        uniform float uUwFlashPower;
         uniform float uUwNight;
         uniform float uUwAmbient;
         uniform vec3 uUwFogColor;
@@ -830,11 +838,16 @@ export function applyFinFlexShader(
         float uwDepth = max(0.0, -vUwWorldPos.y);
         float opticalPath = uwDist * 0.44 + uwDepth * 0.28;
         vec3 beer = exp(-opticalPath * vec3(0.088, 0.026, 0.010));
-        gl_FragColor.rgb *= mix(vec3(1.0), beer, 0.68);
+        vec3 fToObj = vUwWorldPos - uUwFlashPos;
+        float fDist = max(length(fToObj), 0.0001);
+        float fCone = smoothstep(0.68, 0.94, dot(fToObj / fDist, normalize(uUwFlashDir)));
+        float fTorch = pow(clamp(uUwFlashPower * fCone * exp(-fDist * 0.08), 0.0, 1.0), 0.78);
+        vec3 finAbs = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.68);
+        gl_FragColor.rgb = mix(finAbs, gl_FragColor.rgb * vec3(1.18, 1.06, 0.92), fTorch);
         vec3 uwV = normalize(uUwCamPos - vUwWorldPos);
         float rim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwV)), 2.3);
-        gl_FragColor.rgb += vec3(0.28, 0.78, 0.96) * rim * 0.24 * uUwAmbient;
-        float uwScatter = 1.0 - exp(-pow(uwDist * uUwFogDensity, 1.45));
+        gl_FragColor.rgb += vec3(0.28, 0.78, 0.96) * rim * 0.24 * uUwAmbient * (1.0 - uUwNight * 0.72);
+        float uwScatter = (1.0 - exp(-pow(uwDist * uUwFogDensity, 1.45))) * (1.0 - fTorch * 0.55);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uUwFogColor, clamp(uwScatter * 0.5, 0.0, 0.8));
         #include <fog_fragment>`
       );

@@ -222,3 +222,52 @@
 - **DPV Prop-Wash & Living Buddy Banking (`src/scene/DiveSceneCanvas.tsx`)**:
   - Added shimmering micro-bubble propeller-wash trails behind the 3P DPV scooter when active.
   - Upgraded all buddy divers with terrain-following pitch, smooth turn-banking roll, gender-calibrated cadence, live breathing/turnDir inputs, and fin-tip micro-vortex bubbles on Frog-Kick power sweeps.
+
+## v8.1.0 – v8.5.0 (2026-12-28) — Diver Photorealism & Animation Evolution Rounds 6–10 (Grand Finale)
+- **Round 6 (`v8.1.0`) — Remote Peer Parity & Contextual Depth Postures (`src/scene/diverAnimationEngine.ts`, `src/scene/DiveSceneCanvas.tsx`)**:
+  - Added gentle surface vertical tread (`depthM <= 1.35`), calm 5m safety-stop zen hover (hands poised before chest), and low-vis/cave fin-lift trim (`0.88×` cadence, lifted knees).
+  - Upgraded remote multiplayer peers (`remoteMap`) to share `enhanceDiverVisuals`, per-peer `finLoadU`, and smooth turn-banking roll.
+- **Round 7 (`v8.2.0`) — Keyframe Auto-Sync & Image Generation**:
+  - Generated photorealistic `entry_shore_1` & `entry_shore_2` keyframes (remaining shots encountered transient HTTP 503 capacity limit).
+  - Added automatic keyframe syncing inside `scripts/deploy_latest.mjs` copying matching generated images into `public/images/animations/` prior to build.
+- **Round 8 (`v8.3.0`) — Wet Neoprene Grazing Sheen & 3P Handheld Dive Torch (`src/scene/underwaterShaders.ts`, `src/scene/DiveSceneCanvas.tsx`)**:
+  - Added crisp blue-white wet grazing sheen on curved Yamamoto neoprene shoulders/thighs (`!warmSkinRim`).
+  - Mounted an anodized 3D handheld dive torch & glowing warm-amber lens on `Arm_R` synced to player flashlight mode / buddy night dives.
+- **Round 9 (`v8.4.0`) — Boyle's Law Bubble Expansion & Adaptive Contact Shadows (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Scaled ascending exhale bubbles by depth-pressure expansion (Boyle's Law, capped `1.38×`) and scaled seabed contact shadows smoothly by ambient light and depth clearance (`3.2m`).
+- **Round 10 (`v8.5.0`, `versionCode 100`) — Grand Finale Release Metadata**:
+  - Finalized `package.json`, `android/app/build.gradle`, `scripts/stamp-version.mjs` 5-language changelog, and `ITERATION_LOG.md`.
+
+## v8.6.0 – v8.8.0 (2026-12-28) — Rounds 11–13 Keyframe Crossfade, Caustic Shimmer & Social Buddy Awareness
+- **Round 11 (`v8.6.0`, `versionCode 101`)**: Dual-layer smooth Crossfade playback across frames 1→2→3 in `EntryTransitionModal.tsx` & `SafetyStopComputer.tsx`.
+- **Round 12 (`v8.7.0`, `versionCode 102`)**: Photorealistic frame-1 preview thumbnails on Giant Stride & Back-Roll entry cards + wave-synced caustic shimmer flicker (`diverCausticShimmer`) on 3P diver lights.
+- **Round 13 (`v8.8.0`, `versionCode 103`)**: Shore-entry preview banner (`entry_shore_1.jpg`), cohesive DSMB frame-3 `onError` fallback (`smb_deploy_2.jpg`), buddy proximity social glance (`distCam < 7.5m`), and depth/low-vis posture args.
+
+## v8.9.0 (2026-12-28) — Diver Photorealism Round 14 (`versionCode 104`): DIR/GUE Hardware & Low-Air Breathing
+- **Full DIR/GUE Harness & Rear-View Detail (`src/scene/DiveSceneCanvas.tsx`)**: Added brushed stainless chest & waist D-rings, left-chest anodized backup dive torch with bezel, waist-webbing dive knife sheath with high-vis handle, dorsal tank cam-band + reflective stripe, and stainless Jet-Fin spring heel straps on `ankleL`/`ankleR` across player, buddies, and remote peers.
+- **Low-Air Breathing & Computer Check Glance (`src/scene/diverAnimationEngine.ts`)**: Amplified diaphragmatic chest expansion & thoracic pitch when `tankPressureBar < 60` (`lowAirStress`), plus subtle periodic wrist dive-computer check glances every ~22s while calmly hovering.
+
+## v9.0.0 (2026-12-28) — Diver Photorealism Milestone Round 15 (`versionCode 105`): Fin Torch Lighting & Low-Iron Mask Optics
+- **Night-Dive Fin Shader Lighting (`src/scene/underwaterShaders.ts`)**: Wired `uUwFlashPos`, `uUwFlashDir`, `uUwFlashPower`, and `uUwNight` inside `applyFinFlexShader` so dive torches cast warm beam highlights onto fins in caves/night dives and ambient cyan rim fades naturally at night.
+- **Low-Iron Mask Glass & Chrome Polish (`src/scene/diverModelLoader.ts`, `src/scene/DiveSceneCanvas.tsx`)**: Upgraded `MaskGlassMat` to physical `ior: 1.52`, `clearcoatRoughness: 0.015`, `envMapIntensity: 1.35`, `opacity: 0.14`, and brushed metallic tank/buckle hardware (`metalness: 0.88`, `roughness: 0.19`).
+
+## v9.1.0 (2026-12-28) — Diver Photorealism Round 16 (`versionCode 106`): BCD Dump-Valve Bubbles & Shader Guard
+- **BCD Shoulder Dump-Valve Plume & Depth-Adaptive Exhaust (`src/scene/DiveSceneCanvas.tsx`)**: Added micro-bubble plume venting from the diver's left shoulder BCD elbow when deflating (`ctrl.bcdDeflate`) or ascending rapidly (`verticalVelocityMs < -0.35`), plus depth-pressure-scaled regulator exhaust spawn density.
+- **Shader Safety & UI Audit (`src/scene/underwaterShaders.ts`, `SafetyStopComputer.tsx`, `EntryTransitionModal.tsx`)**: Hardened `fDist = max(length(fToObj), 0.0001)` normalization guard inside `applyFinFlexShader` and verified zero CJK leaks in `SafetyStopComputer.tsx` and clean component locals.
+
+## v9.2.0 (2026-12-28) — Deep Audit Round 17 (`versionCode 107`): Buddy Low-Vis Torches, Peer Diversity & Deploy Script Audit
+- **Buddy Low-Vis Torch Bug Fix (`src/scene/DiveSceneCanvas.tsx`)**: Fixed `b.torchLight.intensity` being overwritten to `0` during daytime low-visibility silt-outs (now uses `torchOn`).
+- **Remote Multiplayer Peer Model Diversity (`src/scene/DiveSceneCanvas.tsx`)**: Fixed `createInlinedDiverInstance(1.75, 0, ...)` passing float `1.75` as variant index → now passes `pIdx` so remote peers display diverse male/female diver variants.
+- **Deploy Script Audit (`scripts/deploy_latest.mjs`)**: Verified safe Windows `spawnSync` quoting (`shell: true` only for `.cmd`/`.bat`, zero space-split args) and refreshed commit/release summary notes to reflect `v7.6.0–v9.2.0`.
+
+## v9.3.0 (2026-12-28) — Diver Photorealism Finale Round 18 (`versionCode 108`): Remote Peer Parity & Complete Consolidation
+- **Remote Multiplayer Peer Parity (`src/scene/DiveSceneCanvas.tsx`)**: Upgraded `remoteMap` peers with live climb/descent trim pitch, `pelvicRollRad` during flutter kicks, dynamic moving-vs-hover switching (`peerDist > 0.06`), gender-calibrated cadence, depth/low-vis posture awareness, and handheld torch light + LED lens sync.
+- **Full Campaign Consolidated (`v7.6.0 → v9.3.0`, 18 Rounds)**: All diver biomechanics, DIR/GUE stainless hardware, low-iron mask optics, fin torch lighting, BCD dump-valve bubbles, low-air breathing & computer check glance, canvas-only instant mask defog, 11/12 photorealistic entry/DSMB keyframes (with cohesive frame-3 fallback), and bug fixes verified statically and ready for final single-command build/deploy.
+
+## v9.4.0 (2026-12-28) — Anti-Fog & Defogging Shop Line + Inverted Fog-Rate Bug Fix (`versionCode 109`)
+- **Dedicated `'面鏡/防霧'` Shop Category (`src/engine/progressionStore.ts`, `src/components/PreDiveSetup.tsx`)**: Moved `anti-fog-gel` into `'面鏡/防霧'` and added `anti-fog-spray-pro` (+85% anti-fog, `instantDefog`), `anti-fog-film-insert` (+100% fog prevention), and `heated-anti-fog-mask` (+100% anti-fog, `instantDefog`, +2°C cold tolerance, +8% score).
+- **Inverted Fog-Rate Bug Fix & 1-Tap Defog (`src/engine/progressionStore.ts`, `src/App.tsx`, `src/scene/DiveSceneCanvas.tsx`)**: Removed the `0.25` floor on `maskFogResistMult` (now `Math.max(0, 1 - maskFogResistPct / 100)`), fixed `fogRate` to multiply by `maskFogResistMult` instead of dividing by it, wired 1-tap instant defogging in `MaskClearingOverlay.onAdvanceStage` (180s calm cooldown + 5-language toast), and expanded `hasAntiFog` cold-water condensation suppression to all 4 anti-fog items.
+
+## v9.5.0 (2026-12-28) — 2h Chart & Biogeography Cycle Round 1 (`versionCode 110`): Individual Sub-Site Selection & 51 Real Coords
+- **World Dive Map Sub-Site Selection Fix (`src/components/WorldDiveMapModal.tsx`, `src/engine/bathymetryChartService.ts`)**: Added `selectedSiteName`, numbered clickable sub-site markers on the live Esri/OpenSeaMap chart, interactive site cards with **Locate** & **Dive Here** buttons (linking directly to curated `DIVE_SITES` via `builtInSiteId` or calling `generateBathymetryDiveSite` with real `overrides` for max depth/topography/region/description).
+- **Exact Real-World Coordinates (10 Asia-Pacific Countries / 51 Sites, `src/data/worldDiveMapData.ts`)**: Added `resolveWorldSiteCoords()` and populated real `(lat, lng, topography, builtInSiteId)` for all sites in TW (5), JP (6), PH (5), ID (5), MY (5), TH (5), PW (5), MV (5), AU (5), and FM (5).

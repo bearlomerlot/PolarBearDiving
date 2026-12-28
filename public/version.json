@@ -1,33 +1,33 @@
 {
-  "version": "7.8.0",
-  "buildId": "2026.12.28.1456",
-  "updatedAt": "2026-12-28T05:56:14.548Z",
+  "version": "9.5.0",
+  "buildId": "2026.12.28.1805",
+  "updatedAt": "2026-12-28T09:05:23.833Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v7.8.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v9.5.0/PolarBearDiving.apk",
   "changelog": [
-    "v7.8.0 寫實潛水員進化 Round 3（DPV 水推拖曳姿勢・男女差異化節奏・動態沙地反光）：啟動 DPV 水下推進器時第三人稱潛水員會雙手前伸握持黃黑 3D 水推模型、雙腿收攏流線平貼；持相機架裝備自動雙手前托穩定姿勢；依男女體態微調蛙踢節奏與腳踝收尖角度",
-    "新增貼近沙地時的暖色海床反光補光（playerDiverBounceLight），以及上浮／轉向壓傾斜時氣瓶閥與接縫逸出的微細氣泡"
+    "v9.4.0 新增商店「面鏡/防霧」專區與除霧防霧裝備（修復防霧計算反向 Bug）：新增奈米親水除霧噴霧（防霧 +85%、一鍵快速除霧）、日本原裝永久防霧貼片（防霧 +100% 全程不起霧）、主動加熱除霧低鐵面鏡（防霧 +100%、一鍵除霧、耐寒 +2°C），並將長效面鏡防霧凝膠移至專區",
+    "修復防霧率原本誤用除法導致裝備越多起霧越快的反向錯誤；現在改用乘法且防霧達 100% 時完全不會自然起霧，並同步抑制冷水起霧效果"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v7.8.0 寫實潛水員進化 Round 3（DPV 水推拖曳姿勢・男女差異化節奏・動態沙地反光）：啟動 DPV 水下推進器時第三人稱潛水員會雙手前伸握持黃黑 3D 水推模型、雙腿收攏流線平貼；持相機架裝備自動雙手前托穩定姿勢；依男女體態微調蛙踢節奏與腳踝收尖角度",
-      "新增貼近沙地時的暖色海床反光補光（playerDiverBounceLight），以及上浮／轉向壓傾斜時氣瓶閥與接縫逸出的微細氣泡"
+      "v9.4.0 新增商店「面鏡/防霧」專區與除霧防霧裝備（修復防霧計算反向 Bug）：新增奈米親水除霧噴霧（防霧 +85%、一鍵快速除霧）、日本原裝永久防霧貼片（防霧 +100% 全程不起霧）、主動加熱除霧低鐵面鏡（防霧 +100%、一鍵除霧、耐寒 +2°C），並將長效面鏡防霧凝膠移至專區",
+      "修復防霧率原本誤用除法導致裝備越多起霧越快的反向錯誤；現在改用乘法且防霧達 100% 時完全不會自然起霧，並同步抑制冷水起霧效果"
     ],
     "zh-CN": [
-      "v7.8.0 写实潜水员进化 Round 3（DPV 水推拖曳姿势・男女差异化节奏・动态沙地反光）：启动 DPV 水下推进器时第三人称潜水员会双手前伸握持黄黑 3D 水推模型、双腿收拢流线平贴；持相机架装备自动双手前托稳定姿势；依男女体态微调蛙踢节奏与脚踝收尖角度",
-      "新增贴近沙地时的暖色海床反光补光（playerDiverBounceLight），以及上浮／转向压倾斜时气瓶阀与接缝逸出的微细气泡"
+      "v9.4.0 新增商店“面镜/防雾”专区与除雾防雾装备（修复防雾计算反向 Bug）：新增纳米亲水除雾喷雾（防雾 +85%、一键快速除雾）、日本原装永久防雾贴片（防雾 +100% 全程不起雾）、主动加热除雾低铁面镜（防雾 +100%、一键除雾、耐寒 +2°C），并将长效面镜防雾凝胶移至专区",
+      "修复防雾率原本误用除法导致装备越多起雾越快的反向错误；现在改用乘法且防雾达 100% 时完全不会自然起雾，并同步抑制冷水起雾效果"
     ],
     "ja": [
-      "v7.8.0 リアルダイバー進化 Round 3（DPV牽引フォーム・男女動作差・砂地バウンス光）：DPV起動時に3人称ダイバーが両手を前に伸ばして3Dスクーターを保持し脚を流線型に維持；カメラリグ装着時は安定ホールド姿勢、性別ごとのキックリズム・足首角度を最適化",
-      "砂地接近時の暖色海底バウンス光（playerDiverBounceLight）と浮上・旋回時のバルブ微小気泡を追加"
+      "v9.4.0 ショップに「マスク/防曇」カテゴリを追加＆防曇計算バグ修正：ナノ親水曇り止めスプレー（防曇+85%・ワンタップ除曇）、日本製永久防曇フィルム（防曇+100%）、電熱防曇低鉄マスク（防曇+100%・ワンタップ除曇・耐寒+2°C）を追加し、防曇ジェルを同カテゴリへ移動",
+      "防曇率が除算で逆効果になっていた不具合を修正。防曇100%達成時は自然曇りゼロ＆冷水結露も完全抑制"
     ],
     "en": [
-      "v7.8.0 Diver Realism Round 3 (DPV Tow Trim, Gender Nuance & Seabed Bounce Light): activating DPV renders a 3D scooter ahead of the 3P diver with outstretched tow grip and streamlined legs; camera rigs trigger a steady two-hand hold; gender-calibrated frog-kick cadence & ankle feathering",
-      "Added warm sandy seabed bounce lighting when hovering within 5m of the floor (playerDiverBounceLight) plus subtle tank-valve micro-bubble detachment during ascents and banked turns"
+      "v9.4.0 New Mask/Anti-Fog Shop Category & Fog Math Fix: added Nano Hydrophilic Anti-Fog Spray (+85% anti-fog, 1-tap instant defog), Japanese Permanent Anti-Fog Film (+100% fog prevention), and Active Heated Anti-Fog Mask (+100% anti-fog, 1-tap defog, +2°C cold tolerance), alongside anti-fog gel",
+      "Fixed inverted fog-rate division bug so equipped anti-fog gear now properly reduces fogging down to 0% (complete prevention) and suppresses cold-water condensation"
     ],
     "fr": [
-      "v7.8.0 Plongeurs Réalistes Round 3 (traction DPV, nuances homme/femme & rebond sableux) : le DPV affiche un scooter 3D devant le plongeur avec bras tendus et jambes profilées ; tenue caméra stabilisée et cadence de palmage calibrée par genre",
-      "Ajout d’un éclairage de rebond chaud près du sable (playerDiverBounceLight) et de micro-bulles s’échappant du robinet en montée ou en virage"
+      "v9.4.0 Nouvelle catégorie Masque/Anti-Buée & correction du calcul de buée : ajout du spray anti-buée nano (+85 %, désembuage en 1 clic), du film permanent (+100 %) et du masque chauffant bas-fer (+100 %, désembuage en 1 clic, +2 °C)",
+      "Correction du bug d’inversion de formule : les équipements anti-buée réduisent désormais réellement la buée jusqu’à 0 % et empêchent la condensation en eau froide"
     ]
   }
 }

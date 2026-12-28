@@ -655,9 +655,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     );
                   })()}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {(['全部', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => {
+                    {(['全部', '面鏡/防霧', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => {
                       const catLabels: Record<string, Record<LanguageCode, string>> = {
                         '全部': { 'zh-TW': '全部', 'zh-CN': '全部', ja: 'すべて', en: 'All', fr: 'Tout' },
+                        '面鏡/防霧': { 'zh-TW': '面鏡/防霧', 'zh-CN': '面镜/防雾', ja: 'マスク/防曇', en: 'Mask/Anti-Fog', fr: 'Masque/Buée' },
                         '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computers', fr: 'Ordinateurs' },
                         '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
                         '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Suits', fr: 'Combinaisons' },
@@ -682,6 +683,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     const owned = (progression.unlockedGear || []).includes(item.id);
                     const equipped = (progression.equippedGear || progression.unlockedGear || []).includes(item.id);
                     const catBadgeMap: Record<string, Record<LanguageCode, string>> = {
+                      '面鏡/防霧': { 'zh-TW': '面鏡/防霧', 'zh-CN': '面镜/防雾', ja: 'マスク/防曇', en: 'Anti-Fog', fr: 'Anti-Buée' },
                       '電腦錶': { 'zh-TW': '電腦錶', 'zh-CN': '电脑表', ja: 'ダイブコン', en: 'Computer', fr: 'Ordinateur' },
                       '蛙鞋': { 'zh-TW': '蛙鞋', 'zh-CN': '脚蹼', ja: 'フィン', en: 'Fins', fr: 'Palmes' },
                       '防寒衣/乾衣': { 'zh-TW': '防寒衣/乾衣', 'zh-CN': '湿衣/干衣', ja: 'スーツ', en: 'Exposure', fr: 'Combinaison' },
@@ -691,6 +693,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     };
                     const catBadge = catBadgeMap[item.category]?.[lang] ?? item.category;
                     const catImgMap: Record<string, string> = {
+                      '面鏡/防霧': 'cat_safety.jpg',
                       '電腦錶': 'cat_computer.jpg',
                       '蛙鞋': 'cat_fins.jpg',
                       '防寒衣/乾衣': 'cat_suit.jpg',

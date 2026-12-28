@@ -2059,7 +2059,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           if (m instanceof THREE.MeshStandardMaterial) {
             if (m.name.includes('MaskGlassMat')) {
               m.transparent = true;
-              m.opacity = 0.16;
+              m.opacity = 0.14;
               m.roughness = 0.02;
               m.depthWrite = false;
             } else if (m.name === 'WetsuitMat') {
@@ -2152,7 +2152,96 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         wristComp.position.set(-0.30, -0.02, 0.34);
         h.group.add(wristComp);
       }
-      h.group.add(hoseMesh, octoMesh, octoCap, bcdHoseMesh, bcdElbow, dinValve, spgGauge, hipDsmb);
+      // Anodized primary handheld dive torch & warm glowing LED lens on Arm_R
+      const torchBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.022, 0.14, 10),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.78, roughness: 0.26 })
+      );
+      torchBody.rotation.x = Math.PI / 2;
+      const torchLensMat = new THREE.MeshStandardMaterial({
+        color: '#fef08a',
+        emissive: '#fbbf24',
+        emissiveIntensity: 0.1,
+        roughness: 0.12,
+      });
+      const torchLens = new THREE.Mesh(new THREE.CircleGeometry(0.017, 10), torchLensMat);
+      torchLens.rotation.y = Math.PI;
+      torchLens.position.set(0, 0, -0.072);
+      const torchGrp = new THREE.Group();
+      torchGrp.add(torchBody, torchLens);
+      if (h.armR) {
+        torchGrp.position.set(0.0, -0.04, 0.36);
+        h.armR.add(torchGrp);
+      } else {
+        torchGrp.position.set(0.28, -0.04, 0.38);
+        h.group.add(torchGrp);
+      }
+      h.group.userData.torchLensMat = torchLensMat;
+      // DIR/GUE Harness Hardware: brushed stainless chest & hip D-rings, cam-band tank strap
+      const steelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.18 });
+      const dRingGeo = new THREE.TorusGeometry(0.024, 0.0055, 6, 12);
+      const dRingChestL = new THREE.Mesh(dRingGeo, steelMat);
+      dRingChestL.position.set(-0.15, 0.11, 0.10);
+      dRingChestL.rotation.set(Math.PI / 2, 0.28, 0);
+      const dRingChestR = new THREE.Mesh(dRingGeo, steelMat);
+      dRingChestR.position.set(0.15, 0.11, 0.10);
+      dRingChestR.rotation.set(Math.PI / 2, -0.28, 0);
+      const dRingHipL = new THREE.Mesh(dRingGeo, steelMat);
+      dRingHipL.position.set(-0.20, -0.06, -0.06);
+      dRingHipL.rotation.set(0, Math.PI / 2, 0.2);
+      // Clipped left-chest anodized backup dive torch (DIR configuration)
+      const backupTorch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.013, 0.014, 0.13, 8),
+        new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.76, roughness: 0.28 })
+      );
+      backupTorch.position.set(-0.16, 0.03, 0.12);
+      backupTorch.rotation.set(0.28, 0, -0.18);
+      const backupBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.014, 8), steelMat);
+      backupBezel.position.set(-0.15, 0.088, 0.136);
+      backupBezel.rotation.set(0.28, 0, -0.18);
+      // Waist-webbing line-cutter / titanium dive knife sheath & yellow safety tab
+      const knifeSheath = new THREE.Mesh(
+        new THREE.BoxGeometry(0.022, 0.044, 0.125),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.48, metalness: 0.15 })
+      );
+      knifeSheath.position.set(-0.16, -0.09, -0.08);
+      const knifeHandle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.024, 0.038, 0.055),
+        new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.10 })
+      );
+      knifeHandle.position.set(-0.16, -0.09, 0.008);
+      // Dorsal tank cam-band strap & reflective visibility stripe
+      const tankBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.106, 0.106, 0.042, 16, 1, true),
+        new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.65, side: THREE.DoubleSide })
+      );
+      tankBand.rotation.x = Math.PI / 2;
+      tankBand.position.set(0, 0.13, -0.34);
+      const tankStripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.107, 0.107, 0.016, 16, 1, true),
+        new THREE.MeshStandardMaterial({ color: '#e2e8f0', emissive: '#38bdf8', emissiveIntensity: 0.12, roughness: 0.28, side: THREE.DoubleSide })
+      );
+      tankStripe.rotation.x = Math.PI / 2;
+      tankStripe.position.set(0, 0.13, -0.34);
+      // Stainless-steel Jet-Fin spring heel straps (visible in rear 3P frog-kick & back-kick close-ups!)
+      const springGeo = new THREE.TorusGeometry(0.052, 0.007, 6, 14, Math.PI * 1.15);
+      if (h.ankleL) {
+        const spL = new THREE.Mesh(springGeo, steelMat);
+        spL.position.set(0, 0.015, -0.035);
+        spL.rotation.set(0.35, 0, Math.PI * -0.08);
+        h.ankleL.add(spL);
+      }
+      if (h.ankleR) {
+        const spR = new THREE.Mesh(springGeo, steelMat);
+        spR.position.set(0, 0.015, -0.035);
+        spR.rotation.set(0.35, 0, Math.PI * -0.08);
+        h.ankleR.add(spR);
+      }
+      h.group.add(
+        hoseMesh, octoMesh, octoCap, bcdHoseMesh, bcdElbow, dinValve, spgGauge, hipDsmb,
+        dRingChestL, dRingChestR, dRingHipL, backupTorch, backupBezel, knifeSheath, knifeHandle,
+        tankBand, tankStripe
+      );
     };
 
     // 3D Buddy Divers loaded from Base64-inlined diver.glb (assigned Frog or Flutter kick)
@@ -2903,6 +2992,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         currentYaw: number;
         kickStyle: 'frog' | 'flutter';
         phase: number;
+        finLoadU: { value: number };
       }
     >();
     const spawningRemoteIds = new Set<string>();
@@ -3116,7 +3206,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           currentAlongHeadingMs: phys.effectiveCurrentAlongHeadingMs,
           isExhaling: phys.isExhaling,
           buoyancyState: phys.buoyancyState,
+          depthM: phys.depthM,
+          inLowVis: phys.lowVisibilityActive || phys.isNightDive,
+          tankPressureBar: phys.tankPressureBar,
+          allowComputerGlance: true,
         });
+        const pTorchLens = playerDiverHandle.group.userData.torchLensMat as THREE.MeshStandardMaterial | undefined;
+        if (pTorchLens) {
+          pTorchLens.emissiveIntensity = ctrl.flashlightMode === 'high' ? 2.6 : ctrl.flashlightMode === 'low' ? 1.35 : 0.08;
+        }
         const pDpv3p = playerDiverHandle.group.userData.playerDpv3p as THREE.Group | undefined;
         if (pDpv3p) pDpv3p.visible = ctrl.dpvEnabled && phys.dpvBattery > 0;
         // DPV propeller-wash micro-bubble stream flowing back along diver's flanks
@@ -3179,6 +3277,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           bb.vz = -Math.sin(yaw) * whiskerSide * 0.08 + (Math.random() - 0.5) * 0.008;
         }
 
+        // Realistic BCD left-shoulder dump-valve bubble plume when actively deflating or venting fast ascent
+        if ((ctrl.bcdDeflate || phys.verticalVelocityMs < -0.35) && Math.random() < (ctrl.bcdDeflate ? 0.45 : 0.22)) {
+          const dv = exhaleBubbles[exhaleCursor % exhaleCount];
+          exhaleCursor++;
+          dv.life = 0.62;
+          dv.mesh.visible = true;
+          const dumpX = -Math.cos(yaw) * 0.20 - Math.sin(yaw) * 0.06;
+          const dumpZ = Math.sin(yaw) * 0.20 - Math.cos(yaw) * 0.06;
+          dv.mesh.position.set(
+            phys.posX + dumpX + (Math.random() - 0.5) * 0.05,
+            currentDiverY + 0.19,
+            phys.posZ + dumpZ + (Math.random() - 0.5) * 0.05
+          );
+          dv.vx = -Math.cos(yaw) * 0.012 + (Math.random() - 0.5) * 0.008;
+          dv.vy = 0.032 + Math.random() * 0.020;
+          dv.vz = Math.sin(yaw) * 0.012 + (Math.random() - 0.5) * 0.008;
+        }
+
         // Subtle valve/seam micro-bubble detachment when ascending or banking turns
         if ((phys.verticalVelocityMs < -0.25 || ctrl.turnLeft || ctrl.turnRight) && Math.random() < 0.14) {
           const mb = exhaleBubbles[exhaleCursor % exhaleCount];
@@ -3195,14 +3311,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           mb.vz = (Math.random() - 0.5) * 0.008;
         }
 
-        // Cinematic 3-point underwater fill + aqua back-rim + dynamic sandy seabed bounce light
-        playerDiverFillLight.intensity = phys.isNightDive ? 1.05 : 2.35 * Math.max(0.38, phys.ambientLight);
+        // Cinematic 3-point underwater fill + wave-shimmer aqua back-rim + dynamic sandy seabed bounce light
+        const diverCausticShimmer = 0.94 + 0.12 * Math.sin(t * 2.1) + 0.06 * Math.cos(t * 3.3);
+        playerDiverFillLight.intensity = phys.isNightDive ? 1.05 : 2.35 * Math.max(0.38, phys.ambientLight) * diverCausticShimmer;
         playerDiverFillLight.position.set(
           phys.posX + Math.sin(yaw + 0.5) * 1.4,
           currentDiverY + 1.35,
           phys.posZ + Math.cos(yaw + 0.5) * 1.4
         );
-        playerDiverRimLight.intensity = phys.isNightDive ? 0.65 : 1.55 * Math.max(0.35, phys.ambientLight);
+        playerDiverRimLight.intensity = phys.isNightDive ? 0.65 : 1.55 * Math.max(0.35, phys.ambientLight) * diverCausticShimmer;
         playerDiverRimLight.position.set(
           phys.posX - Math.sin(yaw) * 1.85,
           currentDiverY + 0.85,
@@ -3311,16 +3428,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           photoFilterRef.current === 'red-filter' ? 1.0 : photoFilterRef.current === 'vivid' ? 2.0 : 0.0;
       }
 
-      // Proposal 6: Grounded contact shadow under diver when swimming close to seabed
+      // Grounded contact shadow under diver smoothly fading with depth & ambient light
       const floorUnderDiver = -site.maxDepthM + 2 + getSeabedHeight(phys.posX, phys.posZ, site, entryMethod);
       const diverClearance = currentDiverY - floorUnderDiver;
-      if (thirdPersonRef.current && diverClearance > 0.05 && diverClearance < 2.6) {
+      if (thirdPersonRef.current && diverClearance > 0.05 && diverClearance < 3.2) {
         diverContactShadow.visible = true;
         diverContactShadow.position.set(phys.posX, floorUnderDiver + 0.06, phys.posZ);
-        const shadowScale = 0.85 + diverClearance * 0.28;
+        const shadowScale = 0.82 + diverClearance * 0.28;
         diverContactShadow.scale.setScalar(shadowScale);
+        const ambFactor = phys.isNightDive ? 0.22 : Math.max(0.35, phys.ambientLight);
         (diverContactShadow.material as THREE.MeshBasicMaterial).opacity =
-          Math.max(0.05, (1 - diverClearance / 2.6) * 0.48);
+          Math.max(0.04, (1 - diverClearance / 3.2) * 0.46 * ambFactor);
       } else {
         diverContactShadow.visible = false;
       }
@@ -3334,8 +3452,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             ? baseExp + 0.05
             : baseExp;
 
-      // Proposal 10: Cold-water mask condensation & surfacing water droplets (Anti-fog gel prevents fogging!)
-      const hasAntiFog = equippedGearSetRef.current.has('anti-fog-gel');
+      // Proposal 10: Cold-water mask condensation & surfacing water droplets (Anti-fog gear prevents fogging!)
+      const hasAntiFog =
+        equippedGearSetRef.current.has('anti-fog-gel') ||
+        equippedGearSetRef.current.has('anti-fog-spray-pro') ||
+        equippedGearSetRef.current.has('anti-fog-film-insert') ||
+        equippedGearSetRef.current.has('heated-anti-fog-mask');
       const isCold = !hasAntiFog && phys.waterTempC < 18;
       if (isCold !== maskColdFogRef.current) {
         maskColdFogRef.current = isCold;
@@ -3434,7 +3556,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       }
       wasExhaling = phys.isExhaling;
 
-      if (phys.isExhaling && Math.random() < 0.45) {
+      const exhaleSpawnProb = Math.min(0.62, 0.42 + phys.depthM * 0.006);
+      if (phys.isExhaling && Math.random() < exhaleSpawnProb) {
         const b = exhaleBubbles[exhaleCursor % exhaleCount];
         exhaleCursor++;
         b.life = 1.0;
@@ -3483,14 +3606,15 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         strobeLight.intensity = 0;
       }
 
-      // Proposal 7 (Round 2): Rising bubbles expand, flatten into oblate spheroids & wobble in S-curve
+      // Boyle's Law depth-pressure bubble expansion + oblate spheroid wobble rising toward surface
       exhaleBubbles.forEach((b) => {
         if (b.life > 0) {
           b.life -= 0.014;
           b.mesh.position.x += b.vx + Math.sin(t * 5.4 + b.life * 10) * 0.011;
           b.mesh.position.y += b.vy;
           b.mesh.position.z += b.vz + Math.cos(t * 4.6 + b.life * 8) * 0.007;
-          const bScale = 0.34 + (1 - b.life) * 0.52;
+          const boyleExpand = Math.min(1.38, 1 + Math.max(0, 12 + b.mesh.position.y) * 0.025);
+          const bScale = (0.34 + (1 - b.life) * 0.50) * boyleExpand;
           b.mesh.scale.set(bScale * 1.12, bScale * 0.88, bScale * 1.12);
           // Item 25: Dissolve bubbles cleanly at water surface (y >= -0.05)
           if (b.life <= 0 || b.mesh.position.y >= -0.05) {
@@ -3626,7 +3750,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             turnDir: THREE.MathUtils.clamp(yawDiff * 2.5, -1, 1),
             flashlightOn: phys.isNightDive,
             gender: idx % 2 === 0 ? 'male' : 'female',
+            depthM: Math.max(0.5, -b.group.position.y),
+            inLowVis: phys.lowVisibilityActive || phys.isNightDive,
           });
+          // Subtle social awareness: when buddy swims close (< 7.5m), glance gently toward player
+          if (b.head && distCam < 7.5) {
+            const toPlayerYaw = Math.atan2(phys.posX - b.group.position.x, phys.posZ - b.group.position.z) - b.headingYaw;
+            let relYaw = toPlayerYaw;
+            while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+            while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+            b.head.rotation.y += THREE.MathUtils.clamp(relYaw * 0.38, -0.35, 0.35);
+          }
           b.finLoadU.value = bTel.finFlexLoad;
           b.group.rotation.z += ((activeKick === 'flutter' ? bTel.pelvicRollRad : 0) + buddyBank - b.group.rotation.z) * 0.14;
           // Buddy fin-tip micro-vortex bubbles on Frog-Kick power sweep
@@ -3645,7 +3779,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         } else if (b.mixer) {
           b.mixer.update(0.016 * (activeKick === 'flutter' ? 0.85 : 0.48));
         }
-        b.torchLight.intensity = phys.isNightDive ? 18 : 0;
+        b.torchLight.intensity = torchOn ? 18 : 0;
+        const bTorchLens = b.group.userData.torchLensMat as THREE.MeshStandardMaterial | undefined;
+        if (bTorchLens) bTorchLens.emissiveIntensity = torchOn ? 2.1 : 0.08;
       });
 
       if (onBuddyDistanceUpdate && buddies.length > 0 && nowMs - lastBuddyReportMs > 480) {
@@ -3677,9 +3813,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           existing.kickStyle = peer.kickStyle;
         } else if (!spawningRemoteIds.has(peer.id)) {
           spawningRemoteIds.add(peer.id);
-          createInlinedDiverInstance(1.75, 0, { suitColorHex: wetsuitColorHex, finColorHex }).then((handle: DiverInstanceHandle) => {
+          createInlinedDiverInstance(pIdx, 0, { suitColorHex: wetsuitColorHex, finColorHex }).then((handle: DiverInstanceHandle) => {
             spawningRemoteIds.delete(peer.id);
             if (cancelled) return;
+            const finLoadU = { value: 0 };
+            enhanceDiverVisuals(handle, finLoadU);
             const { tex, mat, sp } = makeNameTag(peer.name);
             handle.group.add(sp);
             handle.group.position.set(peer.x, peer.y, peer.z);
@@ -3693,25 +3831,48 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
               currentYaw: -peer.headingRad + Math.PI,
               kickStyle: peer.kickStyle,
               phase: pIdx * 1.1,
+              finLoadU,
             });
           });
         }
       });
       remoteMap.forEach((entry) => {
+        const peerDy = entry.targetPos.y - entry.handle.group.position.y;
+        const peerDist = entry.targetPos.distanceTo(entry.handle.group.position);
         entry.handle.group.position.lerp(entry.targetPos, 0.14);
         let diff = entry.targetYaw - entry.currentYaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         entry.currentYaw += diff * 0.16;
         entry.handle.group.rotation.y = entry.currentYaw;
-        entry.handle.group.rotation.x = -0.05;
+        const peerPitch = THREE.MathUtils.clamp(-peerDy * 0.25, -0.22, 0.22) - 0.04;
+        entry.handle.group.rotation.x += (peerPitch - entry.handle.group.rotation.x) * 0.12;
+        const peerTorchOn = phys.isNightDive || phys.lowVisibilityActive;
+        entry.handle.torchLight.intensity = peerTorchOn ? 14 : 0;
+        const rTorchLens = entry.handle.group.userData.torchLensMat as THREE.MeshStandardMaterial | undefined;
+        if (rTorchLens) rTorchLens.emissiveIntensity = peerTorchOn ? 2.1 : 0.08;
         if (entry.handle.kneeL && entry.handle.kneeR) {
-          animateDiverBiomechanics(entry.handle, {
+          const rTel = animateDiverBiomechanics(entry.handle, {
             t,
             phaseOffset: entry.phase,
             kickStyle: entry.kickStyle,
-            isMoving: true,
+            isMoving: peerDist > 0.06,
+            breathPhaseRad: t * 1.2 + entry.phase,
+            turnDir: THREE.MathUtils.clamp(diff * 2.0, -1, 1),
+            flashlightOn: peerTorchOn,
+            gender: Math.round(entry.phase / 1.1) % 2 === 0 ? 'male' : 'female',
+            depthM: Math.max(0.5, -entry.handle.group.position.y),
+            inLowVis: peerTorchOn,
           });
+          entry.finLoadU.value = rTel.finFlexLoad;
+          entry.handle.group.rotation.z +=
+            ((entry.kickStyle === 'flutter' ? rTel.pelvicRollRad : 0) +
+              THREE.MathUtils.clamp(-diff * 1.2, -0.22, 0.22) -
+              entry.handle.group.rotation.z) *
+            0.14;
+        } else {
+          entry.handle.group.rotation.z +=
+            (THREE.MathUtils.clamp(-diff * 1.2, -0.22, 0.22) - entry.handle.group.rotation.z) * 0.14;
         }
       });
 

@@ -36,6 +36,40 @@ function run(cmd, args, cwd = root) {
 
 console.log(`=== PolarBearDiving Automated Build & Deploy (${tag}) ===`);
 
+// Auto-sync any Gemini-generated entry / DSMB keyframes from conversation artifacts into public/images/animations/
+const artifactDir = 'C:\\Users\\海外営業１\\.gemini\\antigravity\\brain\\724d0caa-24e7-4481-adee-42eddaf39692';
+const animOutDir = path.join(root, 'public', 'images', 'animations');
+const keyframePrefixes = [
+  'entry_giant_stride_1',
+  'entry_giant_stride_2',
+  'entry_giant_stride_3',
+  'entry_back_roll_1',
+  'entry_back_roll_2',
+  'entry_back_roll_3',
+  'entry_shore_1',
+  'entry_shore_2',
+  'entry_shore_3',
+  'smb_deploy_1',
+  'smb_deploy_2',
+  'smb_deploy_3',
+];
+if (fs.existsSync(artifactDir)) {
+  const artFiles = fs.readdirSync(artifactDir);
+  let synced = 0;
+  fs.mkdirSync(animOutDir, { recursive: true });
+  for (const prefix of keyframePrefixes) {
+    const matches = artFiles
+      .filter((f) => f.startsWith(prefix) && /\.(jpg|jpeg|png)$/i.test(f))
+      .map((f) => ({ f, mtime: fs.statSync(path.join(artifactDir, f)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime);
+    if (matches.length > 0) {
+      fs.copyFileSync(path.join(artifactDir, matches[0].f), path.join(animOutDir, `${prefix}.jpg`));
+      synced++;
+    }
+  }
+  if (synced > 0) console.log(`  [INFO] Synced ${synced}/12 animation keyframes to public/images/animations/`);
+}
+
 console.log('\n[1/7] Building web bundle...');
 run('npm.cmd', ['run', 'build']);
 
@@ -75,7 +109,7 @@ console.log('\n[5/7] Committing, tagging, and pushing GitHub main...');
 run('git', ['add', '-A']);
 const diffClean = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: root, env });
 if (diffClean.status !== 0) {
-  run('git', ['commit', '-m', `Release ${tag}: 4-phase GUE back-kick, canvas-only mask fog, diver PBR/lighting upgrade`]);
+  run('git', ['commit', '-m', `Release ${tag}: diver photorealism, DIR/GUE kit, mask optics, BCD bubbles & entry/DSMB keyframes`]);
 } else {
   console.log('  [INFO] No new staged changes to commit.');
 }
@@ -103,7 +137,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `4-phase GUE back-kick posture, canvas-only instant mask defog, load-driven fin flex shader, 5x5 neoprene PBR & 3-point aqua rim lighting.`,
+    `Includes 4-phase GUE back-kick, canvas-only instant mask defog, full DIR/GUE harness hardware, low-iron mask glass (IOR 1.52), fin torch lighting, BCD dump-valve bubbles, low-air breathing & computer check glance, buddy/peer parity with low-vis torches & social glance, and 11 photorealistic entry/DSMB keyframes (v7.6.0-v9.3.0).`,
   ]);
 }
 

@@ -16,8 +16,11 @@ import {
 import {
   CountryDiveProfile,
   WORLD_DIVE_COUNTRIES,
+  WorldDiveSiteInfo,
   getCountryHeroPhoto,
+  resolveWorldSiteCoords,
 } from '../data/worldDiveMapData';
+import { DIVE_SITES } from '../data/diveSites';
 import { DiveSite } from '../types/dive';
 import {
   ChartBaseLayer,
@@ -64,12 +67,16 @@ interface WorldMapCopy {
   googleMapsBtn: string;
   openSeaMapBtn: string;
   tapHint: string;
+  locateSiteBtn: string;
+  diveThisSiteBtn: string;
+  builtInBadge: string;
+  selectedBadge: string;
 }
 
 const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
   'zh-TW': {
     title: (c, s) => `🌍 真實海圖與世界潛水地圖（${c} 國 · ${s} 潛點）`,
-    subtitle: '即時 Esri 海洋等深線海圖＋OpenSeaMap 航標疊層，支援貼上 Google 地圖連結或點選海域直接生成 3D 潛點',
+    subtitle: '即時 Esri 海洋等深線海圖＋OpenSeaMap 航標疊層，支援點選國家各別潛點、貼上 Google 地圖連結或點選海域直接生成 3D 潛點',
     searchPlaceholder: '搜尋國家、潛點或特色（鎚頭鯊、沈船、洞穴）...',
     coordPlaceholder: '貼上 Google 地圖網址或經緯度（如 21.932, 120.745）',
     parseBtn: '解析定位',
@@ -94,11 +101,15 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     savedTitle: '已收藏的自訂海圖潛點',
     googleMapsBtn: 'Google 地圖',
     openSeaMapBtn: 'OpenSeaMap 海圖',
-    tapHint: '拖曳平移 · 點擊任一海域插旗產生真實等深線潛點',
+    tapHint: '拖曳平移 · 點擊各別潛點圓標或任一海域即可切換與產生 3D 潛點',
+    locateSiteBtn: '📍 海圖定位',
+    diveThisSiteBtn: '🤿 選擇此潛點',
+    builtInBadge: '精選 3D',
+    selectedBadge: '目前檢視',
   },
   'zh-CN': {
     title: (c, s) => `🌍 真实海图与世界潜水地图（${c} 国 · ${s} 潜点）`,
-    subtitle: '实时 Esri 海洋等深线海图＋OpenSeaMap 航标叠层，支持粘贴 Google 地图链接或点选海域直接生成 3D 潜点',
+    subtitle: '实时 Esri 海洋等深线海图＋OpenSeaMap 航标叠层，支持点选国家各别潜点、粘贴 Google 地图链接或点选海域直接生成 3D 潜点',
     searchPlaceholder: '搜索国家、潜点或特色（锤头鲨、沉船、洞穴）...',
     coordPlaceholder: '粘贴 Google 地图网址或经纬度（如 21.932, 120.745）',
     parseBtn: '解析定位',
@@ -123,11 +134,15 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     savedTitle: '已收藏的自定义海图潜点',
     googleMapsBtn: 'Google 地图',
     openSeaMapBtn: 'OpenSeaMap 海图',
-    tapHint: '拖动平移 · 点击任一海域插旗产生真实等深线潜点',
+    tapHint: '拖动平移 · 点击各别潜点圆标或任一海域即可切换与产生 3D 潜点',
+    locateSiteBtn: '📍 海图定位',
+    diveThisSiteBtn: '🤿 选择此潜点',
+    builtInBadge: '精选 3D',
+    selectedBadge: '当前查看',
   },
   ja: {
     title: (c, s) => `🌍 リアル海図＆世界ダイビングマップ（${c}ヶ国 · ${s}スポット）`,
-    subtitle: 'Esri 海洋等深線マップ＋OpenSeaMap 航路標識レイヤー。GoogleマップURLや海域タップで3D潜点を自動生成',
+    subtitle: 'Esri 海洋等深線マップ＋OpenSeaMap 航路標識レイヤー。各潜点選択・GoogleマップURL・海域タップで3D潜点を生成',
     searchPlaceholder: '国・ポイント名・特徴を検索...',
     coordPlaceholder: 'GoogleマップURLまたは緯度経度（例: 26.866, 127.848）',
     parseBtn: '座標解析',
@@ -152,11 +167,15 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     savedTitle: '保存済みの海図ポイント',
     googleMapsBtn: 'Googleマップ',
     openSeaMapBtn: 'OpenSeaMap',
-    tapHint: 'ドラッグで移動・海域をクリックしてピン設置',
+    tapHint: 'ドラッグ移動・各潜点マーカーまたは海域タップで切替',
+    locateSiteBtn: '📍 海図で表示',
+    diveThisSiteBtn: '🤿 この潜点を選ぶ',
+    builtInBadge: '3D厳選',
+    selectedBadge: '選択中',
   },
   en: {
     title: (c, s) => `🌍 Live Nautical Chart & World Dive Map (${c} Countries · ${s} Sites)`,
-    subtitle: 'Esri Ocean Bathymetry + OpenSeaMap seamark overlay. Paste a Google Maps link or click ocean to generate a 3D dive site',
+    subtitle: 'Esri Ocean Bathymetry + OpenSeaMap seamark overlay. Select any country sub-site, paste a Google Maps link, or click ocean to generate a 3D dive site',
     searchPlaceholder: 'Search country, dive site, or feature (hammerhead, wreck, cave)...',
     coordPlaceholder: 'Paste Google Maps URL or lat, lng (e.g. 21.932, 120.745)',
     parseBtn: 'Locate',
@@ -181,11 +200,15 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     savedTitle: 'Saved Custom Chart Spots',
     googleMapsBtn: 'Google Maps',
     openSeaMapBtn: 'OpenSeaMap',
-    tapHint: 'Drag to pan · Click ocean anywhere to drop a pin & sample depth profile',
+    tapHint: 'Drag to pan · Click any site marker or ocean area to inspect & dive',
+    locateSiteBtn: '📍 Locate',
+    diveThisSiteBtn: '🤿 Dive Here',
+    builtInBadge: '3D Curated',
+    selectedBadge: 'Selected',
   },
   fr: {
     title: (c, s) => `🌍 Carte Marine Réelle & Sites Mondiaux (${c} Pays · ${s} Sites)`,
-    subtitle: 'Bathymétrie Esri Ocean + balises OpenSeaMap. Collez un lien Google Maps ou cliquez sur l’océan pour générer un site 3D',
+    subtitle: 'Bathymétrie Esri Ocean + balises OpenSeaMap. Choisissez chaque site d’un pays, collez un lien Google Maps ou cliquez en mer',
     searchPlaceholder: 'Rechercher pays, site ou attraction...',
     coordPlaceholder: 'Coller un lien Google Maps ou lat, lng (ex. 21.932, 120.745)',
     parseBtn: 'Localiser',
@@ -210,7 +233,11 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     savedTitle: 'Sites personnalisés enregistrés',
     googleMapsBtn: 'Google Maps',
     openSeaMapBtn: 'OpenSeaMap',
-    tapHint: 'Glisser pour déplacer · Cliquer en mer pour échantillonner la profondeur',
+    tapHint: 'Glisser pour déplacer · Cliquez sur un marqueur de site ou en mer',
+    locateSiteBtn: '📍 Localiser',
+    diveThisSiteBtn: '🤿 Plonger ici',
+    builtInBadge: '3D Sélection',
+    selectedBadge: 'Actif',
   },
 };
 
@@ -228,6 +255,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   onSelectDiveSite,
 }) => {
   const [selectedCode, setSelectedCode] = useState<string>('TW');
+  const [selectedSiteName, setSelectedSiteName] = useState<string>(WORLD_DIVE_COUNTRIES[0].sites[0].name);
   const [regionFilter, setRegionFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
 
@@ -320,7 +348,42 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   const handleSelectCountry = (c: CountryDiveProfile) => {
     setSelectedCode(c.code);
     setPhotoSrc(null);
-    focusCoords(c.lat, c.lng, getCountryLabel(c, lang), Math.max(zoom, 5));
+    const firstSite = c.sites[0];
+    if (firstSite) {
+      const coords = resolveWorldSiteCoords(c, firstSite, 0);
+      setSelectedSiteName(firstSite.name);
+      focusCoords(coords.lat, coords.lng, firstSite.name, Math.max(zoom, 6));
+    } else {
+      setSelectedSiteName('');
+      focusCoords(c.lat, c.lng, getCountryLabel(c, lang), Math.max(zoom, 5));
+    }
+  };
+
+  const handleFocusSubSite = (c: CountryDiveProfile, s: WorldDiveSiteInfo, idx: number, minZoom = 8) => {
+    const coords = resolveWorldSiteCoords(c, s, idx);
+    setSelectedSiteName(s.name);
+    focusCoords(coords.lat, coords.lng, s.name, Math.max(zoom, minZoom));
+  };
+
+  const handleDiveWorldSite = (c: CountryDiveProfile, s: WorldDiveSiteInfo, idx: number) => {
+    const coords = resolveWorldSiteCoords(c, s, idx);
+    setSelectedSiteName(s.name);
+    focusCoords(coords.lat, coords.lng, s.name, Math.max(zoom, 8));
+    const builtIn = s.builtInSiteId ? DIVE_SITES.find((ds) => ds.id === s.builtInSiteId) : undefined;
+    const chosen: DiveSite =
+      builtIn ??
+      generateBathymetryDiveSite(coords.lat, coords.lng, s.name, {
+        maxDepthM: s.maxDepthM,
+        topography: s.topography,
+        region: `${getCountryLabel(c, lang)} · ${s.region}`,
+        description: `${s.info} (${copy.seasonPrefix}${s.bestSeason})`,
+      });
+    if (onSelectDiveSite) {
+      onSelectDiveSite(chosen);
+    } else {
+      setSavedSpots(saveChartSite(chosen));
+      onClose();
+    }
   };
 
   const handleParseCoord = () => {
@@ -705,6 +768,48 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
             );
           })}
 
+          {/* Active Country Sub-Site Clickable Pins on Nautical Chart */}
+          {activeCountry.sites.map((s, idx) => {
+            const coords = resolveWorldSiteCoords(activeCountry, s, idx);
+            const sp = projectToView(coords.lat, coords.lng);
+            if (sp.x < -18 || sp.x > viewW + 18 || sp.y < -18 || sp.y > viewH + 18) return null;
+            const isActiveSite = s.name === selectedSiteName;
+            return (
+              <button
+                key={`subpin-${activeCountry.code}-${s.name}`}
+                type="button"
+                title={`${idx + 1}. ${s.name} (${s.maxDepthM}m)`}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  handleFocusSubSite(activeCountry, s, idx, 8);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: sp.x,
+                  top: sp.y,
+                  transform: 'translate(-50%, -50%)',
+                  minWidth: isActiveSite ? 22 : 18,
+                  height: isActiveSite ? 22 : 18,
+                  borderRadius: '50%',
+                  border: isActiveSite ? '2px solid #fef08a' : '1.5px solid #e0f2fe',
+                  background: isActiveSite ? '#f59e0b' : 'rgba(2, 132, 199, 0.92)',
+                  color: '#fff',
+                  fontSize: '0.62rem',
+                  fontWeight: 800,
+                  display: 'grid',
+                  placeItems: 'center',
+                  boxShadow: isActiveSite ? '0 0 14px rgba(250,204,21,0.95)' : '0 2px 6px rgba(0,0,0,0.6)',
+                  cursor: 'pointer',
+                  padding: 0,
+                  zIndex: isActiveSite ? 5 : 3,
+                }}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
+
           {/* Dropped Sample Pin */}
           {pinPx.x >= -20 && pinPx.x <= viewW + 20 && pinPx.y >= -20 && pinPx.y <= viewH + 20 && (
             <div
@@ -1079,57 +1184,129 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
 
             {/* Active Country Dive Sites */}
             <div style={{ display: 'grid', gap: 8 }}>
-              {activeCountry.sites.map((s) => (
-                <div
-                  key={s.name}
-                  style={{
-                    padding: 10,
-                    borderRadius: 11,
-                    background: 'rgba(15, 23, 42, 0.72)',
-                    border: '1px solid rgba(56, 189, 248, 0.22)',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                    <strong style={{ color: '#f8fafc', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                      <MapPin size={14} color="#facc15" /> {s.name}
-                    </strong>
-                    <div style={{ display: 'flex', gap: 5, fontSize: '0.7rem' }}>
-                      <span
+              {activeCountry.sites.map((s, idx) => {
+                const coords = resolveWorldSiteCoords(activeCountry, s, idx);
+                const isSelectedSite = s.name === selectedSiteName;
+                const hasBuiltIn = Boolean(s.builtInSiteId && DIVE_SITES.some((ds) => ds.id === s.builtInSiteId));
+                return (
+                  <div
+                    key={s.name}
+                    onClick={() => handleFocusSubSite(activeCountry, s, idx, 8)}
+                    style={{
+                      padding: 10,
+                      borderRadius: 11,
+                      background: isSelectedSite ? 'rgba(2, 132, 199, 0.28)' : 'rgba(15, 23, 42, 0.72)',
+                      border: isSelectedSite ? '1.5px solid #facc15' : '1px solid rgba(56, 189, 248, 0.22)',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.15s ease, background 0.15s ease',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                      <strong style={{ color: '#f8fafc', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <span
+                          style={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: '50%',
+                            background: isSelectedSite ? '#f59e0b' : 'rgba(14,165,233,0.45)',
+                            color: '#fff',
+                            fontSize: '0.68rem',
+                            display: 'inline-grid',
+                            placeItems: 'center',
+                          }}
+                        >
+                          {idx + 1}
+                        </span>
+                        <MapPin size={14} color={isSelectedSite ? '#fef08a' : '#facc15'} /> {s.name}
+                        {hasBuiltIn && (
+                          <span style={{ padding: '1px 6px', borderRadius: 999, background: 'rgba(16,185,129,0.28)', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 700 }}>
+                            {copy.builtInBadge}
+                          </span>
+                        )}
+                        {isSelectedSite && (
+                          <span style={{ padding: '1px 6px', borderRadius: 999, background: 'rgba(250,204,21,0.22)', color: '#fef08a', fontSize: '0.64rem', fontWeight: 700 }}>
+                            {copy.selectedBadge}
+                          </span>
+                        )}
+                      </strong>
+                      <div style={{ display: 'flex', gap: 5, fontSize: '0.7rem' }}>
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background:
+                              s.difficulty === 'OW'
+                                ? 'rgba(16,185,129,0.22)'
+                                : s.difficulty === 'AOW'
+                                  ? 'rgba(14,165,233,0.25)'
+                                  : 'rgba(239,68,68,0.25)',
+                            color: '#f8fafc',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {copy.levelPrefix}{s.difficulty}
+                        </span>
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: 'rgba(250,204,21,0.18)',
+                            color: '#fde047',
+                          }}
+                        >
+                          {copy.depthPrefix}{s.maxDepthM}m
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#7dd3fc', marginTop: 3 }}>
+                      📍 {s.region} ({coords.lat.toFixed(3)}°, {coords.lng.toFixed(3)}°) · {copy.seasonPrefix}{s.bestSeason}
+                    </div>
+                    <p style={{ margin: '5px 0 7px', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4 }}>
+                      {s.info}
+                    </p>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          handleFocusSubSite(activeCountry, s, idx, 9);
+                        }}
                         style={{
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          background:
-                            s.difficulty === 'OW'
-                              ? 'rgba(16,185,129,0.22)'
-                              : s.difficulty === 'AOW'
-                                ? 'rgba(14,165,233,0.25)'
-                                : 'rgba(239,68,68,0.25)',
-                          color: '#f8fafc',
+                          padding: '5px 10px',
+                          borderRadius: 8,
+                          border: '1px solid rgba(56,189,248,0.45)',
+                          background: 'rgba(2, 132, 199, 0.28)',
+                          color: '#e0f2fe',
+                          fontSize: '0.73rem',
                           fontWeight: 700,
+                          cursor: 'pointer',
                         }}
                       >
-                        {copy.levelPrefix}{s.difficulty}
-                      </span>
-                      <span
+                        {copy.locateSiteBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          handleDiveWorldSite(activeCountry, s, idx);
+                        }}
                         style={{
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          background: 'rgba(250,204,21,0.18)',
-                          color: '#fde047',
+                          padding: '5px 12px',
+                          borderRadius: 8,
+                          border: 'none',
+                          background: 'linear-gradient(90deg, #0284c7, #0ea5e9)',
+                          color: '#fff',
+                          fontSize: '0.73rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
                         }}
                       >
-                        {copy.depthPrefix}{s.maxDepthM}m
-                      </span>
+                        {copy.diveThisSiteBtn}
+                      </button>
                     </div>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#7dd3fc', marginTop: 3 }}>
-                    📍 {s.region} · {copy.seasonPrefix}{s.bestSeason}
-                  </div>
-                  <p style={{ margin: '5px 0 0', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4 }}>
-                    {s.info}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

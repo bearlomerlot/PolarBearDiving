@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v8.0.0 寫實潛水員進化 Round 5 里程碑版（浮力狀態體態・DPV 推進尾流氣泡・潛伴動態壓彎與鞋尖渦流）：正浮力時微微低頭控制深度並柔化踢力、負浮力時抬胸增強推進；新增調節器呼吸連動的頭部微點頭',
-  '啟動 DPV 時會從水下推進器後方噴出細緻氣泡尾流；所有潛伴現在皆具備順應地形起伏的俯仰姿態、轉彎壓傾斜滾動、男女差異化動作節奏與蛙踢鞋尖微氣泡渦流',
+  'v9.5.0 真實海圖＆世界各國獨立潛點自由點選修復（2小時循環第1輪）：修正點選台灣等國家後無法個別切換潛點的重大問題！所有潛點卡片現支援點擊即時定位海圖與 2D 等深剖面圖，並新增「📍 海圖定位」與「🤿 選擇此潛點」（優先對應精選 3D 場景，或依真實經緯度與深度生成）',
+  '海圖上同步顯示所屬國家各個編號潛點圓標（支援直接點擊切換），並率先為台灣（5 潛點）、日本（6 潛點）與亞太前 10 國共 51 個知名潛點填入精確真實經緯度與地形類型',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v8.0.0 写实潜水员进化 Round 5 里程碑版（浮力状态体态・DPV 推进尾流气泡・潜伴动态压弯与鞋尖涡流）：正浮力时微微低头控制深度并柔化踢力、负浮力时抬胸增强推进；新增调节器呼吸连动的头部微点头',
-    '启动 DPV 时会从水下推进器后方喷出细致气泡尾流；所有潜伴现在皆具备顺应地形起伏的俯仰姿态、转弯压倾斜滚动、男女差异化动作节奏与蛙踢鞋尖微气泡涡流',
+    'v9.5.0 真实海图＆世界各国独立潜点自由点选修复（2小时循环第1轮）：修正点选台湾等国家后无法个别切换潜点的重大问题！所有潜点卡片现支持点击即时定位海图与 2D 等深剖面图，并新增“📍 海图定位”与“🤿 选择此潜点”（优先对应精选 3D 场景，或依真实经纬度与深度生成）',
+    '海图上同步显示所属国家各个编号潜点圆标（支持直接点击切换），并率先为台湾（5 潜点）、日本（6 潜点）与亚太前 10 国共 51 个知名潜点填入精确真实经纬度与地形类型',
   ],
   ja: [
-    'v8.0.0 リアルダイバー進化 Round 5 マイルストーン（浮力トリム姿勢・DPVプロペラ気泡・バディ旋回バンク）：プラス浮力でわずかに前傾＋キック軽減、マイナス浮力で胸を上げ推進強化、呼吸に連動した頭部の微細な頷きを追加',
-    'DPV走行時の後方気泡ストリームを実装；全バディダイバーに地形追従ピッチ、旋回バンク角、性別ごとのリズム差、フロッグキック先端マイクロ気泡を適用',
+    'v9.5.0 リアル海図＆各国個別スポット選択の修正（2時間改善 第1回）：台湾など国選択後に個別スポットを選べない不具合を修正。カード押下で海図移動＆2D断面更新、「海図で表示」「この潜点を選ぶ」ボタンを追加',
+    '海図上に番号付き個別潜点マーカーを表示し、台湾5潜点・日本6潜点を含むアジア太平洋10ヶ国・51スポットの実測座標と地形を登録',
   ],
   en: [
-    'v8.0.0 Diver Realism Round 5 Milestone (Buoyancy-State Trim, DPV Prop-Wash & Living Buddy Banking): positive buoyancy subtly trims nose-down with softer kicks, negative buoyancy lifts chest with firmer kicks, plus diaphragmatic breathing head micro-nod',
-    'Added shimmering DPV propeller-wash bubble trails behind the 3P scooter, terrain-following buddy pitch, smooth turn-banking roll, gender-calibrated buddy cadence, and buddy fin-tip micro-vortex bubbles',
+    'v9.5.0 Live Nautical Chart & Individual Sub-Site Selection Fix (2h Loop Round 1): fixed the bug preventing users from choosing individual dive sites under Taiwan and other countries. Every site card now pans/zooms the real nautical chart, updates the 2D bathymetry profiler, and provides Locate & Dive Here buttons',
+    'Added numbered clickable sub-site markers on the live chart and populated exact real-world coordinates and topography for 51 Asia-Pacific sites across 10 countries (including all 5 Taiwan and 6 Japan sites)',
   ],
   fr: [
-    'v8.0.0 Plongeurs Réalistes Round 5 (assiette liée à la flottabilité, sillage DPV & inclinaison binômes) : flottabilité positive légèrement piquée, négative plus soutenue, et micro-mouvement respiratoire de la tête',
-    'Ajout du flux de bulles derrière le scooter DPV, de l’assiette des binômes suivant le relief, de leur inclinaison en virage, de leur cadence par genre et des micro-bulles en bout de palmes',
+    'v9.5.0 Correction de sélection des sites par pays sur la carte marine (Ronde 1/4) : chaque carte de site permet désormais de centrer la carte réelle, mettre à jour le profil bathymétrique 2D et lancer la plongée (scène 3D dédiée ou générée)',
+    'Ajout des marqueurs numérotés cliquables sur la carte et des coordonnées réelles de 51 sites d’Asie-Pacifique sur 10 pays (dont les 5 sites de Taïwan et 6 du Japon)',
   ],
 };
 

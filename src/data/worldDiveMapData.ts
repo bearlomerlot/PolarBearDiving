@@ -1,3 +1,5 @@
+import { TopographyType } from '../types/dive';
+
 export interface WorldDiveSiteInfo {
   name: string;
   region: string;
@@ -5,6 +7,10 @@ export interface WorldDiveSiteInfo {
   difficulty: 'OW' | 'AOW' | 'Deep' | 'Tech';
   maxDepthM: number;
   info: string;
+  lat?: number;
+  lng?: number;
+  topography?: TopographyType;
+  builtInSiteId?: string;
 }
 
 export interface CountryDiveProfile {
@@ -17,6 +23,22 @@ export interface CountryDiveProfile {
   sites: WorldDiveSiteInfo[];
 }
 
+export function resolveWorldSiteCoords(
+  country: CountryDiveProfile,
+  site: WorldDiveSiteInfo,
+  idx: number
+): { lat: number; lng: number } {
+  if (typeof site.lat === 'number' && typeof site.lng === 'number') {
+    return { lat: site.lat, lng: site.lng };
+  }
+  const angle = idx * 1.256637; // 2*pi/5
+  const radius = 0.65 + (idx % 2) * 0.35;
+  return {
+    lat: Math.round((country.lat + Math.sin(angle) * radius * 0.7) * 1000) / 1000,
+    lng: Math.round((country.lng + Math.cos(angle) * radius) * 1000) / 1000,
+  };
+}
+
 export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
   {
     code: 'TW',
@@ -26,11 +48,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 23.5,
     lng: 121.0,
     sites: [
-      { name: '墾丁・出水口 & 後壁湖', region: '屏東恆春', bestSeason: '4月–10月', difficulty: 'OW', maxDepthM: 22, info: '黑潮溫暖海域，豐富珊瑚礁、海龜與熱帶魚群。' },
-      { name: '綠島・石朗大香菇 & 鋼鐵礁', region: '台東綠島', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 35, info: '能見度常達 30-40m，世界知名燕魚群與海底郵筒。' },
-      { name: '蘭嶼・八代灣大沈船', region: '台東蘭嶼', bestSeason: '5月–9月', difficulty: 'AOW', maxDepthM: 38, info: '全台最大 40m+ 沈船，船身覆滿海扇與巨型魚群。' },
-      { name: '小琉球・花瓶岩 & 杉福破沈船', region: '屏東琉球', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 24, info: '極高機率與綠蠵龜共游，冬季不受東北季風影響。' },
-      { name: '東北角・龍洞 & 潮境公園', region: '新北/基隆', bestSeason: '5月–9月', difficulty: 'OW', maxDepthM: 25, info: '豐富海蛞蝓微距生態、軟絲產房與火山岩地形。' },
+      { name: '墾丁・出水口 & 後壁湖', region: '屏東恆春', bestSeason: '4月–10月', difficulty: 'OW', maxDepthM: 22, info: '黑潮溫暖海域，豐富珊瑚礁、海龜與熱帶魚群。', lat: 21.932, lng: 120.745, topography: 'coral-reef', builtInSiteId: 'kenting-houbihu' },
+      { name: '綠島・石朗大香菇 & 鋼鐵礁', region: '台東綠島', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 35, info: '能見度常達 30-40m，世界知名燕魚群與海底郵筒。', lat: 22.652, lng: 121.473, topography: 'coral-reef', builtInSiteId: 'green-island-shihlang' },
+      { name: '蘭嶼・八代灣大沈船', region: '台東蘭嶼', bestSeason: '5月–9月', difficulty: 'AOW', maxDepthM: 38, info: '全台最大 40m+ 沈船，船身覆滿海扇與巨型魚群。', lat: 22.025, lng: 121.558, topography: 'shipwreck', builtInSiteId: 'orchid-island-wreck' },
+      { name: '小琉球・花瓶岩 & 杉福破沈船', region: '屏東琉球', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 24, info: '極高機率與綠蠵龜共游，冬季不受東北季風影響。', lat: 22.356, lng: 120.381, topography: 'coral-reef' },
+      { name: '東北角・龍洞 & 潮境公園', region: '新北/基隆', bestSeason: '5月–9月', difficulty: 'OW', maxDepthM: 25, info: '豐富海蛞蝓微距生態、軟絲產房與火山岩地形。', lat: 25.113, lng: 121.919, topography: 'steep-wall' },
     ],
   },
   {
@@ -41,12 +63,12 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 33.5,
     lng: 136.5,
     sites: [
-      { name: '沖繩・真榮田岬青之洞窟', region: '沖繩恩納', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 20, info: '世界級寶藍洞穴光影奇景與熱帶魚群。' },
-      { name: '慶良間諸島・阿嘉島', region: '沖繩慶良間', bestSeason: '4月–11月', difficulty: 'OW', maxDepthM: 30, info: '慶良間藍高能見度與密集造礁珊瑚。' },
-      { name: '石垣島・川平石崎 Manta Scramble', region: '沖繩八重山', bestSeason: '5月–11月', difficulty: 'AOW', maxDepthM: 25, info: '全球最高機率遇見鬼蝠魟清潔站的夢幻潛點。' },
-      { name: '靜岡・神子元島 (Mikomoto)', region: '伊豆半島', bestSeason: '7月–10月', difficulty: 'Deep', maxDepthM: 35, info: '強流黑潮海域，上百隻鎚頭鯊群聚洄游。' },
-      { name: '千葉・館山伊戶 (Shark Scramble)', region: '千葉縣', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 25, info: '數百隻皺唇鯊與赤魟環繞的鯊魚風暴體驗。' },
-      { name: '與那國島・海底遺跡', region: '沖繩與那國', bestSeason: '12月–3月', difficulty: 'AOW', maxDepthM: 30, info: '神祕階梯狀巨石遺跡與冬季鎚頭鯊群。' },
+      { name: '沖繩・真榮田岬青之洞窟', region: '沖繩恩納', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 20, info: '世界級寶藍洞穴光影奇景與熱帶魚群。', lat: 26.444, lng: 127.772, topography: 'steep-wall', builtInSiteId: 'okinawa-blue-cave' },
+      { name: '慶良間諸島・阿嘉島', region: '沖繩慶良間', bestSeason: '4月–11月', difficulty: 'OW', maxDepthM: 30, info: '慶良間藍高能見度與密集造礁珊瑚。', lat: 26.197, lng: 127.281, topography: 'coral-reef' },
+      { name: '石垣島・川平石崎 Manta Scramble', region: '沖繩八重山', bestSeason: '5月–11月', difficulty: 'AOW', maxDepthM: 25, info: '全球最高機率遇見鬼蝠魟清潔站的夢幻潛點。', lat: 24.477, lng: 124.132, topography: 'coral-reef' },
+      { name: '靜岡・神子元島 (Mikomoto)', region: '伊豆半島', bestSeason: '7月–10月', difficulty: 'Deep', maxDepthM: 35, info: '強流黑潮海域，上百隻鎚頭鯊群聚洄游。', lat: 34.573, lng: 138.944, topography: 'steep-wall', builtInSiteId: 'mikomoto-hammerheads' },
+      { name: '千葉・館山伊戶 (Shark Scramble)', region: '千葉縣', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 25, info: '數百隻皺唇鯊與赤魟環繞的鯊魚風暴體驗。', lat: 34.962, lng: 139.776, topography: 'coral-reef', builtInSiteId: 'tateyama-shark-scramble' },
+      { name: '與那國島・海底遺跡', region: '沖繩與那國', bestSeason: '12月–3月', difficulty: 'AOW', maxDepthM: 30, info: '神祕階梯狀巨石遺跡與冬季鎚頭鯊群。', lat: 24.436, lng: 123.012, topography: 'steep-wall', builtInSiteId: 'yonaguni-monument' },
     ],
   },
   {
@@ -57,11 +79,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 10.3,
     lng: 123.9,
     sites: [
-      { name: '墨寶沙丁魚風暴 (Moalboal)', region: '宿霧', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '百萬隻沙丁魚在岸邊形成遮天蔽日的銀色魚球。' },
-      { name: '媽媽島・Monad Shoal 長尾鯊', region: '宿霧北端', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 30, info: '清晨固定造訪清潔站的長尾鯊世界唯一穩定潛點。' },
-      { name: '圖巴塔哈群礁 (Tubbataha)', region: '蘇祿海', bestSeason: '3月–6月', difficulty: 'AOW', maxDepthM: 40, info: '世界遺產級船宿秘境，鯨鯊、雙髻鯊與垂直珊瑚壁。' },
-      { name: '科隆島二戰沈船群 (Coron)', region: '巴拉望', bestSeason: '10月–5月', difficulty: 'AOW', maxDepthM: 38, info: '多艘保存完整的二戰日軍大型軍艦沈船探索。' },
-      { name: '阿尼洛 (Anilao)', region: '八打雁', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 28, info: '全球水下微距攝影之都，數百種稀有海蛞蝓與鬼龍。' },
+      { name: '墨寶沙丁魚風暴 (Moalboal)', region: '宿霧', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '百萬隻沙丁魚在岸邊形成遮天蔽日的銀色魚球。', lat: 9.946, lng: 123.366, topography: 'steep-wall' },
+      { name: '媽媽島・Monad Shoal 長尾鯊', region: '宿霧北端', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 30, info: '清晨固定造訪清潔站的長尾鯊世界唯一穩定潛點。', lat: 11.309, lng: 124.197, topography: 'steep-wall' },
+      { name: '圖巴塔哈群礁 (Tubbataha)', region: '蘇祿海', bestSeason: '3月–6月', difficulty: 'AOW', maxDepthM: 40, info: '世界遺產級船宿秘境，鯨鯊、雙髻鯊與垂直珊瑚壁。', lat: 8.854, lng: 119.919, topography: 'steep-wall' },
+      { name: '科隆島二戰沈船群 (Coron)', region: '巴拉望', bestSeason: '10月–5月', difficulty: 'AOW', maxDepthM: 38, info: '多艘保存完整的二戰日軍大型軍艦沈船探索。', lat: 11.983, lng: 120.132, topography: 'shipwreck' },
+      { name: '阿尼洛 (Anilao)', region: '八打雁', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 28, info: '全球水下微距攝影之都，數百種稀有海蛞蝓與鬼龍。', lat: 13.733, lng: 120.927, topography: 'coral-reef' },
     ],
   },
   {
@@ -72,11 +94,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: -1.5,
     lng: 120.5,
     sites: [
-      { name: '四王群島 (Raja Ampat)', region: '西巴布亞', bestSeason: '10月–4月', difficulty: 'AOW', maxDepthM: 35, info: '全球海洋生物多樣性心臟地帶，600+ 種珊瑚。' },
-      { name: '科莫多國家公園 (Komodo)', region: '努沙登加拉', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 35, info: '強流放流聖地，鬼蝠魟大道與色彩爆棚軟珊瑚。' },
-      { name: '峇里島・圖蘭奔自由號沈船', region: '峇里島', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 30, info: '岸潛即可抵達的 120 米美軍貨輪沈船。' },
-      { name: '藍碧海峽 (Lembeh Strait)', region: '北蘇拉威西', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '黑沙垃圾潛水聖地，擬態章魚與火焰烏賊天堂。' },
-      { name: '美娜多・布納肯大斷層', region: '北蘇拉威西', bestSeason: '4月–11月', difficulty: 'OW', maxDepthM: 40, info: '壯觀垂直珊瑚懸崖與高密度綠蠵龜群。' },
+      { name: '四王群島 (Raja Ampat)', region: '西巴布亞', bestSeason: '10月–4月', difficulty: 'AOW', maxDepthM: 35, info: '全球海洋生物多樣性心臟地帶，600+ 種珊瑚。', lat: -0.506, lng: 130.654, topography: 'coral-reef', builtInSiteId: 'raja-ampat-garden' },
+      { name: '科莫多國家公園 (Komodo)', region: '努沙登加拉', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 35, info: '強流放流聖地，鬼蝠魟大道與色彩爆棚軟珊瑚。', lat: -8.543, lng: 119.488, topography: 'steep-wall' },
+      { name: '峇里島・圖蘭奔自由號沈船', region: '峇里島', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 30, info: '岸潛即可抵達的 120 米美軍貨輪沈船。', lat: -8.274, lng: 115.593, topography: 'shipwreck' },
+      { name: '藍碧海峽 (Lembeh Strait)', region: '北蘇拉威西', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '黑沙垃圾潛水聖地，擬態章魚與火焰烏賊天堂。', lat: 1.448, lng: 125.228, topography: 'coral-reef' },
+      { name: '美娜多・布納肯大斷層', region: '北蘇拉威西', bestSeason: '4月–11月', difficulty: 'OW', maxDepthM: 40, info: '壯觀垂直珊瑚懸崖與高密度綠蠵龜群。', lat: 1.615, lng: 124.756, topography: 'steep-wall' },
     ],
   },
   {
@@ -87,11 +109,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 4.1,
     lng: 118.6,
     sites: [
-      { name: '詩巴丹・梭魚角 (Barracuda Point)', region: '沙巴仙本那', bestSeason: '3月–11月', difficulty: 'AOW', maxDepthM: 35, info: '世界五大潛點之一，龐大海狼風暴與百隻海龜。' },
-      { name: '詩巴丹・龜洞 (Turtle Tomb)', region: '沙巴仙本那', bestSeason: '3月–11月', difficulty: 'Tech', maxDepthM: 25, info: '神祕石灰岩水下洞穴系統。' },
-      { name: '馬布島 (Mabul)', region: '沙巴', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 22, info: '微距生物樂園，藍環章魚與豆丁海馬。' },
-      { name: '拉央拉央島 (Layang-Layang)', region: '南沙海域', bestSeason: '3月–8月', difficulty: 'Deep', maxDepthM: 40, info: '深海環礁壁，成群雙髻鯊洄游。' },
-      { name: '停泊島 & 熱浪島', region: '登嘉樓', bestSeason: '4月–9月', difficulty: 'OW', maxDepthM: 24, info: '平靜溫暖海域，適合初學考照與礁鯊觀察。' },
+      { name: '詩巴丹・梭魚角 (Barracuda Point)', region: '沙巴仙本那', bestSeason: '3月–11月', difficulty: 'AOW', maxDepthM: 35, info: '世界五大潛點之一，龐大海狼風暴與百隻海龜。', lat: 4.122, lng: 118.629, topography: 'steep-wall' },
+      { name: '詩巴丹・龜洞 (Turtle Tomb)', region: '沙巴仙本那', bestSeason: '3月–11月', difficulty: 'Tech', maxDepthM: 25, info: '神祕石灰岩水下洞穴系統。', lat: 4.113, lng: 118.634, topography: 'steep-wall' },
+      { name: '馬布島 (Mabul)', region: '沙巴', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 22, info: '微距生物樂園，藍環章魚與豆丁海馬。', lat: 4.246, lng: 118.630, topography: 'coral-reef' },
+      { name: '拉央拉央島 (Layang-Layang)', region: '南沙海域', bestSeason: '3月–8月', difficulty: 'Deep', maxDepthM: 40, info: '深海環礁壁，成群雙髻鯊洄游。', lat: 7.375, lng: 113.842, topography: 'steep-wall' },
+      { name: '停泊島 & 熱浪島', region: '登嘉樓', bestSeason: '4月–9月', difficulty: 'OW', maxDepthM: 24, info: '平靜溫暖海域，適合初學考照與礁鯊觀察。', lat: 5.908, lng: 102.749, topography: 'coral-reef' },
     ],
   },
   {
@@ -102,11 +124,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 8.6,
     lng: 97.6,
     sites: [
-      { name: '斯米蘭群島・象頭岩', region: '安達曼海', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 35, info: '巨大花崗岩水下拱門隧道與鯨鯊造訪。' },
-      { name: '黎塞留岩 (Richelieu Rock)', region: '蘇林群島', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 35, info: '馬蹄形孤礁覆滿紫紅軟珊瑚，鯨鯊與鬼蝠魟熱點。' },
-      { name: '龜島・春蓬尖塔 (Chumphon Pinnacle)', region: '泰國灣', bestSeason: '3月–9月', difficulty: 'AOW', maxDepthM: 32, info: '花崗岩柱群聚巨型石斑、海狼與牛鯊。' },
-      { name: '皮皮島・Bida Nok', region: '喀比', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 26, info: '豹紋鯊與黑鰭礁鯊出沒的石灰岩壁。' },
-      { name: '象島・HTMS Chang 沈船', region: '桐艾府', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 30, info: '泰國最大人工沈船，超過 100 米長。' },
+      { name: '斯米蘭群島・象頭岩', region: '安達曼海', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 35, info: '巨大花崗岩水下拱門隧道與鯨鯊造訪。', lat: 8.627, lng: 97.641, topography: 'steep-wall' },
+      { name: '黎塞留岩 (Richelieu Rock)', region: '蘇林群島', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 35, info: '馬蹄形孤礁覆滿紫紅軟珊瑚，鯨鯊與鬼蝠魟熱點。', lat: 9.363, lng: 98.021, topography: 'coral-reef' },
+      { name: '龜島・春蓬尖塔 (Chumphon Pinnacle)', region: '泰國灣', bestSeason: '3月–9月', difficulty: 'AOW', maxDepthM: 32, info: '花崗岩柱群聚巨型石斑、海狼與牛鯊。', lat: 10.172, lng: 99.782, topography: 'steep-wall' },
+      { name: '皮皮島・Bida Nok', region: '喀比', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 26, info: '豹紋鯊與黑鰭礁鯊出沒的石灰岩壁。', lat: 7.651, lng: 98.765, topography: 'coral-reef' },
+      { name: '象島・HTMS Chang 沈船', region: '桐艾府', bestSeason: '11月–4月', difficulty: 'AOW', maxDepthM: 30, info: '泰國最大人工沈船，超過 100 米長。', lat: 11.889, lng: 102.275, topography: 'shipwreck' },
     ],
   },
   {
@@ -117,11 +139,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 7.3,
     lng: 134.5,
     sites: [
-      { name: '藍角 (Blue Corner)', region: '帛琉外礁', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 32, info: '使用流鉤掛在礁緣，欣賞數十隻灰礁鯊與拿破崙魚巡游。' },
-      { name: '藍洞 (Blue Holes)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 38, info: '四座相連海底豎井透出壯麗神聖光柱。' },
-      { name: '德國水道 (German Channel)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 25, info: '鬼蝠魟清潔站與大群魚球。' },
-      { name: '大斷層 (Big Drop Off)', region: '貝里琉', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 35, info: '垂直落差數百米的壯觀珊瑚牆。' },
-      { name: '烏龍水道 (Ulong Channel)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 24, info: '高速放流水道盡頭的巨大玫瑰珊瑚園。' },
+      { name: '藍角 (Blue Corner)', region: '帛琉外礁', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 32, info: '使用流鉤掛在礁緣，欣賞數十隻灰礁鯊與拿破崙魚巡游。', lat: 7.136, lng: 134.221, topography: 'steep-wall', builtInSiteId: 'palau-blue-corner' },
+      { name: '藍洞 (Blue Holes)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 38, info: '四座相連海底豎井透出壯麗神聖光柱。', lat: 7.134, lng: 134.229, topography: 'steep-wall' },
+      { name: '德國水道 (German Channel)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 25, info: '鬼蝠魟清潔站與大群魚球。', lat: 7.129, lng: 134.281, topography: 'coral-reef' },
+      { name: '大斷層 (Big Drop Off)', region: '貝里琉', bestSeason: '11月–5月', difficulty: 'OW', maxDepthM: 35, info: '垂直落差數百米的壯觀珊瑚牆。', lat: 7.110, lng: 134.236, topography: 'steep-wall' },
+      { name: '烏龍水道 (Ulong Channel)', region: '帛琉', bestSeason: '11月–5月', difficulty: 'AOW', maxDepthM: 24, info: '高速放流水道盡頭的巨大玫瑰珊瑚園。', lat: 7.289, lng: 134.262, topography: 'coral-reef' },
     ],
   },
   {
@@ -132,11 +154,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 3.2,
     lng: 73.2,
     sites: [
-      { name: '阿里環礁・Maaya Thila', region: '北阿里環礁', bestSeason: '12月–4月', difficulty: 'AOW', maxDepthM: 30, info: '知名夜潛與白天礁鯊、鰺魚風暴聖地。' },
-      { name: '芭環礁・Hanifaru Bay (浮潛/周邊)', region: '芭環礁', bestSeason: '6月–10月', difficulty: 'OW', maxDepthM: 20, info: '西南季風季上百隻鬼蝠魟聚集濾食。' },
-      { name: '南阿里環礁・鯨鯊角', region: '南阿里', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '全年穩定遇見幼年與成年鯨鯊巡游。' },
-      { name: '瓦武環礁・Alimatha 夜潛', region: '瓦武環礁', bestSeason: '12月–4月', difficulty: 'AOW', maxDepthM: 22, info: '數十隻護士鯊與巨型魟魚夜間共舞。' },
-      { name: '福阿穆拉庫 (Fuvahmulah)', region: '南部赤道', bestSeason: '1月–4月', difficulty: 'Deep', maxDepthM: 40, info: '「虎鯊之都」外洋環礁，長尾鯊與遠洋魔鬼魚同框。' },
+      { name: '阿里環礁・Maaya Thila', region: '北阿里環礁', bestSeason: '12月–4月', difficulty: 'AOW', maxDepthM: 30, info: '知名夜潛與白天礁鯊、鰺魚風暴聖地。', lat: 4.075, lng: 72.885, topography: 'coral-reef' },
+      { name: '芭環礁・Hanifaru Bay (浮潛/周邊)', region: '芭環礁', bestSeason: '6月–10月', difficulty: 'OW', maxDepthM: 20, info: '西南季風季上百隻鬼蝠魟聚集濾食。', lat: 5.174, lng: 73.144, topography: 'coral-reef' },
+      { name: '南阿里環礁・鯨鯊角', region: '南阿里', bestSeason: '全年皆宜', difficulty: 'OW', maxDepthM: 25, info: '全年穩定遇見幼年與成年鯨鯊巡游。', lat: 3.479, lng: 72.864, topography: 'coral-reef', builtInSiteId: 'maldives-manta-point' },
+      { name: '瓦武環礁・Alimatha 夜潛', region: '瓦武環礁', bestSeason: '12月–4月', difficulty: 'AOW', maxDepthM: 22, info: '數十隻護士鯊與巨型魟魚夜間共舞。', lat: 3.595, lng: 73.498, topography: 'coral-reef' },
+      { name: '福阿穆拉庫 (Fuvahmulah)', region: '南部赤道', bestSeason: '1月–4月', difficulty: 'Deep', maxDepthM: 40, info: '「虎鯊之都」外洋環礁，長尾鯊與遠洋魔鬼魚同框。', lat: -0.298, lng: 73.424, topography: 'steep-wall' },
     ],
   },
   {
@@ -147,11 +169,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: -18.2,
     lng: 147.6,
     sites: [
-      { name: '大堡礁・Cod Hole 鱈魚洞', region: '昆士蘭', bestSeason: '6月–11月', difficulty: 'OW', maxDepthM: 24, info: '巨型土豆石斑好奇貼近潛水員面鏡。' },
-      { name: '大堡礁・Osprey Reef', region: '珊瑚海', bestSeason: '6月–11月', difficulty: 'AOW', maxDepthM: 40, info: '能見度常達 40 米的遠洋珊瑚礁，鯊魚餵食點。' },
-      { name: 'SS Yongala 永加拉號沈船', region: '湯斯維爾', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 30, info: '百年歷史巨輪沈船，海蛇、牛鯊與魔鬼魚聚集。' },
-      { name: '寧格魯礁・Navy Pier', region: '西澳', bestSeason: '3月–10月', difficulty: 'OW', maxDepthM: 16, info: '碼頭橋墩下密密麻麻的鬚鯊、海龜與魚群。' },
-      { name: '南澳海神海龍棲地 (Rapid Bay)', region: '阿得雷德', bestSeason: '11月–4月', difficulty: 'OW', maxDepthM: 14, info: '尋找世界罕見的葉海龍 (Leafy Seadragon) 聖地。' },
+      { name: '大堡礁・Cod Hole 鱈魚洞', region: '昆士蘭', bestSeason: '6月–11月', difficulty: 'OW', maxDepthM: 24, info: '巨型土豆石斑好奇貼近潛水員面鏡。', lat: -14.663, lng: 145.661, topography: 'coral-reef' },
+      { name: '大堡礁・Osprey Reef', region: '珊瑚海', bestSeason: '6月–11月', difficulty: 'AOW', maxDepthM: 40, info: '能見度常達 40 米的遠洋珊瑚礁，鯊魚餵食點。', lat: -13.866, lng: 146.618, topography: 'steep-wall' },
+      { name: 'SS Yongala 永加拉號沈船', region: '湯斯維爾', bestSeason: '4月–11月', difficulty: 'AOW', maxDepthM: 30, info: '百年歷史巨輪沈船，海蛇、牛鯊與魔鬼魚聚集。', lat: -19.304, lng: 147.624, topography: 'shipwreck' },
+      { name: '寧格魯礁・Navy Pier', region: '西澳', bestSeason: '3月–10月', difficulty: 'OW', maxDepthM: 16, info: '碼頭橋墩下密密麻麻的鬚鯊、海龜與魚群。', lat: -21.821, lng: 114.185, topography: 'coral-reef' },
+      { name: '南澳海神海龍棲地 (Rapid Bay)', region: '阿得雷德', bestSeason: '11月–4月', difficulty: 'OW', maxDepthM: 14, info: '尋找世界罕見的葉海龍 (Leafy Seadragon) 聖地。', lat: -35.524, lng: 138.187, topography: 'kelp-forest' },
     ],
   },
   {
@@ -162,11 +184,11 @@ export const WORLD_DIVE_COUNTRIES: CountryDiveProfile[] = [
     lat: 7.4,
     lng: 151.8,
     sites: [
-      { name: '楚克潟湖・富士川丸 (Fujikawa Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 34, info: '艙內保留零式戰機機身與滿滿軟珊瑚的世界第一沈船墓場。' },
-      { name: '楚克潟湖・平安丸 (Heian Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'Deep', maxDepthM: 36, info: '155 米長潛艇補給艦，魚雷與潛望鏡歷歷在目。' },
-      { name: '楚克・三藩市丸 (San Francisco Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'Tech', maxDepthM: 60, info: '甲板上停放著二戰坦克與水雷的經典深水沈船。' },
-      { name: '雅浦島・Miil Channel', region: '雅浦', bestSeason: '12月–4月', difficulty: 'OW', maxDepthM: 22, info: '清澈水道內的鬼蝠魟清潔站與交配儀式。' },
-      { name: '雅浦島・Vertigo 鯊魚點', region: '雅浦', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 28, info: '高密度灰礁鯊與黑鰭鯊群聚巡游。' },
+      { name: '楚克潟湖・富士川丸 (Fujikawa Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 34, info: '艙內保留零式戰機機身與滿滿軟珊瑚的世界第一沈船墓場。', lat: 7.345, lng: 151.882, topography: 'shipwreck', builtInSiteId: 'truk-shipwreck' },
+      { name: '楚克潟湖・平安丸 (Heian Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'Deep', maxDepthM: 36, info: '155 米長潛艇補給艦，魚雷與潛望鏡歷歷在目。', lat: 7.386, lng: 151.855, topography: 'shipwreck' },
+      { name: '楚克・三藩市丸 (San Francisco Maru)', region: '楚克', bestSeason: '全年皆宜', difficulty: 'Tech', maxDepthM: 60, info: '甲板上停放著二戰坦克與水雷的經典深水沈船。', lat: 7.367, lng: 151.902, topography: 'shipwreck' },
+      { name: '雅浦島・Miil Channel', region: '雅浦', bestSeason: '12月–4月', difficulty: 'OW', maxDepthM: 22, info: '清澈水道內的鬼蝠魟清潔站與交配儀式。', lat: 9.546, lng: 138.071, topography: 'coral-reef' },
+      { name: '雅浦島・Vertigo 鯊魚點', region: '雅浦', bestSeason: '全年皆宜', difficulty: 'AOW', maxDepthM: 28, info: '高密度灰礁鯊與黑鰭鯊群聚巡游。', lat: 9.512, lng: 138.062, topography: 'steep-wall' },
     ],
   },
   {

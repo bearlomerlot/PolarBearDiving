@@ -1359,7 +1359,7 @@ export const App: React.FC = () => {
         if (maskClearCooldownRef.current > 0) {
           maskClearCooldownRef.current = Math.max(0, maskClearCooldownRef.current - dt);
         } else if (maskStageRef.current === 'none') {
-          const fogRate = (0.0020 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
+          const fogRate = 0.0020 * dt * gearBonuses.maskFogResistMult;
           maskFogRef.current = Math.min(0.78, maskFogRef.current + fogRate);
           if (maskFogRef.current >= 0.14) {
             maskStageRef.current = 'fog-crack';
@@ -1376,7 +1376,7 @@ export const App: React.FC = () => {
             audioHaptics.triggerHaptic([55, 30, 55]);
           }
         } else if (maskStageRef.current === 'fog-crack') {
-          const fogRate = (0.0018 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
+          const fogRate = 0.0018 * dt * gearBonuses.maskFogResistMult;
           maskFogRef.current = Math.min(0.78, maskFogRef.current + fogRate);
         } else if (maskStageRef.current.startsWith('flood-')) {
           maskFloodRef.current = Math.min(0.84, maskFloodRef.current + dt * 0.02);
@@ -2391,12 +2391,38 @@ export const App: React.FC = () => {
           audioHaptics.playExhaleBubbles();
           audioHaptics.triggerHaptic([30, 20]);
           if (st === 'fog-crack') {
-            maskFogRef.current = 0.42;
-            maskFloodRef.current = 0.28;
-            maskStageRef.current = 'fog-exhale';
-            setMaskFogLevel(0.42);
-            setMaskFloodLevel(0.28);
-            setMaskClearStage('fog-exhale');
+            const bonuses = computeGearBonuses(progression);
+            if (bonuses.instantDefog) {
+              const pts = Math.round(100 * bonuses.scoreMult);
+              maskFogRef.current = 0;
+              maskFloodRef.current = 0;
+              maskStageRef.current = 'none';
+              maskClearCooldownRef.current = 180;
+              setMaskFogLevel(0);
+              setMaskFloodLevel(0);
+              setMaskClearStage('none');
+              scoreRef.current += pts;
+              setScore(Math.round(scoreRef.current));
+              audioHaptics.playDiscoveryChime();
+              showToast(
+                lang === 'en'
+                  ? `✨ Instant anti-fog clear complete! (+${pts} pts)`
+                  : lang === 'fr'
+                    ? `✨ Désembuage instantané terminé ! (+${pts} pts)`
+                    : lang === 'ja'
+                      ? `✨ 防曇ギアで一瞬クリア完了！(+${pts} pts)`
+                      : lang === 'zh-CN'
+                        ? `✨ 已使用防雾装备一键快速除雾！(+${pts} 分)`
+                        : `✨ 已使用防霧裝備一鍵快速除霧！(+${pts} 分)`
+              );
+            } else {
+              maskFogRef.current = 0.42;
+              maskFloodRef.current = 0.28;
+              maskStageRef.current = 'fog-exhale';
+              setMaskFogLevel(0.42);
+              setMaskFloodLevel(0.28);
+              setMaskClearStage('fog-exhale');
+            }
           } else if (st === 'fog-exhale') {
             const pts = Math.round(100 * computeGearBonuses(progression).scoreMult);
             maskFogRef.current = 0;

@@ -101,12 +101,14 @@ export async function createInlinedDiverInstance(
               name: cloned.name,
               color: '#d8f3ff',
               transparent: true,
-              opacity: 0.16,
+              opacity: 0.14,
               roughness: 0.02,
-              metalness: 0.05,
+              metalness: 0.04,
+              ior: 1.52,
               clearcoat: 1.0,
-              clearcoatRoughness: 0.02,
-              reflectivity: 0.92,
+              clearcoatRoughness: 0.015,
+              reflectivity: 0.95,
+              envMapIntensity: 1.35,
               depthWrite: false,
             });
           } else if (cloned.name.includes('WetsuitMat')) {
@@ -118,8 +120,9 @@ export async function createInlinedDiverInstance(
           } else if (cloned.name.includes('HairMat')) {
             cloned.roughness = 0.80;
           } else if (/(Tank|Metal|Chrome|Buckle)/i.test(cloned.name)) {
-            cloned.metalness = 0.80;
-            cloned.roughness = 0.24;
+            cloned.metalness = 0.88;
+            cloned.roughness = 0.19;
+            cloned.envMapIntensity = 1.25;
           }
           return cloned;
         });

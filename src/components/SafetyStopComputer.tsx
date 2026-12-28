@@ -441,26 +441,49 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                         boxShadow: '0 10px 28px rgba(0,0,0,0.48)',
                       }}
                     >
-                      <img
-                        key={`smb-${frameIdx}`}
-                        src={`./images/animations/smb_deploy_${frameIdx}.jpg`}
-                        alt="DSMB deployment"
-                        onError={(e) => {
-                          const img = e.currentTarget as HTMLImageElement;
-                          if (!img.dataset.fallback) {
-                            img.dataset.fallback = '1';
-                            img.src = './images/encyclopedia/shark.jpg';
-                          }
-                        }}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          opacity: 0.42,
-                          transform: `scale(${(1 + p * 0.1).toFixed(3)})`,
-                          display: 'block',
-                        }}
-                      />
+                      {[1, 2, 3].map((idx) => {
+                        const localP =
+                          idx === 1
+                            ? p < 0.34
+                              ? 1
+                              : Math.max(0, 1 - (p - 0.34) / 0.14)
+                            : idx === 2
+                              ? p < 0.24
+                                ? 0
+                                : p < 0.38
+                                  ? (p - 0.24) / 0.14
+                                  : p < 0.66
+                                    ? 1
+                                    : Math.max(0, 1 - (p - 0.66) / 0.14)
+                              : p < 0.58
+                                ? 0
+                                : Math.min(1, (p - 0.58) / 0.14);
+                        return (
+                          <img
+                            key={`smb-${idx}`}
+                            src={`./images/animations/smb_deploy_${idx}.jpg`}
+                            alt="DSMB deployment"
+                            onError={(e) => {
+                              const img = e.currentTarget as HTMLImageElement;
+                              if (!img.dataset.fallback) {
+                                img.dataset.fallback = '1';
+                                img.src = idx === 3 ? './images/animations/smb_deploy_2.jpg' : './images/encyclopedia/shark.jpg';
+                              }
+                            }}
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              opacity: localP * 0.72,
+                              transform: `scale(${(1 + p * 0.12).toFixed(3)})`,
+                              transition: 'opacity 0.18s linear',
+                              display: 'block',
+                            }}
+                          />
+                        );
+                      })}
                       {/* Animated Snell's Window Surface Glow */}
                       <div
                         style={{
