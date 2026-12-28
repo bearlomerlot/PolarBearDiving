@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
-  Camera,
   Clock,
   Compass,
   Eye,
@@ -46,10 +45,8 @@ interface DiveHUDProps {
   photoCount?: number;
   onOpenPhotoGallery?: () => void;
   gyroEnabled: boolean;
-  arCameraEnabled?: boolean;
   showYouTubeRef: boolean;
   qualityMode: 'high' | 'eco';
-  proViewMode: boolean;
   cleanPhotoMode?: boolean;
   unitSystem?: UnitSystem;
   onToggleUnitSystem?: () => void;
@@ -73,10 +70,8 @@ interface DiveHUDProps {
   multiplayer: MultiplayerSnapshot;
   onLeaveRoom: () => void;
   onToggleGyro: () => void;
-  onToggleArCamera?: () => void;
   onToggleYouTubeRef: () => void;
   onToggleQuality: () => void;
-  onToggleProView: () => void;
   onToggleCleanPhoto?: () => void;
   onCyclePhotoFilter: () => void;
   onToggleFullscreen: () => void;
@@ -104,10 +99,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   photoCount = 0,
   onOpenPhotoGallery,
   gyroEnabled,
-  arCameraEnabled = false,
   showYouTubeRef,
   qualityMode,
-  proViewMode,
   cleanPhotoMode = false,
   unitSystem = 'metric',
   onToggleUnitSystem,
@@ -131,10 +124,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   multiplayer,
   onLeaveRoom,
   onToggleGyro,
-  onToggleArCamera,
   onToggleYouTubeRef,
   onToggleQuality,
-  onToggleProView,
   onToggleCleanPhoto,
   onCyclePhotoFilter,
   onToggleFullscreen,
@@ -217,7 +208,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   return (
     <div className={`dive-hud compact-hud-root ${colorblindMode ? 'colorblind-mode' : ''} ${physics.isNightDive ? 'night-vision-hud' : ''}`}>
       {/* Unified Compact Graphical Top Bar */}
-      <div className="compact-hud-bar" style={proViewMode ? { opacity: 0.62, transition: 'opacity 0.2s' } : undefined}>
+      <div className="compact-hud-bar">
         {/* Left: Compass + Core Dive Metrics (Graphical, minimal text) */}
         <div className="compact-hud-metrics">
           {/* Rotating SVG Dive Compass with Current + Anchor Waypoint */}
@@ -335,12 +326,10 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             </span>
           </div>
 
-          {!proViewMode && (
-            <div className="compact-chip hide-xs" title={`Water Temp ${formatTemp(physics.waterTempC, unitSystem)} · Current ${currentDir}`}>
-              <Thermometer size={12} color="#7dd3fc" />
-              <strong>{formatTemp(physics.waterTempC, unitSystem)}</strong>
-            </div>
-          )}
+          <div className="compact-chip hide-xs" title={`Water Temp ${formatTemp(physics.waterTempC, unitSystem)} · Current ${currentDir}`}>
+            <Thermometer size={12} color="#7dd3fc" />
+            <strong>{formatTemp(physics.waterTempC, unitSystem)}</strong>
+          </div>
         </div>
 
         {/* Right: Compact Icon Actions (Draggable/Scrollable in Portrait) + Pinned End Dive */}
@@ -394,8 +383,6 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             <Compass size={13} />
           </button>
 
-          {!proViewMode && (
-            <>
               <button
                 type="button"
                 className={`hud-pill compact-pill ${qualityMode === 'high' ? 'active' : ''}`}
@@ -422,17 +409,6 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               >
                 <Smartphone size={13} />
               </button>
-              {onToggleArCamera && (
-                <button
-                  type="button"
-                  className={`hud-pill compact-pill ${arCameraEnabled ? 'active' : ''}`}
-                  onClick={onToggleArCamera}
-                  title={getExtraUiForT(t).arHudBtn}
-                >
-                  <Camera size={13} />
-                  <span>AR</span>
-                </button>
-              )}
               {site.panorama.youtubeVideoId && (
                 <button
                   type="button"
@@ -446,44 +422,33 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
               <button type="button" className="hud-pill compact-pill" onClick={onToggleFullscreen} title="Fullscreen">
                 <span>⛶</span>
               </button>
-          <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title={getExtraUiForT(t).briefingTitle}>
-            <span>📋</span>
-          </button>
-          {onBuddySignal && (
-            <button
-              type="button"
-              className={`hud-pill compact-pill ${signalsOpen ? 'active' : ''}`}
-              onClick={() => setSignalsOpen((v) => !v)}
-              title={getExtraUiForT(t).signalsBtnTitle}
-            >
-              <span>🖐️</span>
-            </button>
-          )}
-          <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
-            <span>?</span>
-          </button>
-          {onPadiSkillExam && (
-            <button
-              type="button"
-              className={`hud-pill compact-pill ${padiExamDone ? 'active' : ''}`}
-              style={padiExamDone ? { opacity: 0.65 } : undefined}
-              onClick={onPadiSkillExam}
-              title={getExtraUiForT(t).padiSkillTitle}
-            >
-              <span>{padiExamDone ? getExtraUiForT(t).padiSkillDone : getExtraUiForT(t).padiSkillTodo}</span>
-            </button>
-          )}
-            </>
-          )}
-
-          <button
-            type="button"
-            className={`hud-pill compact-pill ${proViewMode ? 'active' : ''}`}
-            onClick={onToggleProView}
-            title="Pro View"
-          >
-            <Eye size={13} />
-          </button>
+              <button type="button" className="hud-pill compact-pill" onClick={() => setBriefOpen((v) => !v)} title={getExtraUiForT(t).briefingTitle}>
+                <span>📋</span>
+              </button>
+              {onBuddySignal && (
+                <button
+                  type="button"
+                  className={`hud-pill compact-pill ${signalsOpen ? 'active' : ''}`}
+                  onClick={() => setSignalsOpen((v) => !v)}
+                  title={getExtraUiForT(t).signalsBtnTitle}
+                >
+                  <span>🖐️</span>
+                </button>
+              )}
+              <button type="button" className="hud-pill compact-pill" onClick={onOpenTutorial} title={t.ui.tutBtn}>
+                <span>?</span>
+              </button>
+              {onPadiSkillExam && (
+                <button
+                  type="button"
+                  className={`hud-pill compact-pill ${padiExamDone ? 'active' : ''}`}
+                  style={padiExamDone ? { opacity: 0.65 } : undefined}
+                  onClick={onPadiSkillExam}
+                  title={getExtraUiForT(t).padiSkillTitle}
+                >
+                  <span>{padiExamDone ? getExtraUiForT(t).padiSkillDone : getExtraUiForT(t).padiSkillTodo}</span>
+                </button>
+              )}
           {onToggleCleanPhoto && (
             <button
               type="button"
@@ -564,13 +529,8 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             )}
           </div>
         )}
-        {(lunarPhaseLabel || bountyTargetName || arCameraEnabled) && (
+        {(lunarPhaseLabel || bountyTargetName) && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {arCameraEnabled && (
-              <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(14,116,144,0.88)', border: '1px solid rgba(56,189,248,0.75)', color: '#e0f2fe', fontSize: '0.66rem', fontWeight: 700 }}>
-                📷 {getExtraUiForT(t).arLiveBadge}
-              </span>
-            )}
             {lunarPhaseLabel && (
               <span style={{ padding: '2px 7px', borderRadius: 999, background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.32)', color: '#cbd5e1', fontSize: '0.66rem' }}>
                 {lunarPhaseLabel}
@@ -591,7 +551,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
             </span>
           </div>
         )}
-        {!proViewMode && buddyDistanceM < 12.0 && (
+        {buddyDistanceM < 12.0 && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', pointerEvents: 'auto' }}>
             <button
               type="button"

@@ -28,7 +28,6 @@ interface TouchControlsProps {
   onGpsSimulateAdvance: (meters: number) => void;
   onGpsSetDirection: (dir: 1 | -1) => void;
   photoCount: number;
-  proViewMode: boolean;
   flashlightBattery: number;
   dpvBattery: number;
   useJoystick?: boolean;
@@ -54,7 +53,6 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onGpsSimulateAdvance,
   onGpsSetDirection,
   photoCount,
-  proViewMode,
   flashlightBattery,
   dpvBattery,
   useJoystick = false,
@@ -141,10 +139,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       )}
 
       {/* TOP-LEFT: Instant Camera Shutter + Underwater Flashlight (with icon-integrated battery) + 3rd-Person Cam */}
-      <div
-        className="top-left-tools"
-        style={proViewMode ? { opacity: 0.48, transition: 'opacity 0.2s' } : undefined}
-      >
+      <div className="top-left-tools">
         <button
           type="button"
           className="touch-btn mini-tool-btn"
@@ -215,7 +210,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         )}
       </div>
 
-      <div className="touch-controls-layer" style={proViewMode ? { opacity: 0.36, transition: 'opacity 0.2s' } : undefined}>
+      <div className="touch-controls-layer">
         {/* LEFT SIDE: Left-Thumb Up / Down (BCD + / BCD −) */}
         <div className="control-zone left-zone">
           <div className="bcd-meter">

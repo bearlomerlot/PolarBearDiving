@@ -112,3 +112,7 @@
 - **Android APK:** `cap sync android` + `gradlew assembleDebug --no-daemon` succeeded (`BUILD SUCCESSFUL in 2m 29s`). Output: `releases/PolarBearDiving_v.5.5.0.apk` (56,820,271 bytes), copied to `dist-standalone/PolarBearDiving.apk` and OneDrive Desktop.
 - **ADB Check:** `adb devices` reported 0 physical devices attached.
 - **GitHub Push & Release:** Pushing `main`, tag `v5.5.0`, `gh-pages`, and GitHub Release `v5.5.0` with APK assets — completing 16 consecutive zero-error overnight releases (`v4.0.0` → `v5.5.0`).
+
+## 2026-12-28 09:55 (+09:00) — `v.5.6.0` Build, APK & GitHub Deployment
+- **Items 1–5 Completed:** DoubleSide steep-wall/cliff terrain (fixing backface holes) + glossy spherical bubbles; removed AR Camera Preview & HUD AR overlay; merged Dive Coins into Gear Shop + redesigned Home Screen 4-action Primary Hub & Secondary Utility Strip; removed unused HUD dim/gray (`proViewMode`) button.
+- **Verification:** `tsc -b`, `vite build`, `test-dive-engines.mjs`, `verify-release.mjs`, `check-i18n.mjs`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.6.0` + `gh-pages` + GitHub Release `v5.6.0`.

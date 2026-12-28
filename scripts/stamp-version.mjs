@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v5.5.0 隔夜自動進化總體檢完結版：擴充環境物理引擎（溫躍層降溫、暴風雨／夜潛照度衰減與海流方位）自動化單元測試，並更新桌面快捷鍵提示列',
-  '完成自 v4.0.0 至 v5.5.0 連續 16 輪零報錯自動化編譯、測試、GitHub Pages 與 Android APK 發佈',
+  'v5.6.0 地形破圖與介面大掃除：修復陡峭山壁／斜坡背面破圖（DoubleSide）並將吐氣泡泡升級為圓潤光澤球體；移除無實質用途的 AR 功能與一鍵將 HUD 按鈕列變灰（Pro View）功能',
+  '以 UI 工程師視角重整首頁：將潛水幣與裝備商店整併為單一入口，分層為 4 大核心探索卡片與精簡次要工具列',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v5.5.0 隔夜自动进化总体验收版：扩充环境物理引擎（温跃层降温、暴风雨／夜潜照度衰减与海流方位）自动化单元测试，并更新桌面快捷键提示栏',
-    '完成自 v4.0.0 至 v5.5.0 连续 16 轮零报错自动化编译、测试、GitHub Pages 与 Android APK 发布',
+    'v5.6.0 地形破图与界面大扫除：修复陡峭山壁／斜坡背面破图（DoubleSide）并将吐气泡泡升级为圆润光泽球体；移除无实质用途的 AR 功能与一键将 HUD 按钮栏变灰（Pro View）功能',
+    '以 UI 工程师视角重整首页：将潜水币与装备商店合并为单一入口，分层为 4 大核心探索卡片与精简次要工具栏',
   ],
   ja: [
-    'v5.5.0 夜間自動進化・最終総点検版：環境物理エンジン（サーモクライン水温低下・荒天／夜間照度減衰・方位ラベル）の自動テストを拡充し、PCショートカット案内を更新',
-    'v4.0.0〜v5.5.0 の連続16ラウンドをエラーゼロでWeb・GitHub Pages・Android APKへ完全デプロイ',
+    'v5.6.0 地形背面欠け修正＆UI刷新：急斜面・崖背面のポリゴン抜けを修正し気泡を滑らかな球体へ改善。不要なAR機能とHUD半透明化ボタンを削除',
+    'UI設計を再構築：ダイブコインとショップを1つに統合し、ホーム画面を4大主要ボタン＋補助バーへ整理',
   ],
   en: [
-    'v5.5.0 Overnight Evolution Final Polish: expanded automated unit tests to cover environmentEngine (thermocline cooling, storm/night lighting, compass bearings) and updated desktop hotkey hint strip',
-    'Completed 16 consecutive zero-error Web, GitHub Pages, and Android APK releases from v4.0.0 through v5.5.0',
+    'v5.6.0 Steep-Wall Backface Fix & UI Overhaul: eliminated cliff/slope backface holes with DoubleSide terrain materials, upgraded exhale bubbles to glossy spheres, and removed gimmicky AR & HUD dim (Pro View) toggle',
+    'Redesigned Home Screen hierarchy: merged Dive Coins + Gear Shop into one unified button inside a clean 4-action primary grid + compact secondary utility bar',
   ],
   fr: [
-    'v5.5.0 Finition Finale Évolution Nocturne : tests unitaires étendus à environmentEngine (thermocline, éclairage tempête/nuit, caps) et barre de raccourcis bureau mise à jour',
-    '16 versions consécutives sans erreur de v4.0.0 à v5.5.0 déployées sur Web, GitHub Pages et APK Android',
+    'v5.6.0 Correction des parois & refonte UI : suppression des trous sur les falaises (DoubleSide), bulles lisses brillantes, retrait de l’AR inutile et du mode HUD grisé',
+    'Accueil repensé : fusion des pièces et de la boutique en un bouton unifié avec une grille claire à 4 actions principales',
   ],
 };
 

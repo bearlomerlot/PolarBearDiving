@@ -89,8 +89,6 @@ interface DiveSceneCanvasProps {
   speciesList: SpawnedSpeciesInstance[];
   weather?: WeatherType;
   gyroEnabled: boolean;
-  arCameraEnabled?: boolean;
-  onArFallback?: () => void;
   batterySaver?: boolean;
   thirdPerson?: boolean;
   wetsuitColorHex?: string;
@@ -184,7 +182,7 @@ function buildOceanEnvironmentGroup(
     roughness: 0.92,
     metalness: 0.0,
     vertexColors: true,
-    side: THREE.FrontSide,
+    side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: 2,
     polygonOffsetUnits: 2,
@@ -212,7 +210,7 @@ function buildOceanEnvironmentGroup(
               if (m instanceof THREE.MeshStandardMaterial) {
                 m.roughness = Math.max(m.roughness, 0.78);
                 m.metalness = Math.min(m.metalness, 0.12);
-                m.side = THREE.FrontSide;
+                m.side = THREE.DoubleSide;
                 applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28);
               }
             }
@@ -298,7 +296,7 @@ function buildOceanEnvironmentGroup(
     roughnessMap: rockPbr.roughnessMap,
     roughness: 0.9,
     metalness: 0.0,
-    side: THREE.FrontSide,
+    side: THREE.DoubleSide,
   });
   if (uwUniforms) applyBeerLambertUnderwaterShader(rockBaseMat, uwUniforms, 0.24);
 
@@ -729,6 +727,7 @@ function buildOceanEnvironmentGroup(
         if (m instanceof THREE.MeshStandardMaterial) {
           m.roughness = Math.max(m.roughness, 0.8);
           m.metalness = Math.min(m.metalness, 0.1);
+          m.side = THREE.DoubleSide;
           applyBeerLambertUnderwaterShader(m, uwUniforms, caustics);
         }
       }
@@ -1478,8 +1477,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   speciesList,
   weather = 'sunny',
   gyroEnabled,
-  arCameraEnabled = false,
-  onArFallback,
   batterySaver = false,
   thirdPerson = false,
   wetsuitColorHex = '#0f172a',
@@ -1515,76 +1512,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   gyroEnabledRef.current = gyroEnabled;
   const weatherRef = useRef<WeatherType>(weather);
   weatherRef.current = weather;
-  const arVideoRef = useRef<HTMLVideoElement | null>(null);
-  const arStreamActiveRef = useRef<boolean>(false);
-  const onArFallbackRef = useRef(onArFallback);
-  onArFallbackRef.current = onArFallback;
 
-  const [arFeedReady, setArFeedReady] = useState(false);
   const [maskColdFog, setMaskColdFog] = useState(false);
   const [dropletWaveKey, setDropletWaveKey] = useState(0);
   const wasDeepForMaskRef = useRef(false);
   const maskColdFogRef = useRef(false);
-
-  // Web + Android WebView AR Camera feed lifecycle with graceful fallback
-  useEffect(() => {
-    if (!arCameraEnabled) {
-      arStreamActiveRef.current = false;
-      setArFeedReady(false);
-      if (arVideoRef.current) {
-        arVideoRef.current.srcObject = null;
-      }
-      return;
-    }
-
-    let cancelledAr = false;
-    let stream: MediaStream | null = null;
-
-    const startArCamera = async () => {
-      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-        arStreamActiveRef.current = false;
-        setArFeedReady(false);
-        onArFallbackRef.current?.();
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (cancelledAr) {
-          stream.getTracks().forEach((tr) => tr.stop());
-          return;
-        }
-        if (arVideoRef.current) {
-          arVideoRef.current.srcObject = stream;
-          await arVideoRef.current.play().catch(() => {});
-        }
-        arStreamActiveRef.current = true;
-        setArFeedReady(true);
-      } catch {
-        if (!cancelledAr) {
-          arStreamActiveRef.current = false;
-          setArFeedReady(false);
-          onArFallbackRef.current?.();
-        }
-      }
-    };
-
-    startArCamera();
-
-    return () => {
-      cancelledAr = true;
-      arStreamActiveRef.current = false;
-      setArFeedReady(false);
-      if (stream) {
-        stream.getTracks().forEach((tr) => tr.stop());
-      }
-      if (arVideoRef.current) {
-        arVideoRef.current.srcObject = null;
-      }
-    };
-  }, [arCameraEnabled]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -1605,10 +1537,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
     const renderer = new THREE.WebGLRenderer({
       antialias: qCfg.antialias,
-      alpha: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setClearColor(0x020617, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, Math.min(2.0, qCfg.maxPixelRatio)));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2001,17 +1932,19 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Exhale 3D rising bubbles (upgraded with bubbles_2.glb + iridescent rim sheen)
+    // Exhale 3D rising bubbles (smooth glossy spheres instead of low-poly hexagonal GLB)
     const exhaleCount = 48;
-    const fallbackExhaleGeo = new THREE.SphereGeometry(0.025, 8, 8);
-    const exhaleMat = new THREE.MeshStandardMaterial({
+    const fallbackExhaleGeo = new THREE.SphereGeometry(0.044, 16, 12);
+    const exhaleMat = new THREE.MeshPhysicalMaterial({
       color: '#e0f2fe',
-      emissive: '#7dd3fc',
-      emissiveIntensity: 0.28,
-      roughness: 0.06,
-      metalness: 0.18,
+      emissive: '#38bdf8',
+      emissiveIntensity: 0.16,
+      roughness: 0.04,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.56,
     });
     const exhaleBubbles: { mesh: THREE.Mesh; life: number; vx: number; vy: number; vz: number }[] = [];
     for (let i = 0; i < exhaleCount; i++) {
@@ -2020,25 +1953,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       scene.add(m);
       exhaleBubbles.push({ mesh: m, life: 0, vx: 0, vy: 0, vz: 0 });
     }
-    tryExtractMarineGlbGeometry('bubbles2', true).then((bGeo) => {
-      if (!bGeo || cancelled) return;
-      const g = bGeo.clone();
-      g.computeBoundingBox();
-      const bb = g.boundingBox;
-      const sz = new THREE.Vector3();
-      const ctr = new THREE.Vector3();
-      if (bb) {
-        bb.getSize(sz);
-        bb.getCenter(ctr);
-      }
-      const maxE = Math.max(sz.x, sz.y, sz.z, 0.001);
-      const scale = 0.11 / maxE;
-      g.translate(-ctr.x, -ctr.y, -ctr.z);
-      g.scale(scale, scale, scale);
-      exhaleBubbles.forEach((b) => {
-        b.mesh.geometry = g;
-      });
-    });
 
     // Wave-swept seabed sand wisps (底層隨海波揚起的砂石微粒)
     const sandWispCount = qualityMode === 'high' ? 95 : 48;
@@ -3909,11 +3823,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         }
       });
 
-      const arOn = arStreamActiveRef.current;
-      panoSphere.visible = !arOn;
-      renderer.setClearAlpha(arOn ? 0 : 1);
-
-      if (composer && !batterySaver && !arOn) {
+      if (composer && !batterySaver) {
         composer.render();
       } else {
         renderer.render(scene, camera);
@@ -4068,35 +3978,6 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
   return (
     <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#020617' }}>
-      {arCameraEnabled && (
-        <video
-          ref={arVideoRef}
-          autoPlay
-          playsInline
-          muted
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: arFeedReady ? 1 : 0,
-            transition: 'opacity 0.3s ease',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-      {arCameraEnabled && arFeedReady && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            pointerEvents: 'none',
-            background: 'linear-gradient(180deg, rgba(14,116,144,0.22) 0%, rgba(2,132,199,0.14) 55%, rgba(3,7,18,0.34) 100%)',
-          }}
-        />
-      )}
       <div
         ref={mountRef}
         className="scene-canvas-mount"

@@ -1,5 +1,11 @@
 # Changelog
 
+## [v.5.6.0] - 2026-12-28
+### Steep-Wall Backface Fix, Smooth Bubbles, AR/Dim-HUD Removal & Home UI Redesign
+- **Eliminated Steep-Wall Backface Holes (`DiveSceneCanvas.tsx`):** Restored `THREE.DoubleSide` on `seabedMat`, site terrain GLBs, `rockBaseMat`, and cave/terrain optics while keeping `polygonOffset` & tuned shadow bias; replaced faceted hexagonal exhale bubbles with smooth glossy spheres.
+- **Removed Impractical AR & Dim-HUD Controls (`PreDiveSetup.tsx`, `DiveHUD.tsx`, `App.tsx`):** Removed AR preview/overlay modes and the unused "Pro View" HUD-dimming button.
+- **Home Screen UI/UX Redesign (`PreDiveSetup.tsx`):** Merged Dive Coins + Gear/Lens Shop into a single unified button and reorganized the 10 cluttered buttons into a 4-button Primary Hub + compact Secondary Utility Strip.
+
 ## [v.5.5.0] - 2026-12-28
 ### Overnight Evolution Final QA Audit & Environment Engine Tests
 - **Environment Engine Unit Tests (`scripts/test-dive-engines.mjs`):** Added automated assertions for `computeLightingState` (day/storm/night attenuation), `computeWaterTemperatureC` (thermocline drop), and `formatDirectionLabel`.

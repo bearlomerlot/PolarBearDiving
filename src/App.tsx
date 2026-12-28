@@ -268,7 +268,6 @@ export const App: React.FC = () => {
   const [colorblindMode, setColorblindMode] = useState(false);
   const [useJoystick, setUseJoystick] = useState(false);
   const [thirdPerson, setThirdPerson] = useState(false);
-  const [arCameraEnabled, setArCameraEnabled] = useState(false);
   const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(loadUnitSystem);
   const [photoGalleryOpen, setPhotoGalleryOpen] = useState(false);
@@ -276,7 +275,6 @@ export const App: React.FC = () => {
   const lastTrailSampleSecRef = useRef<number>(-10);
   useEffect(() => {
     if (mode !== 'diving') {
-      setArCameraEnabled(false);
       setCleanPhotoMode(false);
       setPhotoGalleryOpen(false);
     } else {
@@ -429,7 +427,6 @@ export const App: React.FC = () => {
   );
   const [capturedPhotos, setCapturedPhotos] = useState<string[]>([]);
   const [headingDeg, setHeadingDeg] = useState<number>(0);
-  const [proViewMode, setProViewMode] = useState<boolean>(false);
   const [photoFilter, setPhotoFilter] = useState<PhotoFilterMode>('natural');
   const [rescueState, setRescueState] = useState<RescueTrainingState>({
     stage: 'idle',
@@ -1627,34 +1624,6 @@ export const App: React.FC = () => {
     showToast(nextGyro ? ex.gyroOnToast : ex.gyroOffToast);
   };
 
-  const handleToggleArCamera = async () => {
-    const nextAr = !arCameraEnabled;
-    setArCameraEnabled(nextAr);
-    if (nextAr) {
-      const devOrient = DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      if (!gyroEnabled) {
-        if (typeof devOrient?.requestPermission === 'function') {
-          try {
-            const res = await devOrient.requestPermission();
-            if (res === 'granted') setGyroEnabled(true);
-          } catch {
-            // keep drag look if iOS gyro denied
-          }
-        } else {
-          setGyroEnabled(true);
-        }
-      }
-      showToast(getExtraUi(lang).arActiveToast);
-    }
-  };
-
-  const handleArFallback = useCallback(() => {
-    setArCameraEnabled(false);
-    showToast(getExtraUi(lang).arFallbackToast);
-  }, [lang, showToast]);
-
   if (mode === 'setup') {
     const capWin =
       typeof window !== 'undefined'
@@ -2117,8 +2086,6 @@ export const App: React.FC = () => {
           speciesList={speciesList}
           weather={plan.weather}
           gyroEnabled={gyroEnabled}
-          arCameraEnabled={arCameraEnabled}
-          onArFallback={handleArFallback}
           batterySaver={batterySaver}
           thirdPerson={thirdPerson}
           wetsuitColorHex={progression.wetsuitColorHex}
@@ -2168,10 +2135,8 @@ export const App: React.FC = () => {
         photoCount={capturedPhotos.length}
         onOpenPhotoGallery={() => setPhotoGalleryOpen(true)}
         gyroEnabled={gyroEnabled}
-        arCameraEnabled={arCameraEnabled}
         showYouTubeRef={showYouTubeRef}
         qualityMode={qualityMode}
-        proViewMode={proViewMode}
         cleanPhotoMode={cleanPhotoMode}
         unitSystem={unitSystem}
         onToggleUnitSystem={() => {
@@ -2247,10 +2212,8 @@ export const App: React.FC = () => {
         multiplayer={multiplayer}
         onLeaveRoom={handleLeaveRoom}
         onToggleGyro={handleToggleGyro}
-        onToggleArCamera={handleToggleArCamera}
         onToggleYouTubeRef={() => setShowYouTubeRef((v) => !v)}
         onToggleQuality={() => setQualityMode((q) => (q === 'high' ? 'eco' : 'high'))}
-        onToggleProView={() => setProViewMode((v) => !v)}
         onToggleCleanPhoto={() => setCleanPhotoMode((v) => !v)}
         onCyclePhotoFilter={() => {
           const order: PhotoFilterMode[] = ['natural', 'red-filter', 'vivid'];
@@ -2433,7 +2396,6 @@ export const App: React.FC = () => {
         onGpsSimulateAdvance={(m) => gpsControllerRef.current?.simulateGpsAdvance(m)}
         onGpsSetDirection={(dir) => gpsControllerRef.current?.setForwardDirection(dir)}
         photoCount={capturedPhotos.length}
-        proViewMode={proViewMode}
         flashlightBattery={physics.flashlightBattery}
         dpvBattery={physics.dpvBattery}
         useJoystick={useJoystick}

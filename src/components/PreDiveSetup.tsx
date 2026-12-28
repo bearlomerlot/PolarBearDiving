@@ -189,9 +189,6 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
   const [adminOpen, setAdminOpen] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [emailSentMsg, setEmailSentMsg] = useState('');
-  const [arPreviewOpen, setArPreviewOpen] = useState(false);
-  const [arStatus, setArStatus] = useState('');
-  const arVideoRef = React.useRef<HTMLVideoElement | null>(null);
   const [roomInput, setRoomInput] = useState(multiplayer.roomCode || '');
   const [fbCfg, setFbCfg] = useState<FirebaseRoomConfig>(firebaseConfig);
   const [showFbCfg, setShowFbCfg] = useState(false);
@@ -361,12 +358,89 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
             {ex.offlineReadyLabel}
           </span>
         </div>
-        <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {/* Redesigned Primary Exploration & Prep Hub (4 Core Actions, Unified Shop + Coins) */}
+        <div
+          style={{
+            marginTop: 12,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 8,
+            maxWidth: 760,
+            marginLeft: 'auto',
+            marginRight: 'auto',
+          }}
+        >
           <button
             type="button"
             className="chip-btn active"
+            onClick={() => setSettingsOpen(true)}
+            style={{
+              padding: '10px 14px',
+              fontSize: '0.88rem',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <span>🛒 {ex.gearSettingsBtn.replace(/^⚙️\s*/, '')}</span>
+            {progression && (
+              <span
+                style={{
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  background: 'rgba(250, 204, 21, 0.22)',
+                  border: '1px solid rgba(250, 204, 21, 0.55)',
+                  color: '#fef08a',
+                  fontSize: '0.76rem',
+                }}
+              >
+                🪙 {progression.diveCoins}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setLogbookOpen(true)}
+            style={{ padding: '10px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {t.ui.logbookBtn} ({logbook.length})
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setEncyclopediaOpen(true)}
+            style={{ padding: '10px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {getExtraUi(lang).encyclopediaBtnShort}
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setWorldMapOpen(true)}
+            style={{ padding: '10px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+          >
+            {getExtraUi(lang).worldMapBtnShort}
+          </button>
+        </div>
+
+        {/* Compact Secondary Utility Strip */}
+        <div style={{ marginTop: 8, display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`chip-btn ${showAdvanced ? 'active' : ''}`}
+            onClick={() => setShowAdvanced((v) => !v)}
+            style={{ padding: '6px 12px', fontSize: '0.8rem', fontWeight: 700 }}
+          >
+            {showAdvanced ? t.ui.collapseAdv : t.ui.expandAdv}
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
             onClick={onOpenTutorial}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+            style={{ padding: '6px 12px', fontSize: '0.8rem', fontWeight: 700 }}
           >
             {t.ui.tutBtn}
           </button>
@@ -376,7 +450,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
               className="chip-btn"
               disabled={checkingUpdate}
               onClick={onCheckUpdate}
-              style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
+              style={{ padding: '6px 12px', fontSize: '0.8rem', fontWeight: 700 }}
             >
               {checkingUpdate ? ex.checkingUpdate : ex.checkUpdateBtn}
             </button>
@@ -384,80 +458,10 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
           <button
             type="button"
             className="chip-btn"
-            onClick={() => {
-              setArPreviewOpen(true);
-              setArStatus(ex.arStarting);
-              navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
-                .then((stream) => {
-                  if (arVideoRef.current) {
-                    arVideoRef.current.srcObject = stream;
-                  }
-                  setArStatus('');
-                })
-                .catch(() => setArStatus(ex.arCamError));
-            }}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {ex.arPreviewBtn}
-          </button>
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => setLogbookOpen(true)}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {t.ui.logbookBtn} ({logbook.length})
-          </button>
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => setSettingsOpen(true)}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {ex.gearSettingsBtn}
-          </button>
-          {progression && (
-            <button
-              type="button"
-              className="chip-btn active"
-              onClick={() => setSettingsOpen(true)}
-              style={{ padding: '8px 12px', fontSize: '0.85rem', cursor: 'pointer' }}
-              title={ex.gearSettingsBtn}
-            >
-              🪙 {progression.diveCoins} {ex.diveCoinsUnit}
-            </button>
-          )}
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => setEncyclopediaOpen(true)}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {getExtraUi(lang).encyclopediaBtnShort}
-          </button>
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => setWorldMapOpen(true)}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {getExtraUi(lang).worldMapBtnShort}
-          </button>
-          <button
-            type="button"
-            className="chip-btn"
             onClick={() => setAdminOpen(true)}
-            style={{ padding: '8px 12px', fontSize: '0.84rem', fontWeight: 700 }}
+            style={{ padding: '6px 10px', fontSize: '0.78rem', opacity: 0.78 }}
           >
             {ex.adminBtn}
-          </button>
-          <button
-            type="button"
-            className={`chip-btn ${showAdvanced ? 'active' : ''}`}
-            onClick={() => setShowAdvanced((v) => !v)}
-            style={{ padding: '8px 14px', fontSize: '0.88rem', fontWeight: 700 }}
-          >
-            {showAdvanced ? t.ui.collapseAdv : t.ui.expandAdv}
           </button>
         </div>
       </header>
@@ -1923,43 +1927,6 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
       )}
       <EncyclopediaModal open={encyclopediaOpen} lang={lang} onClose={() => setEncyclopediaOpen(false)} />
       <WorldDiveMapModal open={worldMapOpen} lang={lang} onClose={() => setWorldMapOpen(false)} />
-      {arPreviewOpen && (
-        <div
-          className="entry-modal-backdrop"
-          onClick={() => {
-            const s = arVideoRef.current?.srcObject as MediaStream | null;
-            s?.getTracks().forEach((tr) => tr.stop());
-            setArPreviewOpen(false);
-          }}
-        >
-          <div className="dive-computer-card" style={{ maxWidth: 480, width: '92vw', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <div className="dc-header">
-              <span>📷 {lang === 'ja' ? 'AR 海洋プレビュー' : lang === 'fr' ? 'Aperçu AR Océan' : lang === 'en' ? 'AR Ocean Preview' : lang === 'zh-CN' ? 'AR 实景海洋投影预览' : 'AR 實景海洋投影預覽'}</span>
-              <button
-                type="button"
-                className="ghost-btn"
-                onClick={() => {
-                  const s = arVideoRef.current?.srcObject as MediaStream | null;
-                  s?.getTracks().forEach((tr) => tr.stop());
-                  setArPreviewOpen(false);
-                }}
-              >
-                {t.ui.closeBtn}
-              </button>
-            </div>
-            <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#020617', minHeight: 240, display: 'grid', placeItems: 'center' }}>
-              <video ref={arVideoRef} autoPlay playsInline muted style={{ width: '100%', maxHeight: 320, objectFit: 'cover' }} />
-              <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 12 }}>
-                <div style={{ background: 'rgba(2,16,28,0.65)', padding: '4px 10px', borderRadius: 999, alignSelf: 'center', fontSize: '0.78rem', color: '#7dd3fc' }}>
-                  🤿 {site.name} · {site.maxDepthM}m
-                </div>
-                <div style={{ fontSize: '2.4rem', filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.6))' }}>🐢 🦈 🐠</div>
-                {arStatus && <div style={{ background: 'rgba(15,23,42,0.85)', padding: 8, borderRadius: 8, fontSize: '0.78rem', color: '#fde68a' }}>{arStatus}</div>}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       {progression && onUpdateProgression && (
         <AdminPanelModal
           open={adminOpen}

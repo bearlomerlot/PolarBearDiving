@@ -77,4 +77,11 @@
 
 ## Round 16 — `v.5.5.0` Final Overnight QA Sweep (2026-12-28 07:40 +09:00)
 ### Completed
-- [x] `v.5.5.0`: Expanded `scripts/test-dive-engines.mjs` with `environmentEngine.ts` thermocline, night/storm lighting & compass bearing assertions; updated desktop hotkey hint strip; completed 16 consecutive zero-error releases (`v4.0.0` → `v5.5.0`) before 08:00 AM!
+## Round 17 — `v.5.6.0` User Feedback Wave 1 (2026-12-28 09:50 +09:00)
+### Completed
+- [x] **Item 1:** Fixed steep-wall/slope backface culling holes (`THREE.DoubleSide` on seabed, site GLB terrain, rocks, caves) + replaced hexagonal exhale bubbles with smooth glossy `MeshPhysicalMaterial` spheres.
+- [x] **Item 2:** Removed AR Camera Preview & In-Game AR overlay across `PreDiveSetup.tsx`, `DiveHUD.tsx`, `DiveSceneCanvas.tsx`, and `App.tsx`.
+- [x] **Item 3 & 4:** Unified Dive Coins + Gear/Lens Shop into ONE primary button and redesigned Home Screen header into a 4-action Primary Grid + compact Secondary Utility Strip.
+- [x] **Item 5:** Removed the unused HUD-dimming (`proViewMode`) button from `DiveHUD.tsx` and `App.tsx`.
+- [ ] **Item 6 & 7 (`v5.7.0`):** Fix Encyclopedia photo sizing & regenerate accurate species photographs + AI-generated Shop Gear product photos.
+- [ ] **Item 8 (`v5.8.0` → `v6.x`):** 5-hour iterative photorealistic Male & Female Diver model + biomechanical GUE/PADI Frog Kick evolution!
