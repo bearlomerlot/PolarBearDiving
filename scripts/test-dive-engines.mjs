@@ -111,6 +111,47 @@ const pgLow = phys.computePressureGroup(5);
 const pgHigh = phys.computePressureGroup(30);
 assert.ok(pgHigh > pgLow, `Pressure group should advance with nitrogen (${pgHigh} > ${pgLow})`);
 
+// 3b. Drysuit ballast must be realistically heavier than 5mm wetsuit & chest inflate/deflate must couple to BCD
+const wet5Rec = phys.estimateRecommendedBallastKg(profile, { suitId: 'wetsuit-5mm', cylinderId: 'steel-hp100', ballastWeightKg: 5.0 });
+const dryRec = phys.estimateRecommendedBallastKg(profile, { suitId: 'drysuit', cylinderId: 'steel-hp100', ballastWeightKg: 11.0 });
+assert.ok(
+  dryRec >= wet5Rec + 3.5 && dryRec >= 9.0,
+  `Drysuit recommended ballast must be significantly heavier than 5mm wetsuit (dry=${dryRec}kg vs wet5=${wet5Rec}kg)`
+);
+const dryGear = { suitId: 'drysuit', cylinderId: 'steel-hp100', ballastWeightKg: dryRec };
+const baseDry = phys.createInitialPhysicsState(profile, dryGear, 8, 'boat', 0);
+const baseControls = {
+  moveForward: false, moveBackward: false,
+  bcdInflate: false, bcdDeflate: false,
+  drysuitInflate: false, drysuitDeflate: false,
+  kickStyle: 'frog', flashlightMode: 'off',
+  dpvEnabled: false, dpvSpeedLevel: 1,
+};
+const afterDryInflate = phys.stepDivePhysics({
+  state: baseDry, profile, gear: dryGear,
+  controls: { ...baseControls, drysuitInflate: true },
+  dt: 0.1, maxDepthM: 35, headingRad: 0,
+  currentSpeedMs: 0, currentDirectionDeg: 0,
+  waterTempC: 8, ambientLight: 0.7, isNightDive: false,
+  lowVisibilityActive: false, surgeVerticalMs: 0,
+});
+assert.ok(
+  afterDryInflate.bcdAirLiters > baseDry.bcdAirLiters + 0.15,
+  `Drysuit chest inflate must also increase bcdAirLiters (${afterDryInflate.bcdAirLiters} > ${baseDry.bcdAirLiters})`
+);
+const afterDryDeflate = phys.stepDivePhysics({
+  state: afterDryInflate, profile, gear: dryGear,
+  controls: { ...baseControls, drysuitDeflate: true },
+  dt: 0.1, maxDepthM: 35, headingRad: 0,
+  currentSpeedMs: 0, currentDirectionDeg: 0,
+  waterTempC: 8, ambientLight: 0.7, isNightDive: false,
+  lowVisibilityActive: false, surgeVerticalMs: 0,
+});
+assert.ok(
+  afterDryDeflate.bcdAirLiters < afterDryInflate.bcdAirLiters - 0.15,
+  `Drysuit chest deflate must also decrease bcdAirLiters (${afterDryDeflate.bcdAirLiters} < ${afterDryInflate.bcdAirLiters})`
+);
+
 // 4. Test environmentEngine.ts (thermocline cooling, night/storm lighting, compass labels)
 const env = await loadTsModule('src/engine/environmentEngine.ts');
 const mockSite = {
@@ -146,4 +187,24 @@ assert.equal(env.formatDirectionLabel(90), 'E');
 assert.equal(env.formatDirectionLabel(180), 'S');
 assert.equal(env.formatDirectionLabel(270), 'W');
 
-console.log('[test-dive-engines] Passed all unit & physics invariants (diveUnits, diveLogbook, buoyancyPhysics, environmentEngine)!');
+// 5. Test bathymetryChartService.ts real-world dive site signatures
+const bathy = await loadTsModule('src/engine/bathymetryChartService.ts');
+const pPalau = bathy.estimateBathymetryProfile(7.133, 134.221, { name: 'Palau Blue Corner' });
+const pBlueHole = bathy.estimateBathymetryProfile(17.316, -87.535, { name: 'Great Blue Hole' });
+const pManta = bathy.estimateBathymetryProfile(4.287, 73.562, { name: 'Manta Point' });
+const pRas = bathy.estimateBathymetryProfile(27.724, 34.259, { name: 'Ras Mohammed Shark & Yolanda' });
+assert.ok(pPalau.profileSourceLabel.startsWith('Real Profile:'), 'Palau Blue Corner should match real signature');
+assert.ok(pBlueHole.profileSourceLabel.startsWith('Real Profile:'), 'Great Blue Hole should match real signature');
+assert.ok(pManta.profileSourceLabel.startsWith('Real Profile:'), 'Manta Point should match real signature');
+assert.ok(pRas.profileSourceLabel.startsWith('Real Profile:'), 'Ras Mohammed should match real signature');
+assert.ok(
+  pBlueHole.slopeDegrees > pManta.slopeDegrees + 40,
+  `Blue Hole shaft slope (${pBlueHole.slopeDegrees}) must be far steeper than Manta Point (${pManta.slopeDegrees})`
+);
+assert.notDeepEqual(
+  pPalau.depthProfileM,
+  pRas.depthProfileM,
+  'Distinct real dive sites must produce distinct bathymetry cross-sections'
+);
+
+console.log('[test-dive-engines] Passed all unit & physics invariants (diveUnits, diveLogbook, buoyancyPhysics, environmentEngine, bathymetryChartService)!');

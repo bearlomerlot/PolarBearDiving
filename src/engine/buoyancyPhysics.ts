@@ -119,10 +119,12 @@ export function estimateRecommendedBallastKg(
     suit.surfaceBuoyancyKg * (1 - suit.compressibleFraction) +
     (suit.surfaceBuoyancyKg * suit.compressibleFraction) / pressure5m;
 
-  // Include ~1.0L comfort air in drysuit
-  const drysuitAirB = suit.isDrysuit ? 1.0 * SEAWATER_DENSITY_KG_PER_L : 0;
+  // Include drysuit trapped thermal air & heavier cold-water ballast margin (real drysuit diving needs ~10-13 kg)
+  const drysuitAirB = suit.isDrysuit ? 1.5 * SEAWATER_DENSITY_KG_PER_L : 0;
+  const drysuitExtraKg = suit.isDrysuit ? 3.2 : 0;
+  const suitFactor = suit.isDrysuit ? 0.9 : 0.75;
 
-  const totalPositive = bodyB + suitB5m * 0.75 + drysuitAirB + cylinder.emptyBuoyancyKg * 0.65;
+  const totalPositive = bodyB + suitB5m * suitFactor + drysuitAirB + drysuitExtraKg + cylinder.emptyBuoyancyKg * 0.65;
   return Math.max(1.0, Math.round(totalPositive * 2) / 2);
 }
 
@@ -260,13 +262,14 @@ function computeNetBuoyancyKg(params: {
     cylinder.emptyBuoyancyKg +
     (cylinder.fullBuoyancyKg - cylinder.emptyBuoyancyKg) * pressureRatio;
 
-  // 4. BCD air buoyancy (displaced seawater minus negligible air mass)
+  // 4. BCD air buoyancy (displaced seawater minus negligible air mass).
+  // In drysuit mode, chest inflate/deflate couples directly into bcdAirLiters so the BCD gauge,
+  // donut wing, and buoyancy share one unified gas budget without double-counting lift.
   const bcdB = bcdAirLiters * (SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA);
 
-  // 5. Drysuit internal air buoyancy
-  const drysuitB = suit.isDrysuit
-    ? drysuitAirLiters * (SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA)
-    : 0;
+  // 5. Any excess drysuit internal cushion beyond bcdAirLiters
+  const drysuitExtraAir = suit.isDrysuit ? Math.max(0, drysuitAirLiters - bcdAirLiters) : 0;
+  const drysuitB = drysuitExtraAir * (SEAWATER_DENSITY_KG_PER_L - AIR_DENSITY_KG_PER_L_STP * pressureATA);
 
   // 6. Lead ballast weight (lead density ~11.34 g/cm³, in seawater 1kg lead = ~ -0.91 kg net)
   const ballastB = -gear.ballastWeightKg * 0.91;
@@ -372,16 +375,21 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   }
 
   if (suit.isDrysuit) {
-    if (controls.drysuitInflate && hasAir && drysuitAirLiters < suit.maxInternalAirLiters) {
+    // Drysuit chest inflate/deflate is coupled directly with BCD buoyancy air (bcdAirLiters)
+    // so both the drysuit internal cushion and BCD gauge/wing respond together realistically.
+    if (controls.drysuitInflate && hasAir && (bcdAirLiters < BCD_MAX_LITERS || drysuitAirLiters < suit.maxInternalAirLiters)) {
       const added = Math.min(
         DRYSUIT_INFLATE_RATE_LS * safeDt,
-        suit.maxInternalAirLiters - drysuitAirLiters
+        Math.max(BCD_MAX_LITERS - bcdAirLiters, suit.maxInternalAirLiters - drysuitAirLiters)
       );
-      drysuitAirLiters += added;
+      bcdAirLiters = clamp(bcdAirLiters + added, 0, BCD_MAX_LITERS);
+      drysuitAirLiters = clamp(drysuitAirLiters + added, 0, suit.maxInternalAirLiters);
       gasUsedFromTankLitersSurface += added * prevATA;
     }
-    if (controls.drysuitDeflate && drysuitAirLiters > 0) {
-      drysuitAirLiters = Math.max(0, drysuitAirLiters - DRYSUIT_DEFLATE_RATE_LS * safeDt);
+    if (controls.drysuitDeflate && (bcdAirLiters > 0 || drysuitAirLiters > 0)) {
+      const removed = DRYSUIT_DEFLATE_RATE_LS * safeDt;
+      bcdAirLiters = Math.max(0, bcdAirLiters - removed);
+      drysuitAirLiters = Math.max(0, drysuitAirLiters - removed);
     }
   }
 
@@ -599,7 +607,10 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
   );
   const totalVerticalSpeed = verticalVelocityMs + swimVerticalMs;
   const isHoveringNeutral =
-    state.buoyancyState === 'Neutral' && !controls.moveForward && !controls.bcdInflate;
+    state.buoyancyState === 'Neutral' &&
+    !controls.moveForward &&
+    !controls.bcdInflate &&
+    !(suit.isDrysuit && controls.drysuitInflate);
   const rawFastAscent = !isHoveringNeutral && depthM > 1.5 && totalVerticalSpeed < -0.36;
   const consecutiveFastAscentSec = rawFastAscent
     ? (state.consecutiveFastAscentSec || 0) + safeDt

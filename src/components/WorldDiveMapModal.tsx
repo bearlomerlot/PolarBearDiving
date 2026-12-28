@@ -354,8 +354,13 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   }, [activeCountry.code, selectedSiteName]);
 
   const bathyProfile = useMemo(
-    () => estimateBathymetryProfile(pinLat, pinLng),
-    [pinLat, pinLng]
+    () =>
+      estimateBathymetryProfile(pinLat, pinLng, {
+        name: `${activeSiteObj?.name ?? ''} ${pinLabel}`.trim(),
+        topography: activeSiteObj?.topography,
+        maxDepthM: activeSiteObj?.maxDepthM,
+      }),
+    [pinLat, pinLng, activeSiteObj, pinLabel]
   );
 
   const externalLinks = useMemo(
@@ -439,7 +444,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   };
 
   const handleGenerateAndDive = () => {
-    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel);
+    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel, {
+      topography: activeSiteObj?.topography,
+      maxDepthM: activeSiteObj?.maxDepthM,
+    });
     if (onSelectDiveSite) {
       onSelectDiveSite(generated);
     } else {
@@ -449,7 +457,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   };
 
   const handleSaveCurrentSpot = () => {
-    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel);
+    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel, {
+      topography: activeSiteObj?.topography,
+      maxDepthM: activeSiteObj?.maxDepthM,
+    });
     setSavedSpots(saveChartSite(generated));
   };
 
@@ -1129,11 +1140,14 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                   gap: 6,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', fontWeight: 700, color: '#7dd3fc' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', fontWeight: 700, color: '#7dd3fc', gap: 6, flexWrap: 'wrap' }}>
                   <span>📊 {copy.profilerTitle}</span>
                   <span>
                     {bathyProfile.minReefDepthM}–{bathyProfile.estimatedMaxDepthM}m · {bathyProfile.slopeDegrees}°
                   </span>
+                </div>
+                <div style={{ fontSize: '0.67rem', color: '#94a3b8', marginTop: -2 }}>
+                  {bathyProfile.profileSourceLabel}
                 </div>
                 <svg viewBox={`0 0 ${profW} ${profH}`} style={{ width: '100%', height: 96, borderRadius: 8, background: '#031526' }}>
                   {[

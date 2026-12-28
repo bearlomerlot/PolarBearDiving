@@ -156,7 +156,7 @@ if (wfCheck.status === 0 && (wfCheck.stdout || '').trim().length > 0) {
 run('git', ['add', '-A']);
 const diffClean = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: root, env });
 if (diffClean.status !== 0) {
-  run('git', ['commit', '-m', `Release ${tag}: diver photorealism, DIR/GUE kit, mask optics, BCD bubbles & entry/DSMB keyframes`]);
+  run('git', ['commit', '-m', `Release ${tag}: drysuit BCD coupling, heavier ballast, fish head alignment, real bathymetry, 127 encyclopedia photos & diver seals/valves`]);
 } else {
   console.log('  [INFO] No new staged changes to commit.');
 }
@@ -184,7 +184,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes v12.1.0 (Fin Black-Line Fix + 3-Cycle Diver Lighting & Wetsuit Pattern Evolution): removed rigid non-bending fin side-rail bars & refined spring-strap clearance; added 5 seamless 512x512 procedural wetsuit PBR patterns selectable in 5 languages; upgraded documentary diver lighting with Snell wrap light, dual-lobe wet neoprene sheen, warm skin SSS, close-range hero clarity & zero-GC depth-adaptive 3-point lighting.`,
+    `Includes v12.2.0–v12.6.0 (5-Cycle Continuous Optimization): (1) Drysuit chest inflate/deflate coupled directly into BCD air/gauge + realistic heavier drysuit ballast (6.8 kg suit lift, 11.0 kg cold preset); (2) Full GLTF bone/vertex head-axis audit fixing 180° backwards angelfish/lionfish, 90° sideways butterfly/manta/hammerhead/reef shark, plus schooling loop & passing-school velocity yaw; (3) Curated real-world bathymetry profiles & 3D terrain sculpting for 14 iconic dive sites; (4) 127 API-verified Wikipedia/Wikimedia real species photos in Encyclopedia with instant offline fallback; (5) Drysuit latex neck/wrist seals, animated Si-Tech chest & shoulder dump valves with localized bubble trails, wetsuit reflective shoulder piping, and iridescent mask-lens optics.`,
   ]);
 }
 

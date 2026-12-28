@@ -27,8 +27,8 @@ export const EXPOSURE_SUITS: Record<string, ExposureSuitSpec> = {
     id: 'drysuit',
     name: 'Trilaminate Drysuit',
     description:
-      'Sealed thermal suit with undergarments. Internal air compresses with depth—inflate to prevent squeeze and balance trim.',
-    surfaceBuoyancyKg: 2.8,
+      'Sealed thermal suit with thick fleece undergarments. High surface lift requiring heavier ballast; chest inflate/deflate also couples into BCD buoyancy control.',
+    surfaceBuoyancyKg: 6.8,
     compressibleFraction: 0.35,
     isDrysuit: true,
     maxInternalAirLiters: 8.0,

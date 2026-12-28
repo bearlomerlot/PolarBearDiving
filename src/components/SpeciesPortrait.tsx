@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { EncyclopediaEntry } from '../data/encyclopediaData';
+import { ENCYCLOPEDIA_SPECIES_PHOTOS } from '../data/encyclopediaSpeciesPhotos';
 import { LanguageCode } from '../i18n/translations';
 
 const photoModules = import.meta.glob('../assets/encyclopedia/*.jpg', {
@@ -123,7 +124,15 @@ export const SpeciesPortrait: React.FC<SpeciesPortraitProps> = ({
   const altTitle =
     lang === 'ja' ? entry.nameJa : lang === 'en' || lang === 'fr' ? entry.nameEn : entry.nameZh;
   const kind = classifySpeciesPhotoKind(entry);
-  const photoSrc = resolveEncyclopediaPhoto(kind);
+  const fallbackSrc = resolveEncyclopediaPhoto(kind);
+  const speciesSpecificSrc = ENCYCLOPEDIA_SPECIES_PHOTOS[entry.scientificName];
+  const [useFallback, setUseFallback] = useState(false);
+
+  useEffect(() => {
+    setUseFallback(false);
+  }, [entry.scientificName]);
+
+  const photoSrc = !useFallback && speciesSpecificSrc ? speciesSpecificSrc : fallbackSrc;
 
   const isDetail = variant === 'detail';
 
@@ -162,6 +171,10 @@ export const SpeciesPortrait: React.FC<SpeciesPortraitProps> = ({
           src={photoSrc}
           alt={altTitle}
           loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => {
+            if (!useFallback && speciesSpecificSrc) setUseFallback(true);
+          }}
           style={{
             width: '100%',
             height: '100%',

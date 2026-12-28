@@ -526,6 +526,28 @@ export function getMarineGlbEffectiveUrl(key: MarineGlbKey): string | null {
 }
 
 /**
+ * Verified yaw rotations (radians around +Y) required to align each swimming creature GLB's
+ * head strictly along the simulator's universal forward axis (+X, where rotation.y = atan2(-vz, vx)).
+ * Derived from GLTF scene-graph world bone & vertex hierarchy audits.
+ */
+export const MARINE_GLB_HEAD_YAW_RAD: Partial<Record<MarineGlbKey, number>> = {
+  fishChromis: 0,
+  fishGlassfish: 0,
+  fishAngelfish: Math.PI,      // Bone001 head at -X, Bone008 tail at +X -> flip 180°
+  fishLionfish: Math.PI,       // Wide pectoral fan/head at -X, narrow tail at +X -> flip 180°
+  fishButterfly: Math.PI / 2,  // Head/mouth at +Z, tail at -Z -> rotate +90° to +X
+  mantaRay: Math.PI / 2,       // Cephalic lobes at +Z, whip tail at -Z -> rotate +90° to +X
+  reefShark: Math.PI / 2,      // Head/eyes at +Z, body/tail at -Z -> rotate +90° to +X
+  hammerheadShark: Math.PI / 2,// Head/jaw/eyes at +Z, tail at -Z -> rotate +90° to +X
+  turtle: -Math.PI / 2,        // Head at -Z, tail at +Z -> rotate -90° to +X
+  morayEel: 0,                 // Head joint1 at +X end, tail joint18 at -X end
+};
+
+export function getMarineGlbHeadYawRad(key: MarineGlbKey): number {
+  return MARINE_GLB_HEAD_YAW_RAD[key] ?? 0;
+}
+
+/**
  * Attempts to instantiate a registered `.glb` asset by key (preferring user-supplied
  * `src/assets/models/*.glb`, then built-in fallback `.glb`); returns null if neither exists
  * or parsing fails so callers cleanly keep their procedural 3D mesh.
@@ -539,7 +561,11 @@ export async function tryInstantiateMarineGlb(
   const url = getMarineGlbEffectiveUrl(key);
   if (!url) return null;
   try {
-    const res = await instantiateNormalizedGlb(url, targetSizeM, options);
+    const resolvedYaw = options?.yawOffsetRad ?? getMarineGlbHeadYawRad(key);
+    const res = await instantiateNormalizedGlb(url, targetSizeM, {
+      ...options,
+      yawOffsetRad: resolvedYaw,
+    });
     return { ...res, isCustom: Boolean(spec.inlinedUrl) };
   } catch (err) {
     console.warn(`[MarineAssetRegistry] Failed to instantiate ${key}, using fallback:`, err);

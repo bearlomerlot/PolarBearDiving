@@ -29,6 +29,7 @@ import {
 } from './glbInlineCache';
 import {
   MarineGlbKey,
+  getMarineGlbHeadYawRad,
   tryExtractMarineGlbGeometry,
   tryInstantiateMarineGlb,
 } from './marineAssetRegistry';
@@ -2200,22 +2201,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       tryExtractMarineGlbGeometry(slotKey).then((glbGeo) => {
         if (cancelled || !glbGeo) return;
         const g = glbGeo.clone();
+        // Apply verified GLB-specific head-to-+X yaw alignment before normalizing & UV projection
+        const headYaw = getMarineGlbHeadYawRad(slotKey);
+        if (headYaw !== 0) {
+          g.rotateY(headYaw);
+        }
         g.computeBoundingBox();
-        let bb = g.boundingBox;
+        const bb = g.boundingBox;
         const bbSize = new THREE.Vector3();
         const bbCenter = new THREE.Vector3();
         if (bb) {
           bb.getSize(bbSize);
-          // Auto-align fish GLB so its longest horizontal body axis (head -> tail) sits along +X
-          if (bbSize.z > bbSize.x * 1.15) {
-            g.rotateY(Math.PI / 2);
-            g.computeBoundingBox();
-            bb = g.boundingBox;
-          }
-          if (bb) {
-            bb.getSize(bbSize);
-            bb.getCenter(bbCenter);
-          }
+          bb.getCenter(bbCenter);
         }
         const maxExtent = Math.max(bbSize.x, bbSize.y, bbSize.z, 0.001);
         const posAttr = g.attributes.position as THREE.BufferAttribute;
@@ -3276,16 +3273,72 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           rigGroup.position.set(0, -0.14, -0.44);
           gearAnchor.add(rigGroup);
         }
-        // Update 16/20: Exposure Suit & Equipped Shop Gear Visual Sync
+        // Update 16/20 + v12.5: Exposure Suit Authentic Seals, Valves & Reflective Piping
         if (suitId === 'drysuit') {
-          const dryValveMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.48 });
-          const chestValve = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 0.016, 12), dryValveMat);
-          chestValve.rotation.x = Math.PI / 2;
-          chestValve.position.set(0, 0.05, -0.138);
-          const shoulderValve = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.015, 12), dryValveMat);
-          shoulderValve.rotation.z = Math.PI / 2;
-          shoulderValve.position.set(-0.14, 0.09, -0.02);
-          gearAnchor.add(chestValve, shoulderValve);
+          const dryValveMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.36, metalness: 0.56 });
+          const dryChromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.20, metalness: 0.90 });
+          const latexSealMat = new THREE.MeshPhysicalMaterial({
+            color: '#0f172a',
+            roughness: 0.22,
+            metalness: 0.04,
+            clearcoat: 0.72,
+            clearcoatRoughness: 0.18,
+          });
+          // Center chest Si-Tech inflator valve + metallic push button + short LP hose collar
+          const chestValve = new THREE.Group();
+          const cvBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.018, 14), dryValveMat);
+          cvBase.rotation.x = Math.PI / 2;
+          const cvBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.011, 0.012, 12), dryChromeMat);
+          cvBtn.rotation.x = Math.PI / 2;
+          cvBtn.position.z = -0.010;
+          chestValve.add(cvBase, cvBtn);
+          chestValve.position.set(0, 0.05, -0.140);
+
+          // Left upper-arm automatic shoulder exhaust dump valve
+          const shoulderValve = new THREE.Group();
+          const svBase = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.027, 0.016, 14), dryValveMat);
+          svBase.rotation.z = Math.PI / 2;
+          const svCap = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.010, 12), dryChromeMat);
+          svCap.rotation.z = Math.PI / 2;
+          svCap.position.x = -0.010;
+          shoulderValve.add(svBase, svCap);
+          shoulderValve.position.set(-0.145, 0.095, -0.02);
+
+          // Latex neck seal ring (unmistakably distinguishes drysuit from neoprene wetsuit)
+          const neckSeal = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 18), latexSealMat);
+          neckSeal.rotation.x = Math.PI / 2;
+          neckSeal.position.set(0, 0.165, -0.01);
+
+          gearAnchor.add(chestValve, shoulderValve, neckSeal);
+          h.group.userData.drysuitChestValve = chestValve;
+          h.group.userData.drysuitDumpValve = shoulderValve;
+
+          // Latex wrist seals on both forearms
+          if (h.armL) {
+            const cuffL = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 8, 14), latexSealMat);
+            cuffL.position.set(0, 0, 0.18);
+            h.armL.add(cuffL);
+          }
+          if (h.armR) {
+            const cuffR = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 8, 14), latexSealMat);
+            cuffR.position.set(0, 0, 0.18);
+            h.armR.add(cuffR);
+          }
+        } else {
+          // Sleek titanium-silver reflective safety piping along wetsuit shoulders
+          const pipingMat = new THREE.MeshStandardMaterial({
+            color: '#e2e8f0',
+            emissive: '#38bdf8',
+            emissiveIntensity: 0.12,
+            roughness: 0.28,
+            metalness: 0.65,
+          });
+          [-1, 1].forEach((side) => {
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.010, 0.15), pipingMat);
+            stripe.position.set(side * 0.135, 0.125, -0.02);
+            stripe.rotation.y = side * 0.22;
+            gearAnchor.add(stripe);
+          });
         }
         if (eq.has('canister-light')) {
           const canisterGrp = new THREE.Group();
@@ -3921,7 +3974,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           allowComputerGlance: true,
           activeSignalId: activeSig?.id ?? null,
           activeSignalAgeSec,
-          isAdjustingBcd: ctrl.bcdInflate || ctrl.bcdDeflate,
+          isAdjustingBcd:
+            ctrl.bcdInflate || ctrl.bcdDeflate || (suitId === 'drysuit' && (ctrl.drysuitInflate || ctrl.drysuitDeflate)),
           equalizeAgeSec: eqAgeSec,
         });
         // Update 13/20: Live Donut Wing Bladder inflation volume scaled smoothly by bcdAirLiters
@@ -4015,13 +4069,44 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           bb.vz = -Math.sin(yaw) * whiskerSide * 0.08 + (Math.random() - 0.5) * 0.008;
         }
 
-        // Update 20/20: Exact LPI Inflator Mouthpiece Venting Bubble Trail when actively deflating or venting fast ascent
-        if ((ctrl.bcdDeflate || phys.verticalVelocityMs < -0.35) && Math.random() < (ctrl.bcdDeflate ? 0.45 : 0.22)) {
+        // Update 20/20 + v12.5: Exact LPI Inflator Mouthpiece / Drysuit Chest & Shoulder Dump Bubble Trail
+        const isDrysuitInflating = suitId === 'drysuit' && ctrl.drysuitInflate;
+        const isDrysuitDeflating = suitId === 'drysuit' && ctrl.drysuitDeflate;
+        if (suitId === 'drysuit') {
+          if (isDrysuitInflating && playerDiverHandle.armR) {
+            playerDiverHandle.armR.rotation.x += (-0.52 - playerDiverHandle.armR.rotation.x) * 0.18;
+            playerDiverHandle.armR.rotation.z += (0.45 - playerDiverHandle.armR.rotation.z) * 0.18;
+          }
+          if (isDrysuitDeflating && playerDiverHandle.armL) {
+            playerDiverHandle.armL.rotation.x += (-0.38 - playerDiverHandle.armL.rotation.x) * 0.18;
+            playerDiverHandle.armL.rotation.z += (-0.36 - playerDiverHandle.armL.rotation.z) * 0.18;
+          }
+        }
+        if (isDrysuitInflating && Math.random() < 0.28) {
+          const cvNode = playerDiverHandle.group.userData.drysuitChestValve as THREE.Object3D | undefined;
+          if (cvNode) {
+            const cb = exhaleBubbles[exhaleCursor % exhaleCount];
+            exhaleCursor++;
+            cb.life = 0.48;
+            cb.mesh.visible = true;
+            cvNode.getWorldPosition(_regWorldPos);
+            cb.mesh.position.set(_regWorldPos.x + (Math.random() - 0.5) * 0.03, _regWorldPos.y + 0.02, _regWorldPos.z + (Math.random() - 0.5) * 0.03);
+            cb.vx = (Math.random() - 0.5) * 0.01;
+            cb.vy = 0.034 + Math.random() * 0.018;
+            cb.vz = (Math.random() - 0.5) * 0.01;
+          }
+        }
+        const isVentingAir = ctrl.bcdDeflate || isDrysuitDeflating;
+        if ((isVentingAir || phys.verticalVelocityMs < -0.35) && Math.random() < (isVentingAir ? 0.45 : 0.22)) {
           const dv = exhaleBubbles[exhaleCursor % exhaleCount];
           exhaleCursor++;
           dv.life = 0.62;
           dv.mesh.visible = true;
-          const lpiNode = playerDiverHandle.group.userData.lpiHeadNode as THREE.Object3D | undefined;
+          const lpiNode = (
+            isDrysuitDeflating
+              ? playerDiverHandle.group.userData.drysuitDumpValve
+              : playerDiverHandle.group.userData.lpiHeadNode
+          ) as THREE.Object3D | undefined;
           if (lpiNode) {
             lpiNode.getWorldPosition(_regWorldPos);
             dv.mesh.position.set(
@@ -4713,6 +4798,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       const streamCenterX = -75 + passCycle * 150;
       const streamCenterZ = -14 + Math.sin(t * 0.18) * 12;
       const streamCenterY = -6.5 + Math.cos(t * 0.22) * 2.2;
+      const streamVx = 150 / 30;
+      const streamVz = Math.cos(t * 0.18) * 12 * 0.18;
+      const streamYaw = Math.atan2(-streamVz, streamVx);
       for (let i = 0; i < passingCount; i++) {
         const po = passingOffsets[i];
         fishDummy.position.set(
@@ -4720,7 +4808,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           streamCenterY + po.dy + Math.sin(t * 2.2 + po.phase) * 0.45,
           streamCenterZ + po.dz + Math.cos(t * 1.1 + po.phase) * 0.7
         );
-        fishDummy.rotation.set(0, 0, Math.sin(t * 1.8 + po.phase) * 0.08);
+        const fVx = streamVx + Math.cos(t * 1.4 + po.phase) * 0.8 * 1.4;
+        const fVz = streamVz - Math.sin(t * 1.1 + po.phase) * 0.7 * 1.1;
+        fishDummy.rotation.set(0, fVx * fVx + fVz * fVz > 1e-4 ? Math.atan2(-fVz, fVx) : streamYaw, Math.sin(t * 1.8 + po.phase) * 0.06);
         fishDummy.scale.setScalar(po.scale);
         fishDummy.updateMatrix();
         passingInst.setMatrixAt(i, fishDummy.matrix);
@@ -4931,8 +5021,19 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             group.rotation.y = Math.atan2(-vz, vx);
           }
         } else if (instance.species.behavior === 'schooling') {
-          group.position.x = basePos.x + Math.sin(t * 0.8 + phase) * 2.4;
-          group.position.y = basePos.y + Math.cos(t * 0.9 + phase) * 0.9;
+          const prevX = group.position.x;
+          const prevZ = group.position.z;
+          const loopAng = t * 0.65 + phase;
+          const nextX = basePos.x + Math.sin(loopAng) * 2.8;
+          const nextZ = basePos.z + Math.sin(loopAng * 2) * 1.35;
+          group.position.x = nextX;
+          group.position.z = nextZ;
+          group.position.y = basePos.y + Math.cos(t * 0.9 + phase) * 0.7;
+          const vx = nextX - prevX;
+          const vz = nextZ - prevZ;
+          if (vx * vx + vz * vz > 1e-7) {
+            group.rotation.y = Math.atan2(-vz, vx);
+          }
         } else {
           group.position.y = basePos.y + Math.sin(t * 1.1 + phase) * 0.25;
         }

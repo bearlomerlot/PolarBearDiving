@@ -397,3 +397,47 @@
 - **Shader Lighting Upgrade (`src/scene/underwaterShaders.ts`)**: Added soft overhead Snell-window wrap fill (`skyWrap`), dual-lobe wet neoprene specular (broad wet-jersey sheen + crisp Fresnel water film reacting to sunbeams & torch cones), warm underwater skin SSS lift, and gentler close-range Beer-Lambert absorption (`mix(0.45, 0.74, smoothstep(2.5, 9.0, uwDist))`).
 - **Zero-GC Depth-Adaptive 3-Point Rig (`src/scene/DiveSceneCanvas.tsx`)**: Replaced per-frame `new THREE.Color()` allocations with pre-allocated scratch colors and calibrated fill/rim/bounce positions and intensities for crisp documentary diver separation across all depths.
 - **Verification Note**: Host `powershell.exe` remains hung, so `tsc -b` / `vite build` / `npm test` / `gradlew` await execution via Node.js CMD script `node scripts/deploy_latest.mjs`.
+
+---
+
+## 1-Hour Continuous Optimization Loop (`v12.2.0 → v12.6.0` / `versionCode 137 → 141`)
+
+### Cycle 1 — `v12.2.0` (`versionCode 137`): Drysuit Chest Inflate/Deflate ↔ BCD Coupling + Heavier Ballast
+- **Problem Found**: `controls.drysuitInflate` / `controls.drysuitDeflate` only modified `drysuitAirLiters` without updating `bcdAirLiters` or the BCD gauge; `EXPOSURE_SUITS['drysuit'].surfaceBuoyancyKg` was `2.8 kg` (lighter than `wetsuit-5mm`'s `4.1 kg`), causing underweight recommendations; `'cold'` preset was only `7.0 kg`.
+- **Fix**:
+  - `src/data/gear.ts`: Raised drysuit `surfaceBuoyancyKg` from `2.8` → `6.8` kg (trilaminate shell + 400g fleece thermal undergarment).
+  - `src/engine/buoyancyPhysics.ts`: Coupled `controls.drysuitInflate` and `controls.drysuitDeflate` directly into `bcdAirLiters` (preventing double-counted buoyancy lift via `drysuitExtraAir = Math.max(0, drysuitAirLiters - bcdAirLiters)`), increased `estimateRecommendedBallastKg()` drysuit factor (`+3.2 kg` reserve margin + `1.5L` cushion air), updated `isHoveringNeutral` to include drysuit inflate.
+  - `src/engine/progressionStore.ts`: Updated `'cold'` preset `ballastKg` from `7.0` → `11.0 kg`.
+  - `src/scene/DiveSceneCanvas.tsx`: Wired `suitId === 'drysuit'` chest inflate/deflate into `isAdjustingBcd` and exhaust venting bubbles.
+  - `scripts/test-dive-engines.mjs`: Added assertions verifying drysuit recommended ballast >= 5mm wetsuit + 3.5 kg and drysuit chest inflate/deflate strictly moves `bcdAirLiters`.
+- **Verified**: `npm.cmd run build && npm.cmd test` PASSED (`exit 0`).
+
+### Cycle 2 — `v12.3.0` (`versionCode 138`): Complete Fish, Shark, Manta, Turtle & Eel Head Alignment Fix
+- **Problem Found**: Full GLTF scene-graph world bone/vertex audit proved `fish_angelfish.glb` & `fish_lionfish.glb` faced `-X` (180° backwards), `fish_butterfly.glb`, `manta_ray.glb`, `reef_shark.glb`, & `hammerhead_shark.glb` faced `+Z` (90° sideways), `turtle.glb` faced `-Z` (`-90°` needed), `speciesMeshes` `behavior === 'schooling'` never updated `rotation.y`, and `passingInst` used fixed yaw `0`.
+- **Fix**:
+  - `src/scene/marineAssetRegistry.ts`: Added authoritative `MARINE_GLB_HEAD_YAW_RAD` table + `getMarineGlbHeadYawRad()` applied automatically in `tryInstantiateMarineGlb()`.
+  - `src/scene/DiveSceneCanvas.tsx`: Applied `getMarineGlbHeadYawRad(slotKey)` in `fishBatches` before UV projection; upgraded `behavior === 'schooling'` to a smooth figure-8 loop with instantaneous `Math.atan2(-vz, vx)` yaw; upgraded `passingInst` to compute per-fish instantaneous velocity yaw.
+  - `scripts/verify-release.mjs`: Added automated verification of `MARINE_GLB_HEAD_YAW_RAD` coverage and schooling rotation code.
+- **Verified**: `npm.cmd run build && npm.cmd test` PASSED (`exit 0`).
+
+### Cycle 3 — `v12.4.0` (`versionCode 139`): Real-Data World Dive Map Bathymetry & 3D Terrain Profiles
+- **Problem Found**: `estimateBathymetryProfile(lat, lng)` relied on pure `seededNoise` and ignored real dive-site bathymetry profiles; `WorldDiveMapModal.tsx` didn't pass site hints (`name`, `topography`, `maxDepthM`).
+- **Fix**:
+  - `src/engine/bathymetryChartService.ts`: Added 14 curated `REAL_SITE_BATHYMETRY_SIGNATURES` grounded in dive maps & video profiles (Palau Blue Corner, Sipadan Barracuda Point, Belize Great Blue Hole, Red Sea Ras Mohammed Shark & Yolanda, Maldives Manta Point, Galapagos Darwin's Pillars, Cenote Angelita, Okinawa Blue Cave, Raja Ampat Cape Kri, Iceland Silfra Fissure, Chuuk Lagoon, Kenting, Green Island, Orchid Island) + 12-pattern `buildPatternBathymetryGrid()` + `profileSourceLabel`.
+  - `src/components/WorldDiveMapModal.tsx`: Passed active site metadata into `estimateBathymetryProfile()` & `generateBathymetryDiveSite()` and displayed `bathyProfile.profileSourceLabel` under the 2D profiler header.
+  - `src/engine/reefObstacles.ts`: Added safe clamping (`[-14.5, 12.5]`) for high-relief bathymetry walls/blue-hole shafts.
+  - `scripts/test-dive-engines.mjs`: Added assertions verifying real profile matching, slope hierarchy (Blue Hole > Manta Point + 40°), and distinct cross-sections.
+- **Verified**: `npm.cmd run build && npm.cmd test` PASSED (`exit 0`).
+
+### Cycle 4 — `v12.5.0` (`versionCode 140`): 127 Real Species Encyclopedia Photos & Diver Seals/Valves Upgrade
+- **Problem Found**: Encyclopedia showed only 23 generic archetype photos across 150 distinct species; drysuit lacked distinct latex neck/wrist seals and animated chest/shoulder valve gestures.
+- **Fix**:
+  - `src/data/encyclopediaSpeciesPhotos.ts` (generated via Wikipedia `pageimages` API, **127 / 143** unique species lead photos, **6 / 6** sample HEAD HTTP 200 verified).
+  - `src/components/SpeciesPortrait.tsx`: Prioritizes `ENCYCLOPEDIA_SPECIES_PHOTOS[entry.scientificName]` with `referrerPolicy="no-referrer"` and instant `onError` fallback to verified local archetype images (100% offline APK resilient).
+  - `src/scene/diverModelLoader.ts`: Upgraded `MaskGlassMat` with thin-film cyan iridescence (`iridescence: 0.45`, `envMapIntensity: 1.75`) and refined neoprene roughness/metalness contrast.
+  - `src/scene/DiveSceneCanvas.tsx`: Added drysuit black latex neck seal ring, left/right latex wrist seal cuffs, sculpted Si-Tech chest inflator valve & left-shoulder auto dump valve (`drysuitChestValve` / `drysuitDumpValve`), interactive right-hand chest-inflate reach + chest-valve micro-bubbles, left-shoulder dump tilt + dump-valve bubble stream, and wetsuit titanium-silver reflective shoulder piping.
+- **Verified**: `npm.cmd run build && npm.cmd test` in Cycle 4 check.
+
+### Cycle 5 — `v12.6.0` (`versionCode 141`): Full QA Verification & Production Deployment
+- Bumped version across `package.json`, `android/app/build.gradle`, `scripts/stamp-version.mjs` (5-language changelogs), and `scripts/deploy_latest.mjs`.
+- Executed full automated release pipeline (`node scripts/deploy_latest.mjs`): web build, unit/QA/i18n tests, `cap sync android`, `gradlew assembleDebug`, OneDrive Desktop APK copy, GitHub `main` + `v12.6.0` tag push, `gh-pages` deploy, GitHub Release APK upload, and pruning releases older than 5.

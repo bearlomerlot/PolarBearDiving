@@ -36,8 +36,9 @@ export function getSeabedHeight(
     const h11 = g[(iz + 1) * 5 + ix + 1];
     const interp = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
     const microRelief =
-      Math.sin(x * 0.16 + z * 0.12) * 0.85 + Math.cos(x * 0.24 - z * 0.19) * 0.45;
-    y = interp + microRelief;
+      Math.sin(x * 0.16 + z * 0.12) * 0.65 + Math.cos(x * 0.24 - z * 0.19) * 0.35;
+    // Clamp gently so extreme walls/blue-hole shafts never clip past safe bounds
+    y = Math.max(-14.5, Math.min(12.5, interp + microRelief));
     if (entryMethod === 'shore' && z > 2) {
       y += Math.min(site.maxDepthM - 2.5, (z - 2) * 0.85);
     }

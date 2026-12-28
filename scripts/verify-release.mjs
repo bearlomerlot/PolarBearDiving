@@ -29,4 +29,18 @@ assert.ok(photos.length >= 11, `Expected >=11 Gemini encyclopedia photos, got ${
 const surfaceAta900 = Math.exp(-900 / 8400);
 assert.ok(surfaceAta900 > 0.89 && surfaceAta900 < 0.91, `Unexpected 900m ATA: ${surfaceAta900}`);
 
-console.log(`[verify-release] Passed all QA checks (12 divers, Lake Motosu 900m GLB+data, ${photos.length} Gemini photos).`);
+// 5. Verify swimming creature GLB head-yaw alignment table & schooling rotation fix
+const regSrc = fs.readFileSync(path.join(root, 'src', 'scene', 'marineAssetRegistry.ts'), 'utf8');
+assert.ok(regSrc.includes('MARINE_GLB_HEAD_YAW_RAD'), 'Missing MARINE_GLB_HEAD_YAW_RAD table');
+for (const key of ['fishAngelfish', 'fishButterfly', 'fishLionfish', 'mantaRay', 'reefShark', 'hammerheadShark', 'turtle', 'morayEel']) {
+  assert.ok(regSrc.includes(`${key}:`), `Missing head yaw alignment for ${key}`);
+}
+const sceneSrc = fs.readFileSync(path.join(root, 'src', 'scene', 'DiveSceneCanvas.tsx'), 'utf8');
+assert.ok(
+  sceneSrc.includes("instance.species.behavior === 'schooling'") &&
+    sceneSrc.includes('Math.sin(loopAng * 2)') &&
+    sceneSrc.includes('getMarineGlbHeadYawRad'),
+  'DiveSceneCanvas missing schooling yaw fix or verified GLB head yaw lookup'
+);
+
+console.log(`[verify-release] Passed all QA checks (12 divers, Lake Motosu 900m GLB+data, ${photos.length} Gemini photos, fish head alignments).`);

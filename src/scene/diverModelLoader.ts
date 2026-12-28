@@ -99,22 +99,24 @@ export async function createInlinedDiverInstance(
           if (cloned.name.includes('MaskGlassMat')) {
             return new THREE.MeshPhysicalMaterial({
               name: cloned.name,
-              color: '#cffafe',
+              color: '#bae6fd',
               transparent: true,
-              opacity: 0.16,
-              roughness: 0.02,
-              metalness: 0.04,
-              ior: 1.52,
+              opacity: 0.18,
+              roughness: 0.015,
+              metalness: 0.08,
+              ior: 1.54,
               clearcoat: 1.0,
-              clearcoatRoughness: 0.012,
-              reflectivity: 0.95,
-              envMapIntensity: 1.45,
+              clearcoatRoughness: 0.01,
+              reflectivity: 1.0,
+              iridescence: 0.45,
+              iridescenceIOR: 1.33,
+              envMapIntensity: 1.75,
               depthWrite: false,
             });
           } else if (cloned.name.includes('WetsuitMat')) {
-            cloned.roughness = 0.64;
-            cloned.metalness = 0.04;
-            cloned.envMapIntensity = 1.05;
+            cloned.roughness = 0.60;
+            cloned.metalness = 0.05;
+            cloned.envMapIntensity = 1.15;
           } else if (cloned.name.includes('SkinMat')) {
             cloned.roughness = 0.36;
             cloned.metalness = 0.0;
