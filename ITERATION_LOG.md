@@ -148,3 +148,9 @@
   - Upgraded Jet-Fin underside with angled aerodynamic hydro-vent louvers + twin central thrust ribs + molded vulcanized rubber bootie sole (verified in `diver_female_frogkick_r11.png`).
   - Refined athletic quadriceps, gastrocnemius calf swell & Achilles taper, and verified cold-water hooded male (`diver_05`) & golden-blonde female (`diver_08`) diversity in Cycles.
   - Synced `src/scene/diverModelLoader.ts` WebGL PBR parameters (`MaskGlassMat` opacity `0.12`, `WetsuitMat` matte `0.82`, `SkinMat` wet luster `0.38`) so live Three.js rendering matches Cycles studio quality.
+
+## Round 30 — `v.6.9.0` (2026-12-28 13:45 +09:00) — Diver Photorealism Evolution Round 12 (Master Finale) + GUE Scuba Back-Kick
+- **Completed:**
+  - Added right-chest D-ring anodized backup dive torch & luminous analog SPG pressure dial face, crowning 12 iterative Cycles-QA rounds across all 12 male & female diver GLBs (`1.45–1.59 MB`).
+  - Added authentic **GUE Scuba Back-Kick (`isReversing`)** to `src/scene/diverAnimationEngine.ts` & `src/scene/DiveSceneCanvas.tsx` (dorsiflexed forward-scooping reverse propulsion when moving backward away from reefs).
+  - Rendered and verified 5 high-sample (1200×800) Cycles Master Showcase images (`diver_male_final_r12`, `diver_female_final_r12`, `diver_male_front_final_r12`, `diver_female_front_final_r12`, `diver_female_frogkick_final_r12`).

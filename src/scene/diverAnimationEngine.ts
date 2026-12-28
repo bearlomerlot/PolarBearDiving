@@ -48,6 +48,7 @@ export interface DiverAnimParams {
   phaseOffset?: number;
   kickStyle: 'frog' | 'flutter';
   isMoving: boolean;
+  isReversing?: boolean;
   breathPhaseRad?: number;
   flashlightOn?: boolean;
   turnDir?: number; // -1 left, 0 straight, +1 right
@@ -81,6 +82,7 @@ export function animateDiverBiomechanics(
     phaseOffset = 0,
     kickStyle,
     isMoving,
+    isReversing = false,
     breathPhaseRad = t * 1.15 + phaseOffset,
     flashlightOn = false,
     turnDir = 0,
@@ -103,7 +105,37 @@ export function animateDiverBiomechanics(
   let isPowerStroke = false;
   let surgeImpulse = 0;
 
-  if (kickStyle === 'frog') {
+  if (isReversing) {
+    // GUE Scuba Back-Kick (reverse fin-scoop propulsion away from coral reefs without stirring silt!)
+    const backFreq = 0.62;
+    st.frogCycle = (st.frogCycle + dt * backFreq) % 1.0;
+    const u = st.frogCycle;
+    const scoop = Math.sin(u * Math.PI * 2);
+    const hipPitchX = 0.14 + scoop * 0.10 * amp;
+    const kneeFlexX = -0.88 - scoop * 0.28 * amp;
+    const anklePitchX = 0.56 + scoop * 0.24 * amp; // strong dorsiflexion scooping water forward
+    const finWhipX = -0.26 * amp * Math.cos(u * Math.PI * 2);
+    isPowerStroke = scoop > 0.35 && amp > 0.55;
+    surgeImpulse = Math.max(0, scoop) * amp;
+
+    if (hasFullRig) {
+      handle.hipL!.rotation.set(hipPitchX, -0.14, -0.05);
+      handle.hipR!.rotation.set(hipPitchX, 0.14, 0.05);
+      handle.kneeL!.rotation.set(kneeFlexX, 0, 0);
+      handle.kneeR!.rotation.set(kneeFlexX, 0, 0);
+      if (handle.ankleL && handle.ankleR) {
+        handle.ankleL.rotation.set(anklePitchX, -0.10, -0.12);
+        handle.ankleR.rotation.set(anklePitchX, 0.10, 0.12);
+      }
+      if (handle.finL && handle.finR) {
+        handle.finL.rotation.set(finWhipX, 0, 0);
+        handle.finR.rotation.set(finWhipX, 0, 0);
+      }
+    } else if (handle.kneeL && handle.kneeR) {
+      handle.kneeL.rotation.set(kneeFlexX * 0.65, 0, -0.12);
+      handle.kneeR.rotation.set(kneeFlexX * 0.65, 0, 0.12);
+    }
+  } else if (kickStyle === 'frog') {
     // Continuous phase integration — smooth cadence ramp (0.24 Hz hover -> 0.47 Hz cruise), ZERO phase jump!
     const freqHz = lerp(0.24, 0.47, clamp01((amp - 0.28) / 0.72));
     st.frogCycle = (st.frogCycle + dt * freqHz) % 1.0;

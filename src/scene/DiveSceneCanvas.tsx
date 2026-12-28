@@ -3009,12 +3009,13 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             : 0;
         playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll + finHipSway;
 
-        // v6.5.0: Full Biomechanical GUE/PADI 4-Phase Frog Kick + Modified Frog-Turn + Living Upper Body
+        // v6.9.0: Full Biomechanical GUE/PADI 4-Phase Frog Kick + Modified Frog-Turn + GUE Back-Kick + Living Upper Body
         const animTel = animateDiverBiomechanics(playerDiverHandle, {
           t,
           phaseOffset: 0,
           kickStyle: ctrl.kickStyle,
           isMoving: ctrl.moveForward || ctrl.moveBackward,
+          isReversing: ctrl.moveBackward && !ctrl.moveForward,
           breathPhaseRad: phys.breathPhaseRad,
           flashlightOn: ctrl.flashlightMode !== 'off',
           turnDir: ctrl.turnLeft ? 1 : ctrl.turnRight ? -1 : 0,

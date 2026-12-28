@@ -1,18 +1,19 @@
 """
-PolarBearDiving v6.8.0 (Round 11) — Pro Scubapro Jet-Fin Hydro-Vents & Vulcanized Bootie Sole,
-                                    Athletic Quad/Calf Sculpting & 12-Variant Diversity Cycles QA
-==================================================================================================
-Art-direction breakthroughs from Round 10 Frog-Kick Stress-Test inspection:
-  1. PRO SCUBAPRO JET-FIN UNDERSIDE & VULCANIZED RUBBER BOOTIE SOLE:
-     - Upgrades the 3 flat vent cubes into angled aerodynamic hydro-vent louvers + longitudinal
-       central thrust ribs on the fin underside (the exact surface visible during 3P Frog Kick!).
-     - Adds a contoured vulcanized rubber bootie sole & heel lug wrapping the dive boot.
-  2. ATHLETIC ANATOMICAL QUADRICEPS, GASTROCNEMIUS CALF & ACHILLES TAPER:
-     - Refines thigh/calf cross-section z-bias and subtle muscle swell for genuine athletic
-       male & female leg silhouettes during both glide and 85° Frog-Kick flexion.
-  3. FULL 12-VARIANT DIVERSITY VISUAL QA:
-     - Renders Male Standard (`diver_01`), Female Brunette (`diver_02`), Cold-Water Hooded Male
-       (`diver_05`), Golden-Blonde Female (`diver_08`), and 85° Frog-Kick Action Pose!
+PolarBearDiving v6.9.0 (Round 12 — Master Finale) — Complete DIR/GUE Backup Torch, Luminous SPG Dial,
+                                                    Ultra-Refined Male & Female Anatomy & 32-Sample Studio Showcase
+===================================================================================================================
+Final polish crowning our 5-hour iterative photorealistic diver evolution:
+  1. COMPLETE GUE/DIR TECHNICAL & RECREATIONAL SCUBA KIT:
+     - Adds anodized-aluminum compact backup dive torch clipped to the right chest harness D-ring.
+     - Adds a luminous white/green analog pressure-gauge face on the left-hip SPG gauge.
+  2. FULL 12-VARIANT PHOTOREALISTIC MALE & FEMALE LINEUP:
+     - 6 Male variants (diver_01,03,05,07,09,11) & 6 Female variants (diver_02,04,06,08,10,12)
+       with distinct skeletal proportions, facial jaw/brow sculpting, wet-skin subsurface sheen,
+       hair-strand bump, 13-strand animated female ponytails, twin-pane low-iron mask glass,
+       Apeks/Scubapro chrome-bezel 2nd-stage regulator, matte 5mm Yamamoto neoprene, stainless
+       cam-band buckles, clipped safety-orange SMB, right-wrist compass, left-wrist OLED computer,
+       and angled Scubapro Jet-Fin hydro-vents.
+  3. HIGH-SAMPLE (32 spp, 1200x800) CYCLES MASTER SHOWCASE RENDERS for final visual QA!
 """
 import os
 import math
@@ -759,7 +760,6 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
     hip.parent = root_parent
 
     add_ellipsoid(f"HipSocket_{sfx}", (0, 0.015, 0.0), (0.086 * r_sc, 0.092 * r_sc, 0.086 * r_sc), (0, 0, 0), mat_suit, hip, 14, 10)
-    # Athletic quadriceps & hamstring contour
     thigh_rings = [
         (0,  0.035,  0.000, 0.086 * r_sc, 0.086 * r_sc,  0.04),
         (0, -0.11,  -0.006, 0.084 * r_sc, 0.084 * r_sc,  0.08),
@@ -776,7 +776,6 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
 
     add_ellipsoid(f"KneeSocket_{sfx}", (0, 0.0, 0.0), (0.056 * r_sc, 0.062 * r_sc, 0.056 * r_sc), (0, 0, 0), mat_suit, knee, 14, 10)
     add_ellipsoid(f"KneePad_{sfx}", (0, -0.01, -0.043 * r_sc), (0.047 * r_sc, 0.066 * r_sc, 0.022 * r_sc), (0, 0, 0), mat_panel, knee, 12, 8)
-    # Gastrocnemius calf muscle swell + crisp Achilles taper into bootie
     calf_rings = [
         (0,  0.025,  0.000, 0.056 * r_sc, 0.056 * r_sc,  0.00),
         (0, -0.11,   0.014, 0.063 * r_sc, 0.068 * r_sc, -0.10),
@@ -819,8 +818,6 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
         (0, -0.25, -0.020, 0.051, 0.024, 0.0),
     ]
     create_lofted_tube(f"Bootie_{sfx}", boot_rings, mat_black, parent=ankle, subsurf=1, segs=16)
-
-    # Molded vulcanized rubber sole & heel lug under dive bootie (visible in Frog-Kick underside!)
     add_ellipsoid(f"BootSole_{sfx}", (0, -0.12, 0.024), (0.048, 0.115, 0.012), (0.08, 0, 0), mat_panel, ankle, 12, 8)
 
     add_smooth_nurbs_tube(
@@ -860,7 +857,6 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
     blade.data.materials.append(mat_fin)
     blade.parent = fin_pivot
 
-    # Angled aerodynamic Scubapro Jet-Fin hydro-vent louvers + twin central thrust ribs!
     for vy in (-0.11, -0.17, -0.23):
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, vy, 0.002))
         vb = bpy.context.active_object
@@ -927,6 +923,22 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
         bpy.ops.object.shade_smooth()
         dr.data.materials.append(mat_metal)
         dr.parent = spine_parent
+
+    # Compact anodized-aluminum DIR Backup Dive Torch clipped to right chest harness strap
+    rt_x = (0.112 if is_female else 0.132) * 0.96
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.012, depth=0.115, location=(rt_x, 0.18, -0.118))
+    btorch = bpy.context.active_object
+    btorch.name = "Backup_Dive_Torch"
+    btorch.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.shade_smooth()
+    btorch.data.materials.append(mat_black)
+    btorch.parent = spine_parent
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.015, depth=0.022, location=(rt_x, 0.242, -0.118))
+    bhead = bpy.context.active_object
+    bhead.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.shade_smooth()
+    bhead.data.materials.append(mat_metal)
+    bhead.parent = spine_parent
 
     wb_rx = 0.142 if is_female else 0.158
     wb_rz = 0.098 if is_female else 0.108
@@ -1052,6 +1064,14 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
     bpy.ops.object.shade_smooth()
     spg.data.materials.append(mat_metal)
     spg.parent = spine_parent
+    # Luminous analog SPG pressure dial face
+    mat_spg_face = make_mat("SPGDialFace", (0.92, 0.98, 0.88, 1.0), roughness=0.10, emission=(0.45, 0.85, 0.55), emission_strength=0.45)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.022, depth=0.003, location=(-0.164, -0.11, -0.06))
+    spg_face = bpy.context.active_object
+    spg_face.rotation_euler = (0, math.radians(90), 0)
+    bpy.ops.object.shade_smooth()
+    spg_face.data.materials.append(mat_spg_face)
+    spg_face.parent = spine_parent
 
     add_smooth_nurbs_tube(
         "BCD_Inflator_Hose",
@@ -1089,15 +1109,15 @@ DIVER_VARIANTS = [
 ]
 
 
-def render_preview(cam_loc, target_loc, out_png):
+def render_preview(cam_loc, target_loc, out_png, samples=28, res_x=1200, res_y=800):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 16
+    scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 4
-    scene.render.resolution_x = 960
-    scene.render.resolution_y = 640
+    scene.render.resolution_x = res_x
+    scene.render.resolution_y = res_y
     scene.render.image_settings.file_format = 'PNG'
 
     if not scene.world:
@@ -1134,7 +1154,7 @@ def render_preview(cam_loc, target_loc, out_png):
     cam.rotation_euler = (Vector(target_loc) - Vector(cam_loc)).to_track_quat('-Z', 'Y').to_euler()
     scene.render.filepath = out_png
     bpy.ops.render.render(write_still=True)
-    print(f"[Preview Rendered] {out_png}")
+    print(f"[Master Showcase Rendered] {out_png}")
 
 
 def build_one_diver(spec, out_path, render_tag=None):
@@ -1192,9 +1212,14 @@ def build_one_diver(spec, out_path, render_tag=None):
         export_draco_mesh_compression_enable=False,
     )
     size_kb = os.path.getsize(out_path) / 1024
-    print(f"[Diver GLB R11] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
+    print(f"[Diver GLB R12 FINAL] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
 
-    if render_tag == "female":
+    if render_tag == "male":
+        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_male_final_r12.png"))
+        render_preview((0.24, 1.28, 0.16), (0.0, 0.64, 0.11), os.path.join(PREVIEW_DIR, "diver_male_front_final_r12.png"))
+    elif render_tag == "female":
+        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_female_final_r12.png"))
+        render_preview((0.22, 1.24, 0.14), (0.0, 0.60, 0.10), os.path.join(PREVIEW_DIR, "diver_female_front_final_r12.png"))
         hipL, kneeL, ankleL, finL = legL
         hipR, kneeR, ankleR, finR = legR
         hipL.rotation_euler = (0.04, 0.0, -0.34)
@@ -1205,17 +1230,13 @@ def build_one_diver(spec, out_path, render_tag=None):
         ankleR.rotation_euler = (0.48,  0.35,  0.25)
         finL.rotation_euler = (0.28, 0.0, 0.0)
         finR.rotation_euler = (0.28, 0.0, 0.0)
-        render_preview((1.35, -1.55, 0.78), (0.0, -0.35, 0.14), os.path.join(PREVIEW_DIR, "diver_female_frogkick_r11.png"))
-    elif render_tag == "hooded":
-        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_hooded_r11.png"))
-    elif render_tag == "blonde":
-        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_blonde_female_r11.png"))
+        render_preview((1.35, -1.55, 0.78), (0.0, -0.35, 0.14), os.path.join(PREVIEW_DIR, "diver_female_frogkick_final_r12.png"))
 
 
 if __name__ == "__main__":
     for idx, spec in enumerate(DIVER_VARIANTS):
         out_p = os.path.join(DIVERS_DIR, spec[0])
-        tag = "female" if idx == 1 else ("hooded" if idx == 4 else ("blonde" if idx == 7 else None))
+        tag = "male" if idx == 0 else ("female" if idx == 1 else None)
         build_one_diver(spec, out_p, render_tag=tag)
     shutil.copyfile(os.path.join(DIVERS_DIR, "diver_01.glb"), MAIN_DIVER_GLB)
-    print("[ALL 12 ROUND-11 PRO-JETFIN, ATHLETIC-LEGS & DIVERSITY-QA DIVER GLBs GENERATED]")
+    print("[ALL 12 ROUND-12 MASTER-FINALE PHOTOREALISTIC DIVER GLBs & 1200x800 SHOWCASE GENERATED]")

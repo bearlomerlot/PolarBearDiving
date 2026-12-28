@@ -1,33 +1,33 @@
 {
-  "version": "6.8.0",
-  "buildId": "2026.12.28.1330",
-  "updatedAt": "2026-12-28T04:30:25.367Z",
+  "version": "6.9.0",
+  "buildId": "2026.12.28.1347",
+  "updatedAt": "2026-12-28T04:47:10.510Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v6.8.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v6.9.0/PolarBearDiving.apk",
   "changelog": [
-    "v6.8.0 擬真男女潛水員進化 Round 11（Scubapro Jet-Fin 傾角水動力導流槽、硫化橡膠靴底、運動員腿部肌理＆WebGL 超清材質同步）：升級蛙鞋底面傾角導流槽與雙導流肋、立體防滑橡膠潛水靴底與股四頭肌／腓腸肌線條，並通過寒帶頭套男潛水員與金髮女潛水員多樣性 Cycles 視覺檢驗",
-    "Three.js 遊戲內 PBR 材質同步（diverModelLoader.ts）：將遊戲內即時渲染的面鏡透明度同步下修至超清低鐵水準（opacity 0.12），並鎖定防寒衣 0.82 霧面質感與濕潤膚質 0.38 微光"
+    "v6.9.0 擬真男女潛水員進化 Round 12 壓軸最終版（完整 GUE/DIR 裝備與 3 種專業水下踢法）：新增右胸 D 環陽極鋁合金備用潛水電筒、左腰夜光類比殘壓錶（SPG）錶盤，完成歷經 12 輪 Cycles 視覺檢驗進化的 12 款寫實男女潛水員模型",
+    "三大 GUE/PADI 水下推進生物力學齊備：GUE 4 階段蛙踢（含轉向不對稱腳法、33% 流線滑行與蛙鞋尖端微氣泡渦流）、全新 GUE 倒退踢水（Scuba Back-Kick，按後退鍵時自動勾腳前推平穩遠離珊瑚礁）與髖關節相位延遲自由踢"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v6.8.0 擬真男女潛水員進化 Round 11（Scubapro Jet-Fin 傾角水動力導流槽、硫化橡膠靴底、運動員腿部肌理＆WebGL 超清材質同步）：升級蛙鞋底面傾角導流槽與雙導流肋、立體防滑橡膠潛水靴底與股四頭肌／腓腸肌線條，並通過寒帶頭套男潛水員與金髮女潛水員多樣性 Cycles 視覺檢驗",
-      "Three.js 遊戲內 PBR 材質同步（diverModelLoader.ts）：將遊戲內即時渲染的面鏡透明度同步下修至超清低鐵水準（opacity 0.12），並鎖定防寒衣 0.82 霧面質感與濕潤膚質 0.38 微光"
+      "v6.9.0 擬真男女潛水員進化 Round 12 壓軸最終版（完整 GUE/DIR 裝備與 3 種專業水下踢法）：新增右胸 D 環陽極鋁合金備用潛水電筒、左腰夜光類比殘壓錶（SPG）錶盤，完成歷經 12 輪 Cycles 視覺檢驗進化的 12 款寫實男女潛水員模型",
+      "三大 GUE/PADI 水下推進生物力學齊備：GUE 4 階段蛙踢（含轉向不對稱腳法、33% 流線滑行與蛙鞋尖端微氣泡渦流）、全新 GUE 倒退踢水（Scuba Back-Kick，按後退鍵時自動勾腳前推平穩遠離珊瑚礁）與髖關節相位延遲自由踢"
     ],
     "zh-CN": [
-      "v6.8.0 拟真男女潜水员进化 Round 11（Scubapro Jet-Fin 倾角水动力导流槽、硫化橡胶靴底、运动员腿部肌理＆WebGL 超清材质同步）：升级蛙鞋底面倾角导流槽与双导流肋、立体防滑橡胶潜水靴底与股四头肌／腓肠肌线条，并通过寒带头套男潜水员与金发女潜水员多样性 Cycles 视觉检验",
-      "Three.js 游戏内 PBR 材质同步（diverModelLoader.ts）：将游戏内实时渲染的面镜透明度同步下修至超清低铁水准（opacity 0.12），并锁定防寒衣 0.82 雾面质感与湿润肤质 0.38 微光"
+      "v6.9.0 拟真男女潜水员进化 Round 12 压轴最终版（完整 GUE/DIR 装备与 3 种专业水下踢法）：新增右胸 D 环阳极铝合金备用潜水电筒、左腰夜光类比残压表（SPG）表盘，完成历经 12 轮 Cycles 视觉检验进化的 12 款写实男女潜水员模型",
+      "三大 GUE/PADI 水下推进生物力学齐备：GUE 4 阶段蛙踢（含转向不对称脚法、33% 流线滑行与蛙鞋尖端微气泡涡流）、全新 GUE 倒退踢水（Scuba Back-Kick，按后退键时自动勾脚前推平稳远离珊瑚礁）与髋关节相位延迟自由踢"
     ],
     "ja": [
-      "v6.8.0 リアル男女ダイバー進化 Round 11（ジェットフィン傾斜ベント＆推進リブ、加硫ゴムブーツソール、12種多様性検証＆WebGL PBR同期）：フロッグキック時に映えるフィン裏面構造と筋肉ラインを精緻化し、フード付き男性・ブロンド女性モデルをCycles検証",
-      "diverModelLoader.tsのWebGLリアルタイム材質を同期：低鉄マスク透過率（opacity 0.12）、マットネオプレン（0.82）、濡れ肌艶（0.38）を実機反映"
+      "v6.9.0 リアル男女ダイバー進化 Round 12 集大成（完全GUE/DIR装備＆3種プロ推進技術）：右胸Dリングの予備ダイブライト＆夜光SPG残圧計ダイヤルを追加し、12ラウンドのCycles品質検証を経た男女12モデルが完成",
+      "GUE 4段階フロッグキック（旋回非対称脚法＆フィン先端マイクロ気泡）、新実装のGUEバックキック（後退時に足首を背屈させてサンゴを傷つけず後進）、フラッターキックを完全統合"
     ],
     "en": [
-      "v6.8.0 Photorealistic Male & Female Divers Round 11 (Angled Jet-Fin Hydro-Vents, Twin Thrust Ribs, Vulcanized Bootie Sole, Athletic Leg Sculpt & 12-Variant Diversity QA): upgraded fin underside louvers & bootie tread visible during Frog Kick, refined quad/calf anatomy, and verified cold-water hooded male & blonde female variants in Cycles",
-      "WebGL/Three.js PBR Clarity Sync (diverModelLoader.ts): synced in-game MaskGlassMat to ultra-clear low-iron opacity (0.12), matte Yamamoto neoprene roughness (0.82), and wet skin sheen (0.38)"
+      "v6.9.0 Photorealistic Male & Female Divers Round 12 Master Finale (Complete GUE/DIR Kit & 3 Pro Scuba Kicks): added chest D-ring anodized backup dive torch & luminous analog SPG dial, crowning 12 Cycles-verified iterative rounds across all 12 male & female diver models",
+      "Complete 3-technique GUE/PADI propulsion engine: 4-phase Frog Kick (with asymmetric Modified Frog-Turn, 33% glide & fin-tip micro-bubbles), new GUE Scuba Back-Kick (dorsiflexed forward-scoop reverse propulsion), and hip-driven Flutter Kick"
     ],
     "fr": [
-      "v6.8.0 Plongeurs Homme/Femme Round 11 (évents inclinés Jet-Fin, nervures de poussée, semelle caoutchouc & validation 12 variantes) : dessous de palme détaillé visible en palmage grenouille, galbe athlétique des jambes et contrôle Cycles des variantes cagoule eau froide et femme blonde",
-      "Synchronisation PBR WebGL (diverModelLoader.ts) : verre de masque ultra-clair (opacité 0,12), néoprène mat (0,82) et peau humide (0,38) en temps réel"
+      "v6.9.0 Plongeurs Homme/Femme Round 12 Finale (équipement GUE/DIR complet & 3 palmages pro) : lampe torche de secours sur anneau D thoracique et manomètre SPG lumineux, couronnant 12 cycles d’affinage visuel sur les 12 modèles homme/femme",
+      "Trois techniques biomécaniques intégrées : palmage grenouille GUE en 4 phases (virage asymétrique & micro-bulles), nouveau Back-Kick GUE en marche arrière et battement libre"
     ]
   }
 }

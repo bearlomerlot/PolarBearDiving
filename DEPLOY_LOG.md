@@ -159,3 +159,6 @@
 
 ## 2026-12-28 13:28 (+09:00) — `v6.8.0` (Diver Photorealism Round 11: Pro Jet-Fin Hydro-Vents, Vulcanized Bootie Sole, Diversity QA & WebGL PBR Sync)
 - Synced `blender/generate_diver_glb.py` from Round 11 generator, updated `src/scene/diverModelLoader.ts`, verified 3 Cycles QA renders (`diver_female_frogkick_r11`, `diver_hooded_r11`, `diver_blonde_female_r11`), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.8.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
+
+## 2026-12-28 13:45 (+09:00) — `v6.9.0` (Diver Photorealism Round 12 Master Finale: Complete GUE/DIR Kit + GUE Scuba Back-Kick + 1200x800 Showcase)
+- Synced `blender/generate_diver_glb.py` from Round 12 Master Finale generator, added GUE Back-Kick in `diverAnimationEngine.ts` & `DiveSceneCanvas.tsx`, verified 5 high-res 1200x800 Cycles Master Showcase renders, passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.9.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
