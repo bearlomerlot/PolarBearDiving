@@ -112,3 +112,7 @@
 ## 2026-12-28 11:40 (+09:00) — `v.6.2.0` Photorealistic Male & Female Divers Round 5 (Seamless Shoulders, Silk Hair & Skin PBR)
 - **Seamless Clavicle-to-Elbow Anatomy:** Removed separate spherical deltoid balls; built continuous clavicle-bicep-elbow-forearm-wrist lofted arms matching `WetsuitMat`.
 - **Fine Silk Hair & Natural Skin Micro-Texture:** Upgraded `HairTex` to high-frequency longitudinal strands, added subtle `SkinTex` micro-tone variation on UV-mapped `Unified_Head`, added female side-temple hair wisps & 13-strand ponytail, and plugged `Primary_LP_Hose` flush into the chrome 2nd-stage swivel nut.
+
+## 2026-12-28 11:55 (+09:00) — `v.6.3.0` Photorealistic Male & Female Divers Round 6 (Precision Joints, Brushed Tank & Regulator Bubbles)
+- **Blender Round 6:** Millimeter-matched Hip/Knee/Ankle joint radii, brushed metallic cylinder texture (`TankTex`), BCD power-inflator buttons, ultra-clear low-iron mask glass (`alpha=0.18`) with pupil catchlight, and tucked female ear wisps.
+- **3P Underwater Realism (`DiveSceneCanvas.tsx`):** Emits glossy rising exhale bubbles directly from player & buddy `RegulatorMouth` world positions, refines 3rd-person orbit distance to `3.45m`, and adds a soft underwater rim/fill light on the 3P diver.

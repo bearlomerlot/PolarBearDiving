@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v6.2.0 擬真男女潛水員進化 Round 5（無縫鎖骨手臂＆細絲濕髮皮膚紋理）：徹底移除球形肩膀接頭，改為鎖骨至上臂一體過渡與自然 140° 手肘折角；升級絲滑細緻髮絲紋理、自然人體膚質微紋理與女性鬢角碎髮＋13 束飄逸馬尾',
-  '精校主調節器低壓軟管直接嵌入二級頭鍍鉻萬向接頭（零間隙），並強化男性寬肩與女性纖腰曲線差異',
+  'v6.3.0 擬真男女潛水員進化 Round 6（毫米級平滑腿部關節、拉絲金屬氣瓶＆實時二級頭吐氣泡泡）：精準對齊髖／膝／踝半徑消除階差，升級拉絲鋁合金氣瓶紋理、BCD 充排氣金屬按鍵、高透低鐵面鏡與清澈瞳孔反光、耳後服貼女性碎髮',
+  '3P 第三人稱視覺體驗升級：主角與潛伴吐氣時改為直接從二級頭嘴部（RegulatorMouth）實時湧出上升氣泡流，並將 3P 鏡頭拉近至 3.45m 搭配電影級水下柔光補光',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v6.2.0 拟真男女潜水员进化 Round 5（无缝锁骨手臂＆细丝湿发皮肤纹理）：彻底移除球形肩膀接头，改为锁骨至上臂一体过渡与自然 140° 手肘折角；升级丝滑细致发丝纹理、自然人体肤质微纹理与女性鬓角碎发＋13 束飘逸马尾',
-    '精校主调节器低压软管直接嵌入二级头镀铬万向接头（零间隙），并强化男性宽肩与女性纤腰曲线差异',
+    'v6.3.0 拟真男女潜水员进化 Round 6（毫米级平滑腿部关节、拉丝金属气瓶＆实时二级头吐气泡泡）：精准对齐髋／膝／踝半径消除阶差，升级拉丝铝合金气瓶纹理、BCD 充排气金属按键、高透低铁面镜与清澈瞳孔反光、耳后服帖女性碎发',
+    '3P 第三人称视觉体验升级：主角与潜伴吐气时改为直接从二级头嘴部（RegulatorMouth）实时涌出上升气泡流，并将 3P 镜头拉近至 3.45m 搭配电影级水下柔光补光',
   ],
   ja: [
-    'v6.2.0 リアル男女ダイバー進化 Round 5（シームレス肩＆繊細ウェットヘア・肌質感）：球状肩パーツを廃し鎖骨から肘・手首へ自然につながる造形へ刷新。繊細な髪繊維・肌質テクスチャ・女性13束ポニーテール＆もみあげ後れ毛を搭載',
-    'メインLPホースが2ndステージのクロームスイベルへ完全に接続される精密仕上げ',
+    'v6.3.0 リアル男女ダイバー進化 Round 6（ミリ単位シームレス脚関節＆レギュレーター実吐気泡）：股・膝・足首の段差を解消し、ヘアライン金属タンク・BCD充排気ボタン・高透過低鉄マスクと瞳ハイライトを実装',
+    '3Pカメラを3.45mへ近接＆柔光フィルライト追加、主角とバディのレギュレーター口元から直接気泡が湧き上がる演出へ進化',
   ],
   en: [
-    'v6.2.0 Photorealistic Male & Female Divers Round 5 (Seamless Shoulders, Silk Wet Hair & Natural Skin PBR): eliminated ball shoulder joints in favor of continuous clavicle-to-elbow-to-wrist anatomy, upgraded to fine silk hair strands, natural skin micro-texture, female temple wisps & 13-strand ponytail',
-    'Precision hardware fit: primary LP hose plugs directly into the chrome 2nd-stage swivel nut with zero gap',
+    'v6.3.0 Photorealistic Male & Female Divers Round 6 (Precision-Matched Leg Joints, Brushed Tank PBR & Regulator-Mouth Exhale Bubbles): millimeter-matched hip/knee/ankle radii, brushed metallic cylinder texture, BCD inflator buttons, ultra-clear low-iron mask glass & tucked female ear wisps',
+    'Upgraded 3rd-person underwater presentation: live exhale bubble streams now emit directly from player & buddy RegulatorMouth world positions, with closer 3.45m cinematic camera & subtle aqua rim-fill light',
   ],
   fr: [
-    'v6.2.0 Plongeurs Homme/Femme Round 5 (épaules sans couture, cheveux soyeux & grain de peau PBR) : épaules anatomiques continues avec coude naturel, mèches fines, grain de peau naturel et queue-de-cheval féminine à 13 mèches',
-    'Ajustement matériel de précision : flexible LP principal raccordé directement au pivot chromé du deuxième étage',
+    'v6.3.0 Plongeurs Homme/Femme Round 6 (articulations sans ressaut, bouteille brossée PBR & bulles directes du détendeur) : rayons hanches/genoux/chevilles alignés au millimètre, aluminium brossé, boutons de gilet et verre ultra-clair',
+    'Caméra 3P cinématique rapprochée à 3,45 m avec éclairage doux et bulles d’expiration émises directement par le détendeur',
   ],
 };
 

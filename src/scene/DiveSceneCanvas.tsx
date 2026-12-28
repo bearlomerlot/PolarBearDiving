@@ -2857,6 +2857,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     let lastBatteryRenderMs = 0;
     let shaderPrecompileDone = false;
 
+    const _regWorldPos = new THREE.Vector3();
+    const playerDiverFillLight = new THREE.PointLight('#cfeffd', 0, 6.5, 1.4);
+    scene.add(playerDiverFillLight);
+
     const animate = (nowMs: number) => {
       rafId = requestAnimationFrame(animate);
       if (!shaderPrecompileDone) {
@@ -3017,9 +3021,34 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           drysuitLegGasHigh: trimTiltRef.current > 0.75,
         });
 
-        // Keep diver locked at exact center of viewport on orbit sphere
-        const orbitDist = 4.6;
-        const elev = THREE.MathUtils.clamp(0.42 - pitch * 0.72, 0.08, 1.15);
+        // v6.3.0: Emit real rising exhale bubbles straight from 3P diver's 2nd-stage regulator!
+        if (playerDiverHandle.regMouth && Math.sin(phys.breathPhaseRad) < -0.35 && Math.random() < 0.35) {
+          playerDiverHandle.regMouth.getWorldPosition(_regWorldPos);
+          const bb = exhaleBubbles[exhaleCursor % exhaleCount];
+          exhaleCursor++;
+          bb.life = 1.0;
+          bb.mesh.visible = true;
+          bb.mesh.position.set(
+            _regWorldPos.x + (Math.random() - 0.5) * 0.05,
+            _regWorldPos.y + 0.03,
+            _regWorldPos.z + (Math.random() - 0.5) * 0.05
+          );
+          bb.vx = (Math.random() - 0.5) * 0.009;
+          bb.vy = 0.036 + Math.random() * 0.022;
+          bb.vz = (Math.random() - 0.5) * 0.009;
+        }
+
+        // Subtle cinematic underwater rim/fill light on 3P diver so mask, eyes & neoprene weave pop
+        playerDiverFillLight.intensity = phys.isNightDive ? 0.9 : 2.1 * Math.max(0.35, phys.ambientLight);
+        playerDiverFillLight.position.set(
+          phys.posX + Math.sin(yaw + 0.5) * 1.4,
+          currentDiverY + 1.25,
+          phys.posZ + Math.cos(yaw + 0.5) * 1.4
+        );
+
+        // Keep diver locked at exact center of viewport on closer cinematic orbit sphere (3.45m)
+        const orbitDist = 3.45;
+        const elev = THREE.MathUtils.clamp(0.38 - pitch * 0.72, 0.08, 1.15);
         const camY = Math.min(-0.45, currentDiverY + Math.sin(elev) * orbitDist);
         const horizDist = Math.cos(elev) * orbitDist;
         camera.position.set(
@@ -3029,6 +3058,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         );
         camera.lookAt(phys.posX, currentDiverY, phys.posZ);
       } else {
+        playerDiverFillLight.intensity = 0;
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
         camera.position.set(phys.posX, Math.min(-0.35, -phys.depthM + breathBobY), phys.posZ);
       }
@@ -3346,16 +3376,25 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         b.torchLight.intensity = torchOn ? 5.5 : 0;
         const bCone = b.group.userData.torchCone as THREE.Mesh | undefined;
         if (bCone) bCone.visible = torchOn;
-        if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.22) {
+        if (Math.sin(t * 1.8 + b.phase) > 0.72 && Math.random() < 0.24) {
           const bb = exhaleBubbles[exhaleCursor % exhaleCount];
           exhaleCursor++;
           bb.life = 1.0;
           bb.mesh.visible = true;
-          bb.mesh.position.set(
-            b.group.position.x + Math.sin(b.headingYaw) * 0.45,
-            b.group.position.y + 0.15,
-            b.group.position.z + Math.cos(b.headingYaw) * 0.45
-          );
+          if (b.regMouth) {
+            b.regMouth.getWorldPosition(_regWorldPos);
+            bb.mesh.position.set(
+              _regWorldPos.x + (Math.random() - 0.5) * 0.04,
+              _regWorldPos.y + 0.03,
+              _regWorldPos.z + (Math.random() - 0.5) * 0.04
+            );
+          } else {
+            bb.mesh.position.set(
+              b.group.position.x + Math.sin(b.headingYaw) * 0.45,
+              b.group.position.y + 0.15,
+              b.group.position.z + Math.cos(b.headingYaw) * 0.45
+            );
+          }
           bb.vx = (Math.random() - 0.5) * 0.008;
           bb.vy = 0.035 + Math.random() * 0.02;
           bb.vz = (Math.random() - 0.5) * 0.008;
