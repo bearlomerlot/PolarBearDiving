@@ -176,3 +176,49 @@
 - **Water Entry & DSMB Deployment Animations (`src/components/EntryTransitionModal.tsx`, `src/components/SafetyStopComputer.tsx`)**:
   - Replaced flat SVGs with multi-keyframe cinematic players (Ken-Burns zoom, animated sunbeams, splash burst, Snell's window glow, rising bubble curtains, and `./images/animations/` auto-loading with graceful offline fallback).
   - Note: Generated 1 photorealistic shore-entry keyframe (`entry_shore_1_1798434512657.jpg`) before `image-generator` hit HTTP 429 (`RESOURCE_EXHAUSTED`, quota resets in ~39 min).
+
+## v7.6.0 (2026-12-28) — True 4-Phase GUE Back-Kick, Canvas-Only Instant Mask Defog & Living Diver Visual Evolution
+- **Mask Fogging & Flooding UX Fix (`src/components/MaskClearingOverlay.tsx`, `src/App.tsx`)**:
+  - Split visual fog/flood (`zIndex: 4`, strictly below `.dive-hud` & `TouchControls`) from the crisp interactive PADI clearing action card (`zIndex: 35`), so ONLY the 3D underwater view blurs/floods and UI buttons remain razor-sharp.
+  - Lowered fog buildup rate by 4.25× (`0.0020 * dt`), added a `150s` calm cooldown after clearing, moved periodic flood to `210s`, and triggered the instant defog button immediately at `14%` mist.
+- **4-Phase GUE Scuba Back-Kick Posture (`src/scene/diverAnimationEngine.ts`)**:
+  - Implemented full 4-phase reverse frog-scoop propulsion (feather extend back → wide knee tuck & dorsiflexed ankle hook → forward-downward scoop push with `reverseSurge` & `-0.95` fin load → compact 26% reverse glide), chest-up counter-trim, balanced GUE scull arms, forward reef-watching head gaze, and velocity-coupled ponytail lift.
+- **Photorealistic Living Diver Visuals (`src/scene/underwaterShaders.ts`, `src/scene/diverModelLoader.ts`, `src/scene/DiveSceneCanvas.tsx`)**:
+  - Upgraded `applyFinFlexShader` to combine load-driven hydrodynamic blade bending (`uFinFlexLoad`: bends back on power sweep, forward on back-kick, flat during glide pause) with Beer-Lambert optics and cyan Fresnel rim.
+  - Tuned wet Yamamoto matte neoprene (`5×5` normal map, `roughness: 0.74`, caustics `0.34`, rim `0.28`), clear cyan-tinted low-iron mask glass (`opacity: 0.14`), brushed stainless hardware, dual GUE/DIR hoses (LP regulator + corrugated BCD inflator), glowing cyan wrist dive computer, and 3-point aqua back-rim lighting.
+  - Flipped fin-tip vortex bubble velocity forward during back-kick (`reverseSurge`) and balanced left/right regulator whisker exhaust bubbles.
+
+## v7.7.0 (2026-12-28) — Diver Photorealism & Living Kinematics Round 2
+- **Living Swimming Momentum & Balance (`src/scene/diverAnimationEngine.ts`)**:
+  - Added smoothed hydrodynamic forward/reverse surge impulse (`surgeOffsetZ`: forward `-0.075` on Frog-Kick sweep, backward `+0.068` on 4-Phase GUE Back-Kick scoop) decaying cleanly during glide pauses.
+  - Added gentle buoyant hover micro-sculling (alternating slow ankle/fin balance when hovering) and counter-stabilized flutter-kick pelvic roll (`pelvicRollRad`).
+- **Wet Clearcoat Mask Glass & Warm Skin Subsurface (`src/scene/diverModelLoader.ts`, `src/scene/underwaterShaders.ts`)**:
+  - Upgraded `MaskGlassMat` to `THREE.MeshPhysicalMaterial` with `clearcoat: 1.0`, `clearcoatRoughness: 0.02`, `reflectivity: 0.92`, subtle cyan tint `#d8f3ff`.
+  - Added `warmSkinRim` option to `applyBeerLambertUnderwaterShader` giving exposed diver face/hands lifelike warm underwater subsurface rim glow.
+- **Unified Full DIR/GUE Kit & Dynamic Fin Flex for Player + All Buddies (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Extracted `enhanceDiverVisuals(h, finLoadU)` applied identically to `playerDiverHandle` AND every buddy diver: `5×5` neoprene PBR + caustics/rim, warm SSS skin, per-diver load-driven fin flex, primary LP hose, high-vis yellow Octopus backup hose & cap, corrugated BCD inflator hose & metal elbow, chrome DIN 1st-stage tank valve, SPG dial, clipped orange hip DSMB, and glowing cyan OLED wrist dive computer.
+
+## v7.8.0 (2026-12-28) — Diver Photorealism & Living Kinematics Round 3
+- **Context-Aware Postures (`src/scene/diverAnimationEngine.ts`)**:
+  - Added DPV tow-behind streamlined trim (legs locked sleek with micro-ripple, arms extended gripping scooter handles), steady two-hand camera-rig hold posture, steep-descent arm tuck, and gender-calibrated frog-kick cadence, arm clearance, ankle feathering & enhanced ponytail dynamics.
+- **3P DPV Prop, Seabed Bounce Light & Micro-Bubble Detachment (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Added yellow/black 3D DPV scooter prop (`playerDpv3p`) synced with diver hands when `dpvEnabled`.
+  - Added warm sandy seabed bounce light (`playerDiverBounceLight`) fading in within 5m of the floor, plus delicate tank-valve/seam micro-bubbles detaching during ascents and banked turns.
+- **Deploy Script Path Fix (`scripts/deploy_latest.mjs`)**:
+  - Resolved `root` relative to `import.meta.url` so the script runs from any directory without needing `cd` first.
+
+## v7.9.0 (2026-12-28) — Diver Photorealism & Living Kinematics Round 4
+- **Current-Adaptive Cadence, Torch Scan & Breathing (`src/scene/diverAnimationEngine.ts`)**:
+  - Head currents (`< -0.35 m/s`) increase frog-kick cadence `1.12×` with `+10%` sweep width and subtle current-cutting forward trim; tail currents (`> +0.35 m/s`) relax cadence to `0.85×`.
+  - Active dive torch (`flashlightOn`) sweeps `armR` smoothly left/right across reefs synced to camera gaze pitch.
+  - Added diaphragmatic thoracic breathing pitch (`breathPitch`) and subtle relaxed shoulder settle during `isExhaling`.
+- **Dynamic Documentary 3P Camera (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Smoothly interpolates `orbitDistSmooth` between `3.32m` (close hover), `3.48m` (cruising), and `3.68m` (DPV sprint) while wiring live current and exhale state into the biomechanics engine.
+
+## v8.0.0 (2026-12-28) — Diver Photorealism & Living Kinematics Round 5 (Milestone)
+- **Buoyancy-State Trim & Breathing Head Micro-Nod (`src/scene/diverAnimationEngine.ts`)**:
+  - Positive buoyancy trims slightly nose-down (`+0.045 rad`, `0.94×` kick amplitude); negative buoyancy lifts chest (`-0.045 rad`, `1.06×` kick amplitude).
+  - Added gentle breathing-synced head micro-nod (`Math.sin(breathPhaseRad) * 0.018`).
+- **DPV Prop-Wash & Living Buddy Banking (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Added shimmering micro-bubble propeller-wash trails behind the 3P DPV scooter when active.
+  - Upgraded all buddy divers with terrain-following pitch, smooth turn-banking roll, gender-calibrated cadence, live breathing/turnDir inputs, and fin-tip micro-vortex bubbles on Frog-Kick power sweeps.

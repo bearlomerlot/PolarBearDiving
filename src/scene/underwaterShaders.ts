@@ -338,10 +338,11 @@ export function applyBeerLambertUnderwaterShader(
   uniforms: UnderwaterOpticsUniforms,
   causticsStrength = 0.28,
   swayAmplitude = 0.0,
-  fresnelRim = 0.0
+  fresnelRim = 0.0,
+  warmSkinRim = false
 ): THREE.MeshStandardMaterial {
   mat.customProgramCacheKey = () =>
-    `uw-v4-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}-rim-${fresnelRim.toFixed(2)}`;
+    `uw-v5-beer-caustics-${causticsStrength.toFixed(2)}-sway-${swayAmplitude.toFixed(2)}-rim-${fresnelRim.toFixed(2)}-skin-${warmSkinRim ? 1 : 0}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uUwTime = uniforms.uTime;
     shader.uniforms.uUwCamPos = uniforms.uCamPos;
@@ -355,6 +356,7 @@ export function applyBeerLambertUnderwaterShader(
     shader.uniforms.uUwCaustics = { value: causticsStrength };
     shader.uniforms.uUwSway = { value: swayAmplitude };
     shader.uniforms.uUwRim = { value: fresnelRim };
+    shader.uniforms.uUwWarmSkin = { value: warmSkinRim ? 1.0 : 0.0 };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -407,6 +409,7 @@ export function applyBeerLambertUnderwaterShader(
         uniform float uUwFogDensity;
         uniform float uUwCaustics;
         uniform float uUwRim;
+        uniform float uUwWarmSkin;
         varying vec3 vUwWorldPos;
         varying vec3 vUwWorldNormal;
 
@@ -458,7 +461,11 @@ export function applyBeerLambertUnderwaterShader(
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
           float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.4);
           float uwBacklit = pow(clamp(dot(uwViewDir, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0), 1.8);
-          vec3 sssTint = mix(vec3(0.28, 0.72, 0.88), vec3(0.78, 0.58, 0.46), uwBacklit * 0.38);
+          vec3 sssTint = mix(
+            mix(vec3(0.28, 0.72, 0.88), vec3(0.78, 0.58, 0.46), uwBacklit * 0.38),
+            vec3(0.95, 0.64, 0.48),
+            uUwWarmSkin * 0.65
+          );
           gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.75);
         }
 
@@ -755,22 +762,81 @@ export function createThermoclineShimmerMaterial(): THREE.ShaderMaterial {
 }
 
 /**
- * Proposal 5: Fin Blade Vertex Flex Shader (whip/wave undulation along fin length).
+ * Proposal 5 + v7.6.0: Load-Driven Hydrodynamic Fin Blade Flex + Underwater Beer-Lambert/Caustics Shader.
+ * Bends fin tips smoothly backward during forward power sweeps, forward during back-kick scoops,
+ * and keeps blades flat & streamlined during the 33% glide pause.
  */
 export function applyFinFlexShader(
   mat: THREE.MeshStandardMaterial,
-  uniforms: UnderwaterOpticsUniforms
+  uniforms: UnderwaterOpticsUniforms,
+  finLoadUniform?: { value: number }
 ): THREE.MeshStandardMaterial {
-  mat.customProgramCacheKey = () => 'uw-fin-flex-v1';
+  const loadU = finLoadUniform ?? { value: 0.35 };
+  mat.customProgramCacheKey = () => 'uw-fin-flex-v2-beer-rim';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uUwTime = uniforms.uTime;
+    shader.uniforms.uUwCamPos = uniforms.uCamPos;
+    shader.uniforms.uUwFlashPos = uniforms.uFlashlightPos;
+    shader.uniforms.uUwFlashDir = uniforms.uFlashlightDir;
+    shader.uniforms.uUwFlashPower = uniforms.uFlashlightPower;
+    shader.uniforms.uUwNight = uniforms.uNightMode;
+    shader.uniforms.uUwAmbient = uniforms.uAmbientLight;
+    shader.uniforms.uUwFogColor = uniforms.uFogColor;
+    shader.uniforms.uUwFogDensity = uniforms.uFogDensity;
+    shader.uniforms.uFinFlexLoad = loadU;
+
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uUwTime;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uUwTime;
+        uniform float uFinFlexLoad;
+        varying vec3 vUwWorldPos;
+        varying vec3 vUwWorldNormal;`
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        float finFlex = clamp(-transformed.y * 1.4, 0.0, 1.0);
-        transformed.z += sin(uUwTime * 8.2 + transformed.y * 6.5) * 0.045 * finFlex * finFlex;`
+        float finFlex = clamp(-transformed.y * 1.45, 0.0, 1.0);
+        float flexSq = finFlex * finFlex;
+        float loadBend = uFinFlexLoad * 0.14 * flexSq;
+        float microRipple = sin(uUwTime * 9.0 + transformed.y * 7.2) * (0.012 + abs(uFinFlexLoad) * 0.028) * flexSq;
+        transformed.z += loadBend + microRipple;`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 uwPos = modelMatrix * vec4(transformed, 1.0);
+        vUwWorldPos = uwPos.xyz;
+        vUwWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uUwTime;
+        uniform vec3 uUwCamPos;
+        uniform float uUwNight;
+        uniform float uUwAmbient;
+        uniform vec3 uUwFogColor;
+        uniform float uUwFogDensity;
+        varying vec3 vUwWorldPos;
+        varying vec3 vUwWorldNormal;`
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `float uwDist = length(vUwWorldPos - uUwCamPos);
+        float uwDepth = max(0.0, -vUwWorldPos.y);
+        float opticalPath = uwDist * 0.44 + uwDepth * 0.28;
+        vec3 beer = exp(-opticalPath * vec3(0.088, 0.026, 0.010));
+        gl_FragColor.rgb *= mix(vec3(1.0), beer, 0.68);
+        vec3 uwV = normalize(uUwCamPos - vUwWorldPos);
+        float rim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwV)), 2.3);
+        gl_FragColor.rgb += vec3(0.28, 0.78, 0.96) * rim * 0.24 * uUwAmbient;
+        float uwScatter = 1.0 - exp(-pow(uwDist * uUwFogDensity, 1.45));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uUwFogColor, clamp(uwScatter * 0.5, 0.0, 0.8));
+        #include <fog_fragment>`
       );
   };
   mat.needsUpdate = true;

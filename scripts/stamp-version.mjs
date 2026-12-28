@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v7.5.0 真實海圖・面鏡除霧排水・全裝備強化・入水與浮力帶動畫大升級：新增 Esri Ocean 等深線＋OpenSeaMap 航標即時互動海圖、Google 地圖網址解析定位與一鍵生成 3D 潛點（5×5 海底等深網格即時塑形）',
-  '新增面鏡起霧（blur 凝結）與面鏡進水（動態上升水面）PADI 脫著排水練習、世界潛點代表照片與 2D 海床剖面圖；修復手機截圖白色六邊形粒子、淺水上方地形遮蔽、過高海草遮擋、魚群倒游與浮水問題；56 項商店裝備全數具備真實能力加成',
+  'v8.0.0 寫實潛水員進化 Round 5 里程碑版（浮力狀態體態・DPV 推進尾流氣泡・潛伴動態壓彎與鞋尖渦流）：正浮力時微微低頭控制深度並柔化踢力、負浮力時抬胸增強推進；新增調節器呼吸連動的頭部微點頭',
+  '啟動 DPV 時會從水下推進器後方噴出細緻氣泡尾流；所有潛伴現在皆具備順應地形起伏的俯仰姿態、轉彎壓傾斜滾動、男女差異化動作節奏與蛙踢鞋尖微氣泡渦流',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v7.5.0 真实海图・面镜除雾排水・全装备强化・入水与浮力带动画大升级：新增 Esri Ocean 等深线＋OpenSeaMap 航标实时互动海图、Google 地图网址解析定位与一键生成 3D 潜点（5×5 海底等深网格实时塑形）',
-    '新增面镜起雾（blur 凝结）与面镜进水（动态上升水面）PADI 脱著排水练习、世界潜点代表照片与 2D 海床剖面图；修复手机截图白色六边形粒子、浅水上方地形遮蔽、过高海草遮挡、鱼群倒游与浮水问题；56 项商店装备全数具备真实能力加成',
+    'v8.0.0 写实潜水员进化 Round 5 里程碑版（浮力状态体态・DPV 推进尾流气泡・潜伴动态压弯与鞋尖涡流）：正浮力时微微低头控制深度并柔化踢力、负浮力时抬胸增强推进；新增调节器呼吸连动的头部微点头',
+    '启动 DPV 时会从水下推进器后方喷出细致气泡尾流；所有潜伴现在皆具备顺应地形起伏的俯仰姿态、转弯压倾斜滚动、男女差异化动作节奏与蛙踢鞋尖微气泡涡流',
   ],
   ja: [
-    'v7.5.0 リアル海図・マスククリア・全56装備強化・エントリー/DSMB演出刷新：Esri Ocean等深線＋OpenSeaMap航路標識のインタラクティブ海図、GoogleマップURL解析と5×5海底グリッド3D潜点生成を実装',
-    'マスク曇り/浸水のPADI手順クリア訓練、世界マップ代表写真＆2D断面プロファイルを追加；気泡/砂煙の六角形破綻、浅水オーバーハング、海草の高さ、魚の逆泳ぎと浮遊を修正',
+    'v8.0.0 リアルダイバー進化 Round 5 マイルストーン（浮力トリム姿勢・DPVプロペラ気泡・バディ旋回バンク）：プラス浮力でわずかに前傾＋キック軽減、マイナス浮力で胸を上げ推進強化、呼吸に連動した頭部の微細な頷きを追加',
+    'DPV走行時の後方気泡ストリームを実装；全バディダイバーに地形追従ピッチ、旋回バンク角、性別ごとのリズム差、フロッグキック先端マイクロ気泡を適用',
   ],
   en: [
-    'v7.5.0 Live Nautical Chart, Mask Clearing Drills, 56-Item Gear Stats & Entry/DSMB Upgrade: added interactive Esri Ocean Bathymetry + OpenSeaMap seamark map, Google Maps URL parser, and click-to-generate 3D dive sites sculpted by a 5x5 bathymetry grid',
-    'Added PADI Mask Fogging & Mask Flooding R&R clearing drills, World Dive Map representative photos + 2D depth cross-section profiler; fixed hexagonal particle blobs, shallow terrain overhangs, tall seagrass, backwards-swimming fish, and floating props',
+    'v8.0.0 Diver Realism Round 5 Milestone (Buoyancy-State Trim, DPV Prop-Wash & Living Buddy Banking): positive buoyancy subtly trims nose-down with softer kicks, negative buoyancy lifts chest with firmer kicks, plus diaphragmatic breathing head micro-nod',
+    'Added shimmering DPV propeller-wash bubble trails behind the 3P scooter, terrain-following buddy pitch, smooth turn-banking roll, gender-calibrated buddy cadence, and buddy fin-tip micro-vortex bubbles',
   ],
   fr: [
-    'v7.5.0 Carte Marine Réelle, Vidage de Masque, Bonus des 56 Équipements & Animations Entrée/DSMB : carte bathymétrique Esri Ocean + OpenSeaMap interactive, analyse d’URL Google Maps et génération 3D sur grille 5×5',
-    'Ajout des exercices PADI buée/inondation du masque, photos représentatives et profil 2D des fonds ; correction des particules hexagonales, plafonds rocheux, herbiers trop hauts, poissons à l’envers et objets flottants',
+    'v8.0.0 Plongeurs Réalistes Round 5 (assiette liée à la flottabilité, sillage DPV & inclinaison binômes) : flottabilité positive légèrement piquée, négative plus soutenue, et micro-mouvement respiratoire de la tête',
+    'Ajout du flux de bulles derrière le scooter DPV, de l’assiette des binômes suivant le relief, de leur inclinaison en virage, de leur cadence par genre et des micro-bulles en bout de palmes',
   ],
 };
 

@@ -507,6 +507,7 @@ export const App: React.FC = () => {
   const maskFloodRef = useRef(0);
   const maskStageRef = useRef<MaskClearStage>('none');
   const maskFloodTriggeredRef = useRef(false);
+  const maskClearCooldownRef = useRef(0);
   const trimDriftSecRef = useRef(0);
   const drysuitLegGasRef = useRef(0);
   const safetyStopOutOfZoneSecRef = useRef(0);
@@ -807,6 +808,7 @@ export const App: React.FC = () => {
     maskFloodRef.current = 0;
     maskStageRef.current = 'none';
     maskFloodTriggeredRef.current = false;
+    maskClearCooldownRef.current = 0;
     setMaskFogLevel(0);
     setMaskFloodLevel(0);
     setMaskClearStage('none');
@@ -1353,17 +1355,19 @@ export const App: React.FC = () => {
             setDrysuitLegGasHigh(true);
           }
         }
-        // Gradual mask fogging (slowed dramatically by anti-fog gel / twin-lens mask gear!)
-        if (maskStageRef.current === 'none') {
-          const fogRate = (0.0085 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
-          maskFogRef.current = Math.min(0.88, maskFogRef.current + fogRate);
-          if (maskFogRef.current >= 0.56) {
+        // Gradual mask fogging (4.25x rarer + 150s calm cooldown after clearing + instant defog button at 14% fog!)
+        if (maskClearCooldownRef.current > 0) {
+          maskClearCooldownRef.current = Math.max(0, maskClearCooldownRef.current - dt);
+        } else if (maskStageRef.current === 'none') {
+          const fogRate = (0.0020 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
+          maskFogRef.current = Math.min(0.78, maskFogRef.current + fogRate);
+          if (maskFogRef.current >= 0.14) {
             maskStageRef.current = 'fog-crack';
             setMaskClearStage('fog-crack');
             audioHaptics.triggerHaptic([25, 25]);
           }
-          // Periodic mask flooding event around 85s once per dive
-          if (!maskFloodTriggeredRef.current && elapsed >= 85 && next.depthM > 2.5) {
+          // Periodic mask flooding event once around 210s (3.5 min)
+          if (!maskFloodTriggeredRef.current && elapsed >= 210 && next.depthM > 2.5) {
             maskFloodTriggeredRef.current = true;
             maskFloodRef.current = 0.72;
             maskStageRef.current = 'flood-remove';
@@ -1371,8 +1375,11 @@ export const App: React.FC = () => {
             setMaskClearStage('flood-remove');
             audioHaptics.triggerHaptic([55, 30, 55]);
           }
+        } else if (maskStageRef.current === 'fog-crack') {
+          const fogRate = (0.0018 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
+          maskFogRef.current = Math.min(0.78, maskFogRef.current + fogRate);
         } else if (maskStageRef.current.startsWith('flood-')) {
-          maskFloodRef.current = Math.min(0.84, maskFloodRef.current + dt * 0.025);
+          maskFloodRef.current = Math.min(0.84, maskFloodRef.current + dt * 0.02);
         }
       }
 
@@ -2395,6 +2402,7 @@ export const App: React.FC = () => {
             maskFogRef.current = 0;
             maskFloodRef.current = 0;
             maskStageRef.current = 'none';
+            maskClearCooldownRef.current = 150;
             setMaskFogLevel(0);
             setMaskFloodLevel(0);
             setMaskClearStage('none');
@@ -2425,6 +2433,7 @@ export const App: React.FC = () => {
             maskFogRef.current = 0;
             maskFloodRef.current = 0;
             maskStageRef.current = 'none';
+            maskClearCooldownRef.current = 150;
             setMaskFogLevel(0);
             setMaskFloodLevel(0);
             setMaskClearStage('none');

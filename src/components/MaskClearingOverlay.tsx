@@ -190,97 +190,100 @@ export const MaskClearingOverlay: React.FC<MaskClearingOverlayProps> = ({
   const blurPx = Math.min(10, fogLevel * 9.5);
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 28,
-        pointerEvents: 'none',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Mask Fogging Condensation Layer */}
-      {showFog && (
+    <>
+      {/* Layer 1: Visual Fog & Rising Water ONLY on 3D underwater canvas (strictly BELOW HUD & TouchControls!) */}
+      {(showFog || showFlood) && (
         <div
           aria-hidden="true"
           style={{
-            position: 'absolute',
+            position: 'fixed',
             inset: 0,
-            backdropFilter: `blur(${blurPx.toFixed(1)}px) brightness(${(1 + fogLevel * 0.14).toFixed(2)})`,
-            WebkitBackdropFilter: `blur(${blurPx.toFixed(1)}px) brightness(${(1 + fogLevel * 0.14).toFixed(2)})`,
-            background: `radial-gradient(ellipse at center, rgba(224,242,254,${(fogLevel * 0.24).toFixed(2)}) 18%, rgba(203,213,225,${(fogLevel * 0.56).toFixed(2)}) 72%, rgba(186,230,253,${(fogLevel * 0.72).toFixed(2)}) 100%)`,
-            transition: 'backdrop-filter 0.35s ease, background 0.35s ease',
-          }}
-        />
-      )}
-
-      {/* Mask Flooding Animated Rising Water Meniscus */}
-      {showFlood && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: `${waterHeightPct}%`,
-            background:
-              'linear-gradient(180deg, rgba(125,211,252,0.52) 0%, rgba(14,116,144,0.46) 14%, rgba(6,78,107,0.58) 100%)',
-            borderTop: '3px solid rgba(224,242,254,0.88)',
-            boxShadow: 'inset 0 12px 24px rgba(186,230,253,0.45), 0 -4px 18px rgba(56,189,248,0.55)',
-            backdropFilter: 'blur(2.5px) saturate(1.18)',
-            WebkitBackdropFilter: 'blur(2.5px) saturate(1.18)',
-            transition: 'height 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+            zIndex: 4,
+            pointerEvents: 'none',
+            overflow: 'hidden',
           }}
         >
-          <div
-            style={{
-              position: 'absolute',
-              top: -8,
-              left: '-10%',
-              right: '-10%',
-              height: 16,
-              background:
-                'repeating-linear-gradient(90deg, rgba(224,242,254,0.6) 0px, rgba(56,189,248,0.18) 28px, rgba(224,242,254,0.6) 56px)',
-              borderRadius: '50%',
-              filter: 'blur(2px)',
-              animation: 'maskWaveSlide 2.6s linear infinite',
-            }}
-          />
-          {[14, 29, 47, 63, 78, 89].map((lp, idx) => (
-            <span
-              key={lp}
+          {showFog && (
+            <div
               style={{
                 position: 'absolute',
-                left: `${lp}%`,
-                bottom: `${8 + (idx % 3) * 18}%`,
-                width: 7 + (idx % 3) * 4,
-                height: 7 + (idx % 3) * 4,
-                borderRadius: '50%',
-                border: '1.5px solid rgba(224,242,254,0.75)',
-                background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.65), rgba(125,211,252,0.1))',
-                animation: `maskBubbleRise ${2.2 + (idx % 3) * 0.6}s ease-in infinite`,
-                animationDelay: `${idx * 0.25}s`,
+                inset: 0,
+                backdropFilter: `blur(${blurPx.toFixed(1)}px) brightness(${(1 + fogLevel * 0.14).toFixed(2)})`,
+                WebkitBackdropFilter: `blur(${blurPx.toFixed(1)}px) brightness(${(1 + fogLevel * 0.14).toFixed(2)})`,
+                background: `radial-gradient(ellipse at center, rgba(224,242,254,${(fogLevel * 0.24).toFixed(2)}) 18%, rgba(203,213,225,${(fogLevel * 0.56).toFixed(2)}) 72%, rgba(186,230,253,${(fogLevel * 0.72).toFixed(2)}) 100%)`,
+                transition: 'backdrop-filter 0.35s ease, background 0.35s ease',
               }}
             />
-          ))}
+          )}
+
+          {showFlood && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: `${waterHeightPct}%`,
+                background:
+                  'linear-gradient(180deg, rgba(125,211,252,0.52) 0%, rgba(14,116,144,0.46) 14%, rgba(6,78,107,0.58) 100%)',
+                borderTop: '3px solid rgba(224,242,254,0.88)',
+                boxShadow: 'inset 0 12px 24px rgba(186,230,253,0.45), 0 -4px 18px rgba(56,189,248,0.55)',
+                backdropFilter: 'blur(2.5px) saturate(1.18)',
+                WebkitBackdropFilter: 'blur(2.5px) saturate(1.18)',
+                transition: 'height 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  top: -8,
+                  left: '-10%',
+                  right: '-10%',
+                  height: 16,
+                  background:
+                    'repeating-linear-gradient(90deg, rgba(224,242,254,0.6) 0px, rgba(56,189,248,0.18) 28px, rgba(224,242,254,0.6) 56px)',
+                  borderRadius: '50%',
+                  filter: 'blur(2px)',
+                  animation: 'maskWaveSlide 2.6s linear infinite',
+                }}
+              />
+              {[14, 29, 47, 63, 78, 89].map((lp, idx) => (
+                <span
+                  key={lp}
+                  style={{
+                    position: 'absolute',
+                    left: `${lp}%`,
+                    bottom: `${8 + (idx % 3) * 18}%`,
+                    width: 7 + (idx % 3) * 4,
+                    height: 7 + (idx % 3) * 4,
+                    borderRadius: '50%',
+                    border: '1.5px solid rgba(224,242,254,0.75)',
+                    background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.65), rgba(125,211,252,0.1))',
+                    animation: `maskBubbleRise ${2.2 + (idx % 3) * 0.6}s ease-in infinite`,
+                    animationDelay: `${idx * 0.25}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* PADI Step-by-Step Interactive Clearing Card */}
+      {/* Layer 2: Crisp Interactive PADI Defog / Flood Clearing Action Card (ALWAYS above fog & unblurred!) */}
       {showCard && (
         <div
           style={{
-            position: 'absolute',
+            position: 'fixed',
             left: '50%',
             bottom: 'clamp(138px, 23vh, 210px)',
             transform: 'translateX(-50%)',
+            zIndex: 35,
             width: 'min(360px, 90vw)',
             padding: '12px 14px',
             borderRadius: 14,
-            background: isFlood ? 'rgba(7, 30, 52, 0.92)' : 'rgba(15, 23, 42, 0.9)',
-            border: isFlood ? '1.5px solid rgba(56, 189, 248, 0.85)' : '1.5px solid rgba(226, 232, 240, 0.72)',
-            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+            background: isFlood ? 'rgba(7, 30, 52, 0.94)' : 'rgba(15, 23, 42, 0.94)',
+            border: isFlood ? '1.5px solid rgba(56, 189, 248, 0.9)' : '1.5px solid rgba(226, 232, 240, 0.8)',
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.58)',
             color: '#f0f9ff',
             pointerEvents: 'auto',
             display: 'flex',
@@ -355,6 +358,6 @@ export const MaskClearingOverlay: React.FC<MaskClearingOverlayProps> = ({
           100% { transform: translateY(-110px) scale(1.25); opacity: 0; }
         }
       `}</style>
-    </div>
+    </>
   );
 };

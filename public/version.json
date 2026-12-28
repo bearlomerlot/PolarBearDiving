@@ -1,33 +1,33 @@
 {
-  "version": "7.5.0",
-  "buildId": "2026.12.28.1430",
-  "updatedAt": "2026-12-28T05:30:44.196Z",
+  "version": "7.8.0",
+  "buildId": "2026.12.28.1456",
+  "updatedAt": "2026-12-28T05:56:14.548Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v7.5.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v7.8.0/PolarBearDiving.apk",
   "changelog": [
-    "v7.5.0 真實海圖・面鏡除霧排水・全裝備強化・入水與浮力帶動畫大升級：新增 Esri Ocean 等深線＋OpenSeaMap 航標即時互動海圖、Google 地圖網址解析定位與一鍵生成 3D 潛點（5×5 海底等深網格即時塑形）",
-    "新增面鏡起霧（blur 凝結）與面鏡進水（動態上升水面）PADI 脫著排水練習、世界潛點代表照片與 2D 海床剖面圖；修復手機截圖白色六邊形粒子、淺水上方地形遮蔽、過高海草遮擋、魚群倒游與浮水問題；56 項商店裝備全數具備真實能力加成"
+    "v7.8.0 寫實潛水員進化 Round 3（DPV 水推拖曳姿勢・男女差異化節奏・動態沙地反光）：啟動 DPV 水下推進器時第三人稱潛水員會雙手前伸握持黃黑 3D 水推模型、雙腿收攏流線平貼；持相機架裝備自動雙手前托穩定姿勢；依男女體態微調蛙踢節奏與腳踝收尖角度",
+    "新增貼近沙地時的暖色海床反光補光（playerDiverBounceLight），以及上浮／轉向壓傾斜時氣瓶閥與接縫逸出的微細氣泡"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v7.5.0 真實海圖・面鏡除霧排水・全裝備強化・入水與浮力帶動畫大升級：新增 Esri Ocean 等深線＋OpenSeaMap 航標即時互動海圖、Google 地圖網址解析定位與一鍵生成 3D 潛點（5×5 海底等深網格即時塑形）",
-      "新增面鏡起霧（blur 凝結）與面鏡進水（動態上升水面）PADI 脫著排水練習、世界潛點代表照片與 2D 海床剖面圖；修復手機截圖白色六邊形粒子、淺水上方地形遮蔽、過高海草遮擋、魚群倒游與浮水問題；56 項商店裝備全數具備真實能力加成"
+      "v7.8.0 寫實潛水員進化 Round 3（DPV 水推拖曳姿勢・男女差異化節奏・動態沙地反光）：啟動 DPV 水下推進器時第三人稱潛水員會雙手前伸握持黃黑 3D 水推模型、雙腿收攏流線平貼；持相機架裝備自動雙手前托穩定姿勢；依男女體態微調蛙踢節奏與腳踝收尖角度",
+      "新增貼近沙地時的暖色海床反光補光（playerDiverBounceLight），以及上浮／轉向壓傾斜時氣瓶閥與接縫逸出的微細氣泡"
     ],
     "zh-CN": [
-      "v7.5.0 真实海图・面镜除雾排水・全装备强化・入水与浮力带动画大升级：新增 Esri Ocean 等深线＋OpenSeaMap 航标实时互动海图、Google 地图网址解析定位与一键生成 3D 潜点（5×5 海底等深网格实时塑形）",
-      "新增面镜起雾（blur 凝结）与面镜进水（动态上升水面）PADI 脱著排水练习、世界潜点代表照片与 2D 海床剖面图；修复手机截图白色六边形粒子、浅水上方地形遮蔽、过高海草遮挡、鱼群倒游与浮水问题；56 项商店装备全数具备真实能力加成"
+      "v7.8.0 写实潜水员进化 Round 3（DPV 水推拖曳姿势・男女差异化节奏・动态沙地反光）：启动 DPV 水下推进器时第三人称潜水员会双手前伸握持黄黑 3D 水推模型、双腿收拢流线平贴；持相机架装备自动双手前托稳定姿势；依男女体态微调蛙踢节奏与脚踝收尖角度",
+      "新增贴近沙地时的暖色海床反光补光（playerDiverBounceLight），以及上浮／转向压倾斜时气瓶阀与接缝逸出的微细气泡"
     ],
     "ja": [
-      "v7.5.0 リアル海図・マスククリア・全56装備強化・エントリー/DSMB演出刷新：Esri Ocean等深線＋OpenSeaMap航路標識のインタラクティブ海図、GoogleマップURL解析と5×5海底グリッド3D潜点生成を実装",
-      "マスク曇り/浸水のPADI手順クリア訓練、世界マップ代表写真＆2D断面プロファイルを追加；気泡/砂煙の六角形破綻、浅水オーバーハング、海草の高さ、魚の逆泳ぎと浮遊を修正"
+      "v7.8.0 リアルダイバー進化 Round 3（DPV牽引フォーム・男女動作差・砂地バウンス光）：DPV起動時に3人称ダイバーが両手を前に伸ばして3Dスクーターを保持し脚を流線型に維持；カメラリグ装着時は安定ホールド姿勢、性別ごとのキックリズム・足首角度を最適化",
+      "砂地接近時の暖色海底バウンス光（playerDiverBounceLight）と浮上・旋回時のバルブ微小気泡を追加"
     ],
     "en": [
-      "v7.5.0 Live Nautical Chart, Mask Clearing Drills, 56-Item Gear Stats & Entry/DSMB Upgrade: added interactive Esri Ocean Bathymetry + OpenSeaMap seamark map, Google Maps URL parser, and click-to-generate 3D dive sites sculpted by a 5x5 bathymetry grid",
-      "Added PADI Mask Fogging & Mask Flooding R&R clearing drills, World Dive Map representative photos + 2D depth cross-section profiler; fixed hexagonal particle blobs, shallow terrain overhangs, tall seagrass, backwards-swimming fish, and floating props"
+      "v7.8.0 Diver Realism Round 3 (DPV Tow Trim, Gender Nuance & Seabed Bounce Light): activating DPV renders a 3D scooter ahead of the 3P diver with outstretched tow grip and streamlined legs; camera rigs trigger a steady two-hand hold; gender-calibrated frog-kick cadence & ankle feathering",
+      "Added warm sandy seabed bounce lighting when hovering within 5m of the floor (playerDiverBounceLight) plus subtle tank-valve micro-bubble detachment during ascents and banked turns"
     ],
     "fr": [
-      "v7.5.0 Carte Marine Réelle, Vidage de Masque, Bonus des 56 Équipements & Animations Entrée/DSMB : carte bathymétrique Esri Ocean + OpenSeaMap interactive, analyse d’URL Google Maps et génération 3D sur grille 5×5",
-      "Ajout des exercices PADI buée/inondation du masque, photos représentatives et profil 2D des fonds ; correction des particules hexagonales, plafonds rocheux, herbiers trop hauts, poissons à l’envers et objets flottants"
+      "v7.8.0 Plongeurs Réalistes Round 3 (traction DPV, nuances homme/femme & rebond sableux) : le DPV affiche un scooter 3D devant le plongeur avec bras tendus et jambes profilées ; tenue caméra stabilisée et cadence de palmage calibrée par genre",
+      "Ajout d’un éclairage de rebond chaud près du sable (playerDiverBounceLight) et de micro-bulles s’échappant du robinet en montée ou en virage"
     ]
   }
 }
