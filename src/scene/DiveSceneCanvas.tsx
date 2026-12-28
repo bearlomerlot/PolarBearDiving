@@ -3009,8 +3009,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             : 0;
         playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll + finHipSway;
 
-        // v5.8.0: Full Biomechanical GUE/PADI 4-Phase Frog Kick + Hip-Driven Flutter Kick + Living Upper Body
-        animateDiverBiomechanics(playerDiverHandle, {
+        // v6.5.0: Full Biomechanical GUE/PADI 4-Phase Frog Kick + Modified Frog-Turn + Living Upper Body
+        const animTel = animateDiverBiomechanics(playerDiverHandle, {
           t,
           phaseOffset: 0,
           kickStyle: ctrl.kickStyle,
@@ -3020,6 +3020,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           turnDir: ctrl.turnLeft ? 1 : ctrl.turnRight ? -1 : 0,
           drysuitLegGasHigh: trimTiltRef.current > 0.75,
         });
+
+        // v6.6.0: Fin-tip hydrodynamic micro-vortex shimmer bubbles during Frog-Kick Power Sweep
+        if (animTel.isPowerStroke && playerDiverHandle.finL && playerDiverHandle.finR && Math.random() < 0.30) {
+          const finNode = exhaleCursor % 2 === 0 ? playerDiverHandle.finL : playerDiverHandle.finR;
+          finNode.getWorldPosition(_regWorldPos);
+          const vb = exhaleBubbles[exhaleCursor % exhaleCount];
+          exhaleCursor++;
+          vb.life = 0.55;
+          vb.mesh.visible = true;
+          vb.mesh.position.set(
+            _regWorldPos.x + (Math.random() - 0.5) * 0.10,
+            _regWorldPos.y + (Math.random() - 0.5) * 0.08,
+            _regWorldPos.z + (Math.random() - 0.5) * 0.10
+          );
+          vb.vx = Math.sin(yaw) * 0.014 + (Math.random() - 0.5) * 0.012;
+          vb.vy = 0.014 + Math.random() * 0.012;
+          vb.vz = Math.cos(yaw) * 0.014 + (Math.random() - 0.5) * 0.012;
+        }
 
         // v6.3.0: Emit real rising exhale bubbles straight from 3P diver's 2nd-stage regulator!
         if (playerDiverHandle.regMouth && Math.sin(phys.breathPhaseRad) < -0.35 && Math.random() < 0.35) {

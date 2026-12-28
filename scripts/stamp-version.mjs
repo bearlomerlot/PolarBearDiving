@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v6.5.0 擬真男女潛水員進化 Round 8（超清雙片低鐵光學面鏡、流線型 Apeks/Scubapro 二級頭、防寒衣織紋凹凸＆GUE 轉向不對稱蛙踢）：全面替換為完全內嵌雙片超清低鐵鏡片與眼神光瞳孔，升級鍍鉻外圈與弧形排氣閥二級頭、霧面絲絨濕髮質感、Neoprene 織紋法線凹凸、右手潛水指北針與男性小腿潛水刀',
-  '蛙踢生物力學再進化（diverAnimationEngine.ts）：實作 GUE 改良蛙踢轉向不對稱腳法（轉彎時外側腳加大推水、內側腳內收軸轉），搭配脊椎自然壓彎側傾、頭部水平補償與女性馬尾推水衝量飄動',
+  'v6.6.0 擬真男女潛水員進化 Round 9（一體成型 3P 追尾骨盆曲線、水下濕潤膚質微光、髮絲法線凹凸＆女性側分髮線）：移除獨立臀球接縫全面改為一體成型平滑骨盆防寒衣，搭配雙端收尖流線側條紋、女性防纏繞面鏡後帶套、無穿模貼身備用二級頭管路與蛙鞋側條金屬反光飾條',
+  '3P 蛙踢水動力微氣泡渦流（DiveSceneCanvas.tsx）：在蛙踢推水相（Power Sweep）時，從左右蛙鞋尖端實時釋放細膩水動力微氣泡尾跡，大幅提升水下推進臨場感',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v6.5.0 拟真男女潜水员进化 Round 8（超清双片低铁光学面镜、流线型 Apeks/Scubapro 二级头、防寒衣织纹凹凸＆GUE 转向不对称蛙踢）：全面替换为完全内嵌双片超清低铁镜片与眼神光瞳孔，升级镀铬外圈与弧形排气阀二级头、雾面丝绒湿发质感、Neoprene 织纹法线凹凸、右手潜水指北针与男性小腿潜水刀',
-    '蛙踢生物力学再进化（diverAnimationEngine.ts）：实作 GUE 改良蛙踢转向不对称脚法（转弯时外侧脚加大推水、内侧脚内收轴转），搭配脊椎自然压弯侧倾、头部水平补偿与女性马尾推水冲量飘动',
+    'v6.6.0 拟真男女潜水员进化 Round 9（一体成型 3P 追尾骨盆曲线、水下湿润肤质微光、发丝法线凹凸＆女性侧分发线）：移除独立臀球接缝全面改为一体成型平滑骨盆防寒衣，搭配双端收尖流线侧条纹、女性防缠绕面镜后带套、无穿模贴身备用二级头管路与蛙鞋侧条金属反光饰条',
+    '3P 蛙踢水动力微气泡涡流（DiveSceneCanvas.tsx）：在蛙踢推水相（Power Sweep）时，从左右蛙鞋尖端实时释放细腻水动力微气泡尾迹，大幅提升水下推进临场感',
   ],
   ja: [
-    'v6.5.0 リアル男女ダイバー進化 Round 8（超クリア二眼低鉄マスク、流線型レギュレーター、ネオプレン織柄バンプ＆GUE旋回フロッグキック）：瞳キャッチライトが鮮明に見える二眼低鉄レンズ、クロームベゼル＆曲線排気ティー、右手コンパス・男性ふくらはぎダイブナイフを実装',
-    'バイオメカニクス刷新：旋回時に外足が大きく蹴り内足が軸となるGUE改良フロッグターン、体幹バンク＆頭部水平補正、ポニーテール推力スウェイを追加',
+    'v6.6.0 リアル男女ダイバー進化 Round 9（一体成型3P背面シルエット、濡れ肌艶＆髪バンプ・女性サイドパート）：独立ヒップ接ぎ目を廃した一体型ウェットスーツ、両端テーパーライン、女性用マスクスラップストラップ、体幹フィットオクトパス配管＆フィンサイド反射トリムを実装',
+    '3Pフロッグキック水流マイクロ気泡：推水フェーズ時に左右フィン先端から繊細な水流マイクロ気泡トレイルが発生する演出を追加',
   ],
   en: [
-    'v6.5.0 Photorealistic Male & Female Divers Round 8 (Twin-Pane Low-Iron Mask Glass, Ergonomic Swept Exhaust Regulator, Neoprene Bump Relief & GUE Frog-Turn Physics): flush twin-pane optical lenses revealing expressive eyes with corneal catchlights, chrome-bezel 2nd-stage regulator with curved exhaust tee, woven neoprene bump shading, right-wrist compass & male inner-calf dive knife',
-    'Upgraded Frog Kick biomechanics (diverAnimationEngine.ts): asymmetric GUE modified frog-turn footwork (wider outside sweep, tucked inside pivot), subtle torso banking into turns, horizon head counter-leveling & power-stroke ponytail flow',
+    'v6.6.0 Photorealistic Male & Female Divers Round 9 (Seamless 3P Rear Pelvis Loft, Wet-Skin Sheen, Hair-Strand Bump & Female Side-Parting): eliminated separate glute seams with a unified athletic torso-to-pelvis wetsuit, tapered racing stripes, female neoprene slap-strap, zero-clipping tucked octopus hose & metallic fin-rail trim',
+    '3P Frog-Kick Hydrodynamic Fin-Tip Micro-Bubbles (DiveSceneCanvas.tsx): subtle micro-vortex shimmer bubbles now trail off the left and right fin blades during Phase 2 Power Sweep',
   ],
   fr: [
-    'v6.5.0 Plongeurs Homme/Femme Round 8 (verre double clair, détendeur profilé, relief néoprène & virage grenouille GUE) : lentilles encastrées ultra-claires avec éclat cornéen, détendeur à collerette chrome et déflecteur courbé, boussole au poignet droit et couteau de plongée',
-    'Biomécanique de palmage améliorée : battement asymétrique GUE en virage, inclinaison fluide du buste et stabilisation de la tête',
+    'v6.6.0 Plongeurs Homme/Femme Round 9 (silhouette arrière 3P sans couture, peau humide, relief capillaire & raie féminine) : bassin intégré sans jointure, bandes effilées, couvre-sangle néoprène féminin, tuyau octopus profilé et liserés métalliques sur les palmes',
+    'Micro-bulles hydrodynamiques en bout de palme (DiveSceneCanvas.tsx) lors de la phase de poussée du palmage grenouille en vue 3P',
   ],
 };
 

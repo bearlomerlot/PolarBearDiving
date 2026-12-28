@@ -150,3 +150,6 @@
 
 ## 2026-12-28 12:35 (+09:00) — `v6.5.0` (Diver Photorealism Round 8 + GUE Frog-Turn Biomechanics)
 - Synced `blender/generate_diver_glb.py` from Round 8b generator, verified Cycles front-3/4 & full-body QA renders (zero mask glass protrusion, zero hair caps), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.5.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
+
+## 2026-12-28 12:58 (+09:00) — `v6.6.0` (Diver Photorealism Round 9 + 3P Rear-View Seam Elimination + Fin-Tip Micro-Bubbles)
+- Synced `blender/generate_diver_glb.py` from Round 9b generator, verified 5 Cycles QA renders including 3P rear-3/4 camera angle, passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.6.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.

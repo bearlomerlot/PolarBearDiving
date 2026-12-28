@@ -130,3 +130,9 @@
   - Upgraded 2nd-stage regulator with chrome front bezel ring & swept ergonomic curved exhaust tee.
   - Added woven neoprene bump/relief shading (`ShaderNodeBump`), right-wrist underwater compass, and male inner-calf dive knife sheath.
   - Upgraded `src/scene/diverAnimationEngine.ts` with GUE modified frog-turn asymmetric footwork (outside leg sweeps wider, inside leg pivots), torso turn banking, head horizon counter-leveling, and power-stroke ponytail flow.
+
+## Round 27 — `v.6.6.0` (2026-12-28 12:58 +09:00) — Diver Photorealism Evolution Round 9 + Fin-Tip Hydrodynamic Micro-Bubbles
+- **Completed:**
+  - Replaced separate glute ellipsoids with a unified anatomical torso-to-pelvis loft (`subsurf=2`) — verified seamless athletic 3P rear silhouette in `diver_female_rear3p_r9.png`.
+  - Added wet underwater skin micro-sheen (`roughness=0.40, coat=0.14`), high-frequency hair-strand bump (`bump_strength=0.24`), sculpted female off-center hair parting, female neoprene mask slap-strap, tapered-both-ends wetsuit stripes, metallic fin-rail trim, and zero-clipping tucked octopus hose routing on both male & female divers.
+  - Wired `DiveSceneCanvas.tsx` to `animateDiverBiomechanics()` telemetry to emit subtle fin-tip micro-vortex shimmer bubbles during Frog-Kick Phase 2 Power Sweep.
