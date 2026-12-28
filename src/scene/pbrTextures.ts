@@ -431,3 +431,210 @@ export function createPlushFurPbrSet(maxAnisotropy = 8): PbrTextureSet {
     },
   };
 }
+
+export type WetsuitPatternKey = 'pro-panel' | 'ocean-camo' | 'manta-wave' | 'reef-topo' | 'carbon-hex';
+
+/**
+ * Cycle 2 (v12.0.0): Seamless 512x512 procedural wetsuit pattern PBR generator.
+ * Produces rich ergonomic color-blocking, camo, hydrodynamic wave, bathymetric topo,
+ * or carbon-hex honeycomb patterns with lifted AO so suits never crush to flat black underwater.
+ */
+export function createWetsuitPatternPbrSet(
+  pattern: WetsuitPatternKey,
+  baseHex: string,
+  maxAnisotropy = 8
+): PbrTextureSet {
+  const size = 512;
+  const clampedAniso = Math.max(1, Math.min(8, maxAnisotropy));
+
+  const cCanvas = document.createElement('canvas');
+  const bCanvas = document.createElement('canvas');
+  const nCanvas = document.createElement('canvas');
+  const rCanvas = document.createElement('canvas');
+  cCanvas.width = bCanvas.width = nCanvas.width = rCanvas.width = size;
+  cCanvas.height = bCanvas.height = nCanvas.height = rCanvas.height = size;
+
+  const cCtx = cCanvas.getContext('2d')!;
+  const bCtx = bCanvas.getContext('2d')!;
+  const nCtx = nCanvas.getContext('2d')!;
+  const rCtx = rCanvas.getContext('2d')!;
+
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+  const nImg = nCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
+  const heights = new Float32Array(size * size);
+
+  const baseCol = new THREE.Color(baseHex);
+  const darkCol = baseCol.clone().multiplyScalar(0.58);
+  const midCol = baseCol.clone().lerp(new THREE.Color('#334155'), 0.42);
+  const accentCyan = new THREE.Color('#38bdf8');
+  const accentTeal = new THREE.Color('#14b8a6');
+  const accentSilver = new THREE.Color('#cbd5e1');
+  const tmpCol = new THREE.Color();
+
+  for (let y = 0; y < size; y++) {
+    const v01 = y / size;
+    const v = v01 * Math.PI * 2;
+    for (let x = 0; x < size; x++) {
+      const u01 = x / size;
+      const u = u01 * Math.PI * 2;
+      const weave = (Math.sin(u * 40) * Math.sin(v * 40) * 0.5 + 0.5) * 0.14;
+      const grain = periodicFbm(u01, v01, 16, 2, 43);
+
+      tmpCol.copy(baseCol);
+      let height = 0.52 + weave * 0.35 + grain * 0.14;
+      let rough = 0.62 + grain * 0.12;
+
+      if (pattern === 'pro-panel') {
+        const seam = x % 128 < 3 || y % 128 < 3;
+        const stitch = (x % 128 === 4 || x % 128 === 124 || y % 128 === 4 || y % 128 === 124) && (x + y) % 8 < 4;
+        const sideBand = Math.abs(Math.sin(u * 2)) > 0.82;
+        const piping = Math.abs(Math.abs(Math.sin(u * 2)) - 0.82) < 0.032;
+        if (sideBand) {
+          tmpCol.copy(midCol);
+          rough = 0.72;
+        }
+        if (piping) {
+          tmpCol.lerp(accentCyan, 0.78);
+          height += 0.12;
+          rough = 0.36;
+        } else if (seam) {
+          tmpCol.copy(darkCol);
+          height -= 0.16;
+          rough = 0.86;
+        } else if (stitch) {
+          tmpCol.lerp(accentSilver, 0.45);
+          height -= 0.06;
+          rough = 0.76;
+        }
+      } else if (pattern === 'ocean-camo') {
+        const n1 = periodicFbm(u01, v01, 5, 3, 101);
+        const n2 = periodicFbm(u01, v01, 9, 2, 211);
+        if (n1 > 0.62) {
+          tmpCol.lerp(accentTeal, 0.58);
+          rough = 0.56;
+        } else if (n1 < 0.38) {
+          tmpCol.copy(darkCol);
+          rough = 0.74;
+        } else if (n2 > 0.66) {
+          tmpCol.lerp(accentSilver, 0.42);
+          rough = 0.52;
+        }
+        height = 0.48 + n1 * 0.24 + weave * 0.3;
+      } else if (pattern === 'manta-wave') {
+        const wave = Math.sin(u * 4 + Math.sin(v * 3) * 1.15);
+        const wave2 = Math.sin(u * 8 - Math.cos(v * 2) * 0.9);
+        if (wave > 0.52) {
+          tmpCol.lerp(accentSilver, 0.62);
+          height += 0.10;
+          rough = 0.44;
+        } else if (wave > 0.28) {
+          tmpCol.lerp(accentCyan, 0.55);
+          rough = 0.48;
+        } else if (wave2 < -0.58) {
+          tmpCol.copy(darkCol);
+          rough = 0.72;
+        }
+      } else if (pattern === 'reef-topo') {
+        const f = periodicFbm(u01, v01, 4, 3, 307);
+        const contour = Math.abs(((f * 9.0) % 1.0) - 0.5);
+        if (contour < 0.055) {
+          tmpCol.lerp(accentCyan, 0.72);
+          height += 0.14;
+          rough = 0.38;
+        } else if (f > 0.58) {
+          tmpCol.lerp(midCol, 0.55);
+          rough = 0.68;
+        } else if (f < 0.36) {
+          tmpCol.copy(darkCol);
+          rough = 0.74;
+        }
+      } else {
+        // carbon-hex honeycomb weave
+        const hx = u01 * 24;
+        const hy = v01 * 24;
+        const row = Math.floor(hy);
+        const fx = ((hx + (row % 2 === 0 ? 0 : 0.5)) % 1.0) - 0.5;
+        const fy = (hy % 1.0) - 0.5;
+        const cellDist = Math.max(Math.abs(fx) * 0.866 + Math.abs(fy) * 0.5, Math.abs(fy));
+        if (cellDist > 0.40) {
+          tmpCol.lerp(accentSilver, 0.52);
+          height += 0.14;
+          rough = 0.36;
+        } else {
+          tmpCol.lerp(row % 2 === 0 ? midCol : darkCol, 0.35);
+          rough = cellDist < 0.24 ? 0.50 : 0.68;
+        }
+      }
+
+      const ao = 0.78 + Math.max(0, Math.min(1, height)) * 0.22;
+      const idx = (y * size + x) * 4;
+      cImg.data[idx] = Math.round(Math.min(1, tmpCol.r * ao) * 255);
+      cImg.data[idx + 1] = Math.round(Math.min(1, tmpCol.g * ao) * 255);
+      cImg.data[idx + 2] = Math.round(Math.min(1, tmpCol.b * ao) * 255);
+      cImg.data[idx + 3] = 255;
+
+      heights[y * size + x] = Math.max(0.05, Math.min(0.98, height));
+      const bVal = Math.round(heights[y * size + x] * 255);
+      bImg.data[idx] = bVal;
+      bImg.data[idx + 1] = bVal;
+      bImg.data[idx + 2] = bVal;
+      bImg.data[idx + 3] = 255;
+
+      const rVal = Math.round(Math.max(0.24, Math.min(0.95, rough)) * 255);
+      rImg.data[idx] = rVal;
+      rImg.data[idx + 1] = rVal;
+      rImg.data[idx + 2] = rVal;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dX =
+        ((heights[ym * size + xp] + 2 * heights[y * size + xp] + heights[yp * size + xp]) -
+          (heights[ym * size + xm] + 2 * heights[y * size + xm] + heights[yp * size + xm])) *
+        0.25 *
+        1.45;
+      const dY =
+        ((heights[yp * size + xm] + 2 * heights[yp * size + x] + heights[yp * size + xp]) -
+          (heights[ym * size + xm] + 2 * heights[ym * size + x] + heights[ym * size + xp])) *
+        0.25 *
+        1.45;
+      const invLen = 1.0 / Math.hypot(-dX, -dY, 1.0);
+      const idx = (y * size + x) * 4;
+      nImg.data[idx] = Math.round((-dX * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((-dY * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+  nCtx.putImageData(nImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const map = configureRepeat(new THREE.CanvasTexture(cCanvas), true, clampedAniso);
+  const bumpMap = configureRepeat(new THREE.CanvasTexture(bCanvas), false, clampedAniso);
+  const normalMap = configureRepeat(new THREE.CanvasTexture(nCanvas), false, clampedAniso);
+  const roughnessMap = configureRepeat(new THREE.CanvasTexture(rCanvas), false, clampedAniso);
+
+  return {
+    map,
+    bumpMap,
+    normalMap,
+    roughnessMap,
+    dispose: () => {
+      map.dispose();
+      bumpMap.dispose();
+      normalMap.dispose();
+      roughnessMap.dispose();
+    },
+  };
+}

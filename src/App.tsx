@@ -2254,6 +2254,7 @@ export const App: React.FC = () => {
           thirdPerson={thirdPerson}
           diverGender={profile.gender}
           wetsuitColorHex={progression.wetsuitColorHex}
+          wetsuitPattern={progression.wetsuitPattern || 'pro-panel'}
           finColorHex={progression.finColorHex}
           equippedGear={progression.equippedGear || progression.unlockedGear || []}
           trimTiltRatio={drysuitLegGasHigh ? 1.0 : trimLost ? 0.65 : 0}

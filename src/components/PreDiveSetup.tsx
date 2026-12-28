@@ -774,6 +774,31 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       </button>
                     ))}
                   </div>
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>{lang === 'ja' ? '柄：' : lang === 'fr' ? 'Motif : ' : lang === 'en' ? 'Pattern: ' : lang === 'zh-CN' ? '花样：' : '花樣：'}</span>
+                    {(
+                      [
+                        { id: 'pro-panel', label: { 'zh-TW': '專業拼接', 'zh-CN': '专业拼接', ja: 'プロ切替', en: 'Pro Panel', fr: 'Panneaux Pro' } },
+                        { id: 'ocean-camo', label: { 'zh-TW': '海洋迷彩', 'zh-CN': '海洋迷彩', ja: '海洋カモ', en: 'Ocean Camo', fr: 'Camo Océan' } },
+                        { id: 'manta-wave', label: { 'zh-TW': '蝠魟流線', 'zh-CN': '蝠鲼流线', ja: 'マンタ波', en: 'Manta Wave', fr: 'Vague Manta' } },
+                        { id: 'reef-topo', label: { 'zh-TW': '等深線紋', 'zh-CN': '等深线纹', ja: '等深線', en: 'Reef Topo', fr: 'Topo Récif' } },
+                        { id: 'carbon-hex', label: { 'zh-TW': '蜂巢碳纖', 'zh-CN': '蜂巢碳纤', ja: 'カーボン六角', en: 'Carbon Hex', fr: 'Carbone Hex' } },
+                      ] as const
+                    ).map((pat) => {
+                      const activePat = (progression.wetsuitPattern || 'pro-panel') === pat.id;
+                      return (
+                        <button
+                          key={pat.id}
+                          type="button"
+                          className={`chip-btn ${activePat ? 'active' : ''}`}
+                          style={{ fontSize: '0.72rem', padding: '3px 8px' }}
+                          onClick={() => onUpdateProgression({ ...progression, wetsuitPattern: pat.id })}
+                        >
+                          {pat.label[lang]}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>{ex.finLabel}:</span>
                     {['#facc15', '#38bdf8', '#fb7185', '#34d399', '#f97316'].map((hex) => (

@@ -32,7 +32,7 @@ import {
   tryExtractMarineGlbGeometry,
   tryInstantiateMarineGlb,
 } from './marineAssetRegistry';
-import { createPlushFurPbrSet, createProceduralPbrSet } from './pbrTextures';
+import { createPlushFurPbrSet, createProceduralPbrSet, createWetsuitPatternPbrSet, PbrTextureSet } from './pbrTextures';
 import {
   applyBeerLambertUnderwaterShader,
   applyFinFlexShader,
@@ -57,7 +57,7 @@ import {
 } from './organicMarineTextures';
 import { audioHaptics } from '../engine/audioHaptics';
 import { getSeabedHeight } from '../engine/reefObstacles';
-import { computeGearBonuses } from '../engine/progressionStore';
+import { computeGearBonuses, WetsuitPatternId } from '../engine/progressionStore';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
 import { recordTelemetryEvent } from '../engine/telemetryQueue';
 import blenderPanoUrl from '../assets/kenting_hd_360.jpg';
@@ -104,6 +104,7 @@ interface DiveSceneCanvasProps {
   thirdPerson?: boolean;
   diverGender?: Gender;
   wetsuitColorHex?: string;
+  wetsuitPattern?: WetsuitPatternId;
   finColorHex?: string;
   equippedGear?: string[];
   suitId?: SuitType;
@@ -1784,6 +1785,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   thirdPerson = false,
   diverGender = 'male',
   wetsuitColorHex = '#0f172a',
+  wetsuitPattern = 'pro-panel',
   finColorHex = '#facc15',
   equippedGear = [],
   trimTiltRatio = 0,
@@ -2354,8 +2356,42 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     let exhaleCursor = 0;
     let wasExhaling = false;
 
+    // Cycle 2 (v12.0.0): Cached high-resolution procedural wetsuit pattern PBR textures
+    const suitPatternPbrCache = new Map<string, PbrTextureSet>();
+    const getSuitPatternPbr = (pattern: WetsuitPatternId, hex: string): PbrTextureSet => {
+      const key = `${pattern}:${hex}`;
+      let cached = suitPatternPbrCache.get(key);
+      if (!cached) {
+        cached = createWetsuitPatternPbrSet(pattern, hex, maxAniso);
+        cached.map.repeat.set(3.2, 3.2);
+        cached.normalMap.repeat.set(3.2, 3.2);
+        cached.roughnessMap.repeat.set(3.2, 3.2);
+        suitPatternPbrCache.set(key, cached);
+      }
+      return cached;
+    };
+    const buddyPatternPalette: { pattern: WetsuitPatternId; hex: string }[] = [
+      { pattern: 'pro-panel', hex: '#0369a1' },
+      { pattern: 'ocean-camo', hex: '#0f766e' },
+      { pattern: 'manta-wave', hex: '#1e3a8a' },
+      { pattern: 'reef-topo', hex: '#0f172a' },
+      { pattern: 'carbon-hex', hex: '#334155' },
+    ];
+    // Cycle 3 (v12.1.0): Pre-allocated scratch colors for zero-GC depth-adaptive 3-point diver lighting
+    const _shallowFillCol = new THREE.Color('#bae6fd');
+    const _midFillCol = new THREE.Color('#38bdf8');
+    const _deepFillCol = new THREE.Color('#1d4ed8');
+    const _shallowRimCol = new THREE.Color('#67e8f9');
+    const _midRimCol = new THREE.Color('#0ea5e9');
+    const _deepRimCol = new THREE.Color('#1e40af');
+
     // Shared GUE/DIR Kit + Photorealistic Wet Material Enhancer (used for BOTH player & buddy divers!)
-    const enhanceDiverVisuals = (h: DiverInstanceHandle, finLoadU: { value: number }) => {
+    const enhanceDiverVisuals = (
+      h: DiverInstanceHandle,
+      finLoadU: { value: number },
+      suitPbr?: PbrTextureSet
+    ) => {
+      const activeSuitPbr = suitPbr ?? neoprenePbr;
       h.group.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const m = (child as THREE.Mesh).material;
@@ -2365,17 +2401,19 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
               m.opacity = 0.14;
               m.roughness = 0.02;
               m.depthWrite = false;
-            } else if (m.name === 'WetsuitMat') {
-              m.roughness = 0.64;
+            } else if (m.name.includes('WetsuitMat')) {
+              m.color.set('#ffffff');
+              m.map = activeSuitPbr.map;
+              m.roughness = 0.60;
               m.metalness = 0.04;
-              m.normalMap = neoprenePbr.normalMap;
-              m.normalScale.set(0.85, 0.85);
-              m.roughnessMap = neoprenePbr.roughnessMap;
-              // Update 17/20: Enable live rippling underwater sun caustics across diver shoulders/back
-              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.34, 0.22, 0.30);
+              m.normalMap = activeSuitPbr.normalMap;
+              m.normalScale.set(0.75, 0.75);
+              m.roughnessMap = activeSuitPbr.roughnessMap;
+              // Update 17/20 + Cycle 3: Enable live rippling underwater sun caustics & wet neoprene dual-lobe sheen
+              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.34, 0.24, 0.34);
             } else if (m.name === 'SkinMat') {
               m.roughness = 0.36;
-              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28, 0.18, 0.26, true);
+              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28, 0.18, 0.28, true);
             } else if (m.name === 'FinMat') {
               m.roughness = Math.min(m.roughness, 0.28);
               m.metalness = Math.max(m.metalness, 0.06);
@@ -2608,21 +2646,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         wristCuff.position.set(0, -0.004, 0.225);
         armBone.add(wristCuff);
       });
-      // Update 15/20: Hydrodynamic Fin Side-Rail Stiffeners & Center Vent-Channel Ribs
-      const finRailMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.08 });
-      [h.finL, h.finR].forEach((finBone) => {
-        if (!finBone) return;
-        [-0.072, 0.072].forEach((rx) => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.34, 0.020), finRailMat);
-          rail.position.set(rx, -0.18, 0);
-          finBone.add(rail);
-        });
-        [-0.024, 0.024].forEach((vx) => {
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.24, 0.014), finRailMat);
-          rib.position.set(vx, -0.15, 0);
-          finBone.add(rib);
-        });
-      });
+      // Cycle 1 (v11.9.0): Removed rigid dark fin side-rail/vent bars (did not bend with applyFinFlexShader, causing erroneous black lines on blades)
       // Bone-parented primary LP hose, HP SPG hose & right-chest yellow octopus (Update 4/20)
       if (h.spine) {
         const hoseMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.05 });
@@ -2735,12 +2759,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       [h.ankleL, h.ankleR].forEach((ankleBone) => {
         if (!ankleBone) return;
         const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.042, 12), bootieMat);
-        cuff.position.set(0, 0.03, 0);
+        cuff.position.set(0, 0.036, 0);
         const springStrap = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0055, 6, 16, Math.PI * 1.12), springMat);
         springStrap.rotation.set(Math.PI / 2, 0, Math.PI * 0.94);
-        springStrap.position.set(0, -0.015, 0.018);
+        springStrap.position.set(0, -0.012, 0.026);
         const heelTab = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.010), tabMat);
-        heelTab.position.set(0, -0.015, 0.072);
+        heelTab.position.set(0, -0.012, 0.076);
         ankleBone.add(cuff, springStrap, heelTab);
       });
       // Update 7/20: Right-Wrist Oil-Filled Dive Compass Pod
@@ -2833,7 +2857,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       createInlinedDiverInstance(i, 0).then((handle) => {
         if (cancelled) return;
         const finLoadU = { value: 0 };
-        enhanceDiverVisuals(handle, finLoadU);
+        const bSpec = buddyPatternPalette[i % buddyPatternPalette.length];
+        enhanceDiverVisuals(handle, finLoadU, getSuitPatternPbr(bSpec.pattern, bSpec.hex));
         // Start buddy nearby in the water so they are visible, then wander freely
         handle.group.position.set(
           offsetX,
@@ -3205,7 +3230,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       .then((h: DiverInstanceHandle) => {
         if (cancelled) return;
         h.group.visible = false;
-        enhanceDiverVisuals(h, playerFinLoadUniform);
+        enhanceDiverVisuals(h, playerFinLoadUniform, getSuitPatternPbr(wetsuitPattern, wetsuitColorHex));
 
         // Bone-parented shop gear attached flush to diver Spine/tank valve
         const eq = equippedGearSetRef.current;
@@ -4034,33 +4059,33 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           mb.vz = (Math.random() - 0.5) * 0.008;
         }
 
-        // Update 20/20: Depth-Adaptive Cinematic 3-Point Underwater Lighting (shallow turquoise -> mid aqua -> deep cobalt)
+        // Cycle 3 (v12.1.0): Documentary-grade zero-GC depth-adaptive 3-point underwater lighting
         const depthFrac = THREE.MathUtils.clamp(phys.depthM / 30, 0, 1);
         if (depthFrac < 0.5) {
-          playerDiverFillLight.color.set('#bae6fd').lerp(new THREE.Color('#38bdf8'), depthFrac * 2);
-          playerDiverRimLight.color.set('#67e8f9').lerp(new THREE.Color('#0ea5e9'), depthFrac * 2);
+          playerDiverFillLight.color.copy(_shallowFillCol).lerp(_midFillCol, depthFrac * 2);
+          playerDiverRimLight.color.copy(_shallowRimCol).lerp(_midRimCol, depthFrac * 2);
         } else {
-          playerDiverFillLight.color.set('#38bdf8').lerp(new THREE.Color('#1d4ed8'), (depthFrac - 0.5) * 2);
-          playerDiverRimLight.color.set('#0ea5e9').lerp(new THREE.Color('#1e40af'), (depthFrac - 0.5) * 2);
+          playerDiverFillLight.color.copy(_midFillCol).lerp(_deepFillCol, (depthFrac - 0.5) * 2);
+          playerDiverRimLight.color.copy(_midRimCol).lerp(_deepRimCol, (depthFrac - 0.5) * 2);
         }
         const diverCausticShimmer = 0.94 + 0.12 * Math.sin(t * 2.1) + 0.06 * Math.cos(t * 3.3);
-        playerDiverFillLight.intensity = phys.isNightDive ? 1.05 : 2.35 * Math.max(0.38, phys.ambientLight) * diverCausticShimmer;
+        playerDiverFillLight.intensity = phys.isNightDive ? 1.15 : 2.65 * Math.max(0.42, phys.ambientLight) * diverCausticShimmer;
         playerDiverFillLight.position.set(
-          phys.posX + Math.sin(yaw + 0.5) * 1.4,
-          currentDiverY + 1.35,
-          phys.posZ + Math.cos(yaw + 0.5) * 1.4
+          phys.posX + Math.sin(yaw + 0.55) * 1.55,
+          currentDiverY + 1.55,
+          phys.posZ + Math.cos(yaw + 0.55) * 1.55
         );
-        playerDiverRimLight.intensity = phys.isNightDive ? 0.65 : 1.55 * Math.max(0.35, phys.ambientLight) * diverCausticShimmer;
+        playerDiverRimLight.intensity = phys.isNightDive ? 0.85 : 1.90 * Math.max(0.38, phys.ambientLight) * diverCausticShimmer;
         playerDiverRimLight.position.set(
-          phys.posX - Math.sin(yaw) * 1.85,
-          currentDiverY + 0.85,
-          phys.posZ - Math.cos(yaw) * 1.85
+          phys.posX - Math.sin(yaw) * 1.95,
+          currentDiverY + 0.95,
+          phys.posZ - Math.cos(yaw) * 1.95
         );
         const sbY = -site.maxDepthM + 2 + getSeabedHeight(phys.posX, phys.posZ, site, entryMethod);
         const sbClear = Math.max(0, currentDiverY - sbY);
         playerDiverBounceLight.intensity =
-          phys.isNightDive || sbClear > 5.0 ? 0 : (1 - sbClear / 5.0) * 1.15 * Math.max(0.35, phys.ambientLight);
-        playerDiverBounceLight.position.set(phys.posX, currentDiverY - 1.1, phys.posZ);
+          phys.isNightDive || sbClear > 5.5 ? 0 : (1 - sbClear / 5.5) * 1.35 * Math.max(0.38, phys.ambientLight);
+        playerDiverBounceLight.position.set(phys.posX, currentDiverY - 1.15, phys.posZ);
 
         // Smooth documentary 3P camera orbit framing (3.32m close hover -> 3.68m DPV sprint)
         const targetOrbit = ctrl.dpvEnabled && phys.dpvBattery > 0 ? 3.68 : ctrl.moveForward || ctrl.moveBackward ? 3.48 : 3.32;
@@ -5178,6 +5203,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       });
       remoteMap.clear();
       fishWorker?.terminate();
+      suitPatternPbrCache.forEach((p) => p.dispose());
+      suitPatternPbrCache.clear();
+      neoprenePbr.dispose();
       composer?.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) container.removeChild(domEl);

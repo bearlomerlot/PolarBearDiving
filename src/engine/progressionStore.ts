@@ -5,6 +5,8 @@ const GHOST_REPLAY_KEY = 'polarbear_ghost_replay_v1';
 
 export type CameraLensType = 'standard' | 'macro' | 'wide' | 'dual-strobe';
 
+export type WetsuitPatternId = 'pro-panel' | 'ocean-camo' | 'manta-wave' | 'reef-topo' | 'carbon-hex';
+
 export interface PlayerProgression {
   diveCoins: number;
   unlockedLenses: CameraLensType[];
@@ -12,6 +14,7 @@ export interface PlayerProgression {
   unlockedGear?: string[];
   equippedGear?: string[];
   wetsuitColorHex: string;
+  wetsuitPattern?: WetsuitPatternId;
   finColorHex: string;
   bestDepthM: number;
   bestScore: number;
@@ -224,6 +227,7 @@ export function loadProgression(): PlayerProgression {
         unlockedLenses: ['standard'],
         equippedLens: 'standard',
         wetsuitColorHex: '#0f172a',
+        wetsuitPattern: 'pro-panel',
         finColorHex: '#facc15',
         bestDepthM: 0,
         bestScore: 0,
@@ -241,6 +245,7 @@ export function loadProgression(): PlayerProgression {
     unlockedLenses: ['standard'],
     equippedLens: 'standard',
     wetsuitColorHex: '#0f172a',
+    wetsuitPattern: 'pro-panel',
     finColorHex: '#facc15',
     bestDepthM: 0,
     bestScore: 0,

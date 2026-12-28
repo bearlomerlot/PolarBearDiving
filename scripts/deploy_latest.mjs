@@ -184,7 +184,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes v11.8.0 (20/20 Diver Photorealism Grand Finale!): flatlock-stitched neoprene PBR, back-zip flap & neck seal, glideskin wrist seals, regulator exhaust whiskers & 360° swivel, live-inflating donut wing bladder, tank boot & hydro collar, 316L stainless backplate, fin side-rail ribs, drysuit/shop gear visual sync, live shoulder caustics, LPI reach & Valsalva equalization gestures, AI buddy hand-signal replies, exact LPI vent bubbles, and depth-adaptive 3-point lighting.`,
+    `Includes v12.1.0 (Fin Black-Line Fix + 3-Cycle Diver Lighting & Wetsuit Pattern Evolution): removed rigid non-bending fin side-rail bars & refined spring-strap clearance; added 5 seamless 512x512 procedural wetsuit PBR patterns selectable in 5 languages; upgraded documentary diver lighting with Snell wrap light, dual-lobe wet neoprene sheen, warm skin SSS, close-range hero clarity & zero-GC depth-adaptive 3-point lighting.`,
   ]);
 }
 

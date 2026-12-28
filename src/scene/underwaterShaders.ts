@@ -436,41 +436,49 @@ export function applyBeerLambertUnderwaterShader(
           gl_FragColor.rgb += vec3(0.45, 0.88, 0.98) * causticVal;
         }
 
-        // 2. Lift deep crevices with ambient oceanic blue-teal fill so shadows never crush to dead black
-        vec3 shadowFill = uUwFogColor * (0.14 * uUwAmbient * (1.0 - uUwNight * 0.85));
+        // 2. Lift deep crevices with ambient oceanic blue-teal fill + soft Snell-window wrap light
+        float skyWrap = smoothstep(-0.35, 0.95, vUwWorldNormal.y);
+        vec3 shadowFill = uUwFogColor * ((0.14 + skyWrap * 0.10) * uUwAmbient * (1.0 - uUwNight * 0.85));
         gl_FragColor.rgb = max(gl_FragColor.rgb, shadowFill);
 
-        // 3. Physically-inspired 0m-30m Beer-Lambert wavelength absorption + flashlight warm restoration
-        float opticalPath = uwDist * 0.46 + uwDepth * 0.30;
-        vec3 beer = exp(-opticalPath * vec3(0.092, 0.027, 0.010));
+        // 3. Physically-inspired 0m-30m Beer-Lambert wavelength absorption (gentler close-range hero clarity)
+        float opticalPath = uwDist * 0.44 + uwDepth * 0.28;
+        vec3 beer = exp(-opticalPath * vec3(0.090, 0.026, 0.010));
+        float beerMix = mix(0.45, 0.74, smoothstep(2.5, 9.0, uwDist));
 
         vec3 toFrag = vUwWorldPos - uUwFlashPos;
         float tDist = length(toFrag);
         float cone = smoothstep(0.73, 0.95, dot(toFrag / max(tDist, 0.001), normalize(uUwFlashDir)));
         float torch = pow(clamp(uUwFlashPower * cone * exp(-tDist * 0.075), 0.0, 1.0), 0.74);
 
-        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.74);
-        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.20, 1.06, 0.92), torch);
+        vec3 absorbedCol = gl_FragColor.rgb * mix(vec3(1.0), beer, beerMix);
+        gl_FragColor.rgb = mix(absorbedCol, gl_FragColor.rgb * vec3(1.22, 1.08, 0.93), torch);
 
         if (uUwNight > 0.5 && torch > 0.05) {
           gl_FragColor.rgb += vec3(0.14, 0.84, 0.66) * torch * 0.22;
         }
 
-        // 4. Soft subsurface / rim backlight on coral edges & marine life
+        // 4. Soft subsurface / rim backlight + dual-lobe wet neoprene specular & lifelike skin SSS
         if (uUwRim > 0.01) {
           vec3 uwViewDir = normalize(uUwCamPos - vUwWorldPos);
           float uwRim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwViewDir)), 2.4);
           float uwBacklit = pow(clamp(dot(uwViewDir, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0), 1.8);
           vec3 sssTint = mix(
-            mix(vec3(0.28, 0.72, 0.88), vec3(0.78, 0.58, 0.46), uwBacklit * 0.38),
-            vec3(0.95, 0.64, 0.48),
-            uUwWarmSkin * 0.65
+            mix(vec3(0.28, 0.74, 0.92), vec3(0.78, 0.58, 0.46), uwBacklit * 0.32),
+            vec3(0.98, 0.68, 0.52),
+            uUwWarmSkin * 0.72
           );
-          gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.75);
-          // Wet neoprene grazing sheen on curved shoulders & thighs underwater (sunbeams + torch cone)
+          gl_FragColor.rgb += sssTint * uwRim * uUwRim * (0.55 + 0.45 * uwBacklit) * uUwAmbient * (1.0 - uUwNight * 0.72);
+          // Dual-lobe wet neoprene grazing sheen (broad wet-jersey sheen + crisp Fresnel water film)
           if (uUwWarmSkin < 0.5 && uUwRim > 0.25) {
-            float wetSheen = pow(uwRim, 3.2) * max(0.0, vUwWorldNormal.y * 0.6 + 0.4);
-            gl_FragColor.rgb += vec3(0.62, 0.90, 1.0) * wetSheen * (0.28 * uUwAmbient * (1.0 - uUwNight * 0.7) + torch * 0.22);
+            float broadSheen = pow(uwRim, 1.8) * 0.14;
+            float crispFilm = pow(uwRim, 3.4) * 0.30;
+            float topMask = max(0.0, vUwWorldNormal.y * 0.6 + 0.4);
+            gl_FragColor.rgb += vec3(0.62, 0.90, 1.0) * (broadSheen + crispFilm) * topMask * (uUwAmbient * (1.0 - uUwNight * 0.7) + torch * 0.75);
+          }
+          // Lifelike warm skin lift underwater so diver face/neck never look cyan-gray
+          if (uUwWarmSkin > 0.5) {
+            gl_FragColor.rgb += vec3(0.14, 0.06, 0.04) * skyWrap * uUwAmbient * (1.0 - uUwNight * 0.6);
           }
         }
 
@@ -842,11 +850,13 @@ export function applyFinFlexShader(
         float fDist = max(length(fToObj), 0.0001);
         float fCone = smoothstep(0.68, 0.94, dot(fToObj / fDist, normalize(uUwFlashDir)));
         float fTorch = pow(clamp(uUwFlashPower * fCone * exp(-fDist * 0.08), 0.0, 1.0), 0.78);
-        vec3 finAbs = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.68);
+        vec3 finAbs = gl_FragColor.rgb * mix(vec3(1.0), beer, 0.52);
         gl_FragColor.rgb = mix(finAbs, gl_FragColor.rgb * vec3(1.18, 1.06, 0.92), fTorch);
         vec3 uwV = normalize(uUwCamPos - vUwWorldPos);
-        float rim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwV)), 2.3);
-        gl_FragColor.rgb += vec3(0.28, 0.78, 0.96) * rim * 0.24 * uUwAmbient * (1.0 - uUwNight * 0.72);
+        float rim = pow(1.0 - abs(dot(normalize(vUwWorldNormal), uwV)), 2.2);
+        float topFinLight = smoothstep(-0.2, 0.9, vUwWorldNormal.y);
+        float finCaustic = pow(max(0.0, sin(vUwWorldPos.x * 2.8 + uUwTime * 1.9) * cos(vUwWorldPos.z * 2.8 - uUwTime * 1.5)), 3.0) * topFinLight * exp(-uwDepth * 0.06);
+        gl_FragColor.rgb += vec3(0.32, 0.80, 0.98) * (rim * 0.26 + finCaustic * 0.14) * uUwAmbient * (1.0 - uUwNight * 0.72);
         float uwScatter = (1.0 - exp(-pow(uwDist * uUwFogDensity, 1.45))) * (1.0 - fTorch * 0.55);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uUwFogColor, clamp(uwScatter * 0.5, 0.0, 0.8));
         #include <fog_fragment>`

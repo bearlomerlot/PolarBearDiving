@@ -384,3 +384,16 @@
 - **Diver Refinement `20/20` (`src/scene/DiveSceneCanvas.tsx`)**: Stored `lpiHead` world reference (`userData.lpiHeadNode`) so BCD deflation & ascent-venting bubbles emit precisely from the corrugated inflator mouthpiece; upgraded player 3-point fill/rim lighting to smoothly tint by depth (`0m` turquoise `#bae6fd` → `15m` aqua `#38bdf8` → `30m` cobalt `#1d4ed8`).
 - **20-Round Diver Photorealism Program COMPLETE (`v9.9.0 → v11.8.0`)**!
 - **Verification Note**: Host `powershell.exe` remains hung, so `tsc -b` / `vite build` / `npm test` / `gradlew` await execution via Node.js CMD script `node scripts/deploy_latest.mjs`.
+
+## v11.9.0 (2026-12-28) — Fin Black-Line Fix & Shader Polish Cycle 1 (`versionCode 134`)
+- **Root Cause & Fix (`src/scene/DiveSceneCanvas.tsx`)**: Removed the rigid dark `#0f172a` `finRailMat` / `rail` / `rib` `BoxGeometry` bars previously attached to `h.finL` and `h.finR` (Update 15/20). Because those child boxes did not bend with `applyFinFlexShader`, they cut across the flexing colored fin blades as erroneous black lines. Adjusted `h.ankleL`/`h.ankleR` spring-strap, cuff, and heel-tab offsets (`y = 0.036` / `z = 0.026` / `z = 0.076`) for clean blade clearance.
+- **Fin Glint Polish (`src/scene/underwaterShaders.ts`)**: Enhanced `applyFinFlexShader` with gentler close-range Beer-Lambert attenuation (`mix(..., 0.52)`) and subtle additive sun-caustic water-glint along upward-facing flexed blades.
+
+## v12.0.0 (2026-12-28) — Wetsuit Pattern Engine Cycle 2 (`versionCode 135`)
+- **5 Seamless 512×512 Procedural Wetsuit PBR Patterns (`src/scene/pbrTextures.ts`, `src/engine/progressionStore.ts`)**: Added `WetsuitPatternId` + `createWetsuitPatternPbrSet()` generating `map`/`bumpMap`/`normalMap`/`roughnessMap` for `'pro-panel'` (ergonomic athletic color-blocking & cyan piping), `'ocean-camo'`, `'manta-wave'`, `'reef-topo'` (bathymetric contour lines), and `'carbon-hex'` honeycomb weave with lifted AO (`0.78..1.0`).
+- **Shop Selector & Buddy Diversity (`src/components/PreDiveSetup.tsx`, `src/App.tsx`, `src/scene/DiveSceneCanvas.tsx`)**: Added 5-language wetsuit pattern switcher under color swatches; cached and disposed pattern PBR sets cleanly in `DiveSceneCanvas.tsx` (assigning varied patterns across AI buddies and setting `WetsuitMat.color` to `#ffffff` so patterns render true-to-color).
+
+## v12.1.0 (2026-12-28) — Documentary Diver Lighting Cycle 3 (`versionCode 136`)
+- **Shader Lighting Upgrade (`src/scene/underwaterShaders.ts`)**: Added soft overhead Snell-window wrap fill (`skyWrap`), dual-lobe wet neoprene specular (broad wet-jersey sheen + crisp Fresnel water film reacting to sunbeams & torch cones), warm underwater skin SSS lift, and gentler close-range Beer-Lambert absorption (`mix(0.45, 0.74, smoothstep(2.5, 9.0, uwDist))`).
+- **Zero-GC Depth-Adaptive 3-Point Rig (`src/scene/DiveSceneCanvas.tsx`)**: Replaced per-frame `new THREE.Color()` allocations with pre-allocated scratch colors and calibrated fill/rim/bounce positions and intensities for crisp documentary diver separation across all depths.
+- **Verification Note**: Host `powershell.exe` remains hung, so `tsc -b` / `vite build` / `npm test` / `gradlew` await execution via Node.js CMD script `node scripts/deploy_latest.mjs`.
