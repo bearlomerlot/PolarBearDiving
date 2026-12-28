@@ -98,10 +98,17 @@ export async function createInlinedDiverInstance(
           }
           if (cloned.name.includes('MaskGlassMat')) {
             cloned.transparent = true;
-            cloned.opacity = 0.28;
-            cloned.roughness = 0.05;
-            cloned.metalness = 0.1;
+            cloned.opacity = 0.12;
+            cloned.roughness = 0.02;
+            cloned.metalness = 0.08;
             cloned.depthWrite = false;
+          } else if (cloned.name.includes('WetsuitMat')) {
+            cloned.roughness = 0.82;
+            cloned.metalness = 0.02;
+          } else if (cloned.name.includes('SkinMat')) {
+            cloned.roughness = 0.38;
+          } else if (cloned.name.includes('HairMat')) {
+            cloned.roughness = 0.82;
           }
           return cloned;
         });

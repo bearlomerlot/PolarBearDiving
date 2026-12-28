@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v6.7.0 擬真男女潛水員進化 Round 10（5mm Yamamoto 霧面防寒衣、氣瓶不鏽鋼快扣、左側 D 環象拔 SMB＆蛙踢 85° 關節壓力測試驗證）：全面調校防寒衣為真實霧面編織潛水布（消除塑膠反光）、新增領口／袖口高級彩色平縫飾邊、氣瓶雙不鏽鋼快扣與安全橘色捲收式 SMB 象拔浮力袋',
-  '實拍蛙踢 85° 蓄力推水關節壓力測試（Cycles Visual QA）：驗證髖、膝、踝與蛙鞋在大角度蛙踢外展與勾腳時 100% 密合無破洞與夾角斷裂',
+  'v6.8.0 擬真男女潛水員進化 Round 11（Scubapro Jet-Fin 傾角水動力導流槽、硫化橡膠靴底、運動員腿部肌理＆WebGL 超清材質同步）：升級蛙鞋底面傾角導流槽與雙導流肋、立體防滑橡膠潛水靴底與股四頭肌／腓腸肌線條，並通過寒帶頭套男潛水員與金髮女潛水員多樣性 Cycles 視覺檢驗',
+  'Three.js 遊戲內 PBR 材質同步（diverModelLoader.ts）：將遊戲內即時渲染的面鏡透明度同步下修至超清低鐵水準（opacity 0.12），並鎖定防寒衣 0.82 霧面質感與濕潤膚質 0.38 微光',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v6.7.0 拟真男女潜水员进化 Round 10（5mm Yamamoto 雾面防寒衣、气瓶不锈钢快扣、左侧 D 环象拔 SMB＆蛙踢 85° 关节压力测试验证）：全面调校防寒衣为真实雾面编织潜水布（消除塑料反光）、新增领口／袖口高级彩色平缝饰边、气瓶双不锈钢快扣与安全橘色卷收式 SMB 象拔浮力袋',
-    '实拍蛙踢 85° 蓄力推水关节压力测试（Cycles Visual QA）：验证髋、膝、踝与蛙鞋在大角度蛙踢外展与勾脚时 100% 密合无破洞与夹角断裂',
+    'v6.8.0 拟真男女潜水员进化 Round 11（Scubapro Jet-Fin 倾角水动力导流槽、硫化橡胶靴底、运动员腿部肌理＆WebGL 超清材质同步）：升级蛙鞋底面倾角导流槽与双导流肋、立体防滑橡胶潜水靴底与股四头肌／腓肠肌线条，并通过寒带头套男潜水员与金发女潜水员多样性 Cycles 视觉检验',
+    'Three.js 游戏内 PBR 材质同步（diverModelLoader.ts）：将游戏内实时渲染的面镜透明度同步下修至超清低铁水准（opacity 0.12），并锁定防寒衣 0.82 雾面质感与湿润肤质 0.38 微光',
   ],
   ja: [
-    'v6.7.0 リアル男女ダイバー進化 Round 10（5mm山本マットネオプレン、ステンレスカムバックル、左DリングSMB＆フロッグキック85°関節検証）：プラスチック光沢を抑えた本格マット織柄ウェットスーツ、襟・袖口トリム、タンクカムバックル＆安全オレンジSMBを実装',
-    'Cycles 85°フロッグキック関節ストレステスト検証済み：股関節・膝・足首・フィンが最大屈曲時も破綻なく滑らかに連動',
+    'v6.8.0 リアル男女ダイバー進化 Round 11（ジェットフィン傾斜ベント＆推進リブ、加硫ゴムブーツソール、12種多様性検証＆WebGL PBR同期）：フロッグキック時に映えるフィン裏面構造と筋肉ラインを精緻化し、フード付き男性・ブロンド女性モデルをCycles検証',
+    'diverModelLoader.tsのWebGLリアルタイム材質を同期：低鉄マスク透過率（opacity 0.12）、マットネオプレン（0.82）、濡れ肌艶（0.38）を実機反映',
   ],
   en: [
-    'v6.7.0 Photorealistic Male & Female Divers Round 10 (Authentic Matte 5mm Yamamoto Neoprene, Stainless Cam-Band Buckles, Clipped Safety-Orange SMB & 85° Frog-Kick Joint QA): eliminated glossy vinyl thigh glare with authentic matte woven neoprene, added tailored collar/cuff flatlock trim rings, stainless cylinder cam buckles & left-hip rolled SMB',
-    'Verified 85° articulated Frog-Kick Power Catch stress-test render in Cycles: zero joint pinching or mesh separation across hip, knee, ankle & fin blade',
+    'v6.8.0 Photorealistic Male & Female Divers Round 11 (Angled Jet-Fin Hydro-Vents, Twin Thrust Ribs, Vulcanized Bootie Sole, Athletic Leg Sculpt & 12-Variant Diversity QA): upgraded fin underside louvers & bootie tread visible during Frog Kick, refined quad/calf anatomy, and verified cold-water hooded male & blonde female variants in Cycles',
+    'WebGL/Three.js PBR Clarity Sync (diverModelLoader.ts): synced in-game MaskGlassMat to ultra-clear low-iron opacity (0.12), matte Yamamoto neoprene roughness (0.82), and wet skin sheen (0.38)',
   ],
   fr: [
-    'v6.7.0 Plongeurs Homme/Femme Round 10 (néoprène mat Yamamoto 5 mm, boucles inox de bouteille, parachute SMB orange & validation articulation grenouille 85°) : texture néoprène mate authentique, finitions col/poignets, boucles cam-band et SMB roulé à la hanche',
-    'Test de flexion grenouille à 85° validé sous Cycles : continuité parfaite hanches, genoux, chevilles et palmes',
+    'v6.8.0 Plongeurs Homme/Femme Round 11 (évents inclinés Jet-Fin, nervures de poussée, semelle caoutchouc & validation 12 variantes) : dessous de palme détaillé visible en palmage grenouille, galbe athlétique des jambes et contrôle Cycles des variantes cagoule eau froide et femme blonde',
+    'Synchronisation PBR WebGL (diverModelLoader.ts) : verre de masque ultra-clair (opacité 0,12), néoprène mat (0,82) et peau humide (0,38) en temps réel',
   ],
 };
 

@@ -142,3 +142,9 @@
   - Tuned `WetsuitMat` to authentic matte 5mm Yamamoto woven neoprene (`roughness=0.82, coat=0.01, bump=0.22`), eliminating glossy vinyl highlights on thighs in 3P rear view.
   - Added stainless steel cam-band buckles on both cylinder straps, a bright safety-orange rolled SMB clipped to the left hip D-ring, and tailored accent flatlock trim rings on neck collar and wrist cuffs.
   - Rendered and verified `diver_female_frogkick_r10.png` (85° Frog-Kick Power Catch stress test) in Cycles: zero joint pinching or mesh separation across hip, knee, ankle, and fin blade.
+
+## Round 29 — `v.6.8.0` (2026-12-28 13:28 +09:00) — Diver Photorealism Evolution Round 11 + WebGL PBR Clarity Sync
+- **Completed:**
+  - Upgraded Jet-Fin underside with angled aerodynamic hydro-vent louvers + twin central thrust ribs + molded vulcanized rubber bootie sole (verified in `diver_female_frogkick_r11.png`).
+  - Refined athletic quadriceps, gastrocnemius calf swell & Achilles taper, and verified cold-water hooded male (`diver_05`) & golden-blonde female (`diver_08`) diversity in Cycles.
+  - Synced `src/scene/diverModelLoader.ts` WebGL PBR parameters (`MaskGlassMat` opacity `0.12`, `WetsuitMat` matte `0.82`, `SkinMat` wet luster `0.38`) so live Three.js rendering matches Cycles studio quality.

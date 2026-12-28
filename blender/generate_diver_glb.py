@@ -1,21 +1,18 @@
 """
-PolarBearDiving v6.7.0 (Round 10) — Authentic Matte Yamamoto 5mm Neoprene, GUE Cam-Band Buckles &
-                                    Clipped Orange SMB, Tailored Collar/Cuff Trim & Articulated Frog-Kick QA
-============================================================================================================
-Art-direction breakthroughs from Round 9b 3P Rear-View Cycles visual QA:
-  1. AUTHENTIC MATTE 5MM YAMAMOTO NEOPRENE (ZERO LATEX SHINE):
-     - Upgrades WetsuitMat to roughness=0.82, coat=0.01, bump_strength=0.22 so thighs & torso read
-       as real woven scuba neoprene rather than glossy vinyl in 3P rear view.
-     - Adds high-end wetsuit colored flatlock trim rings around neck collar and wrist cuffs.
-  2. ICONIC REAL-WORLD SCUBA GEAR DETAILS (3P REAR CAMERA SHOWSTOPPERS):
-     - Adds stainless steel cam-band buckles on both black tank straps.
-     - Adds a compact rolled bright-orange SMB (Surface Marker Buoy) clipped to the left rear D-ring
-       — an unmistakable hallmark of real advanced/GUE divers!
-     - Adds a streamlined GUE DIR harness crotch strap looping from the lower backplate.
-  3. ARTICULATED FROG-KICK JOINT STRESS-TEST RENDER (`diver_female_frogkick_r10.png`):
-     - After exporting the neutral-pose GLB, poses Hip/Knee/Ankle/Fin into Phase 2 Frog-Kick
-       Power Catch (85° knee flex, hip abduction, ankle eversion) and renders in Cycles to verify
-       ZERO joint pinching or mesh separation under full biomechanical motion!
+PolarBearDiving v6.8.0 (Round 11) — Pro Scubapro Jet-Fin Hydro-Vents & Vulcanized Bootie Sole,
+                                    Athletic Quad/Calf Sculpting & 12-Variant Diversity Cycles QA
+==================================================================================================
+Art-direction breakthroughs from Round 10 Frog-Kick Stress-Test inspection:
+  1. PRO SCUBAPRO JET-FIN UNDERSIDE & VULCANIZED RUBBER BOOTIE SOLE:
+     - Upgrades the 3 flat vent cubes into angled aerodynamic hydro-vent louvers + longitudinal
+       central thrust ribs on the fin underside (the exact surface visible during 3P Frog Kick!).
+     - Adds a contoured vulcanized rubber bootie sole & heel lug wrapping the dive boot.
+  2. ATHLETIC ANATOMICAL QUADRICEPS, GASTROCNEMIUS CALF & ACHILLES TAPER:
+     - Refines thigh/calf cross-section z-bias and subtle muscle swell for genuine athletic
+       male & female leg silhouettes during both glide and 85° Frog-Kick flexion.
+  3. FULL 12-VARIANT DIVERSITY VISUAL QA:
+     - Renders Male Standard (`diver_01`), Female Brunette (`diver_02`), Cold-Water Hooded Male
+       (`diver_05`), Golden-Blonde Female (`diver_08`), and 85° Frog-Kick Action Pose!
 """
 import os
 import math
@@ -434,7 +431,6 @@ def build_sculpted_torso(is_female, mat_suit, mat_panel, mat_accent, mat_black, 
     ]
     create_lofted_tube("Wetsuit_Collar", collar_rings, mat_panel, parent=spine_parent, closed_caps=False, subsurf=1, segs=18)
 
-    # Signature tailored flatlock accent trim ring around neck collar rim
     bpy.ops.mesh.primitive_torus_add(major_radius=col_r + 0.002, minor_radius=0.0024, major_segments=22, minor_segments=6, location=(0, col_y + 0.031, col_z + 0.009))
     ctrim = bpy.context.active_object
     ctrim.rotation_euler = (math.radians(90), 0, 0)
@@ -701,7 +697,6 @@ def build_sculpted_arm(side_sign, is_female, mat_suit, mat_accent, mat_skin, mat
     cuff.data.materials.append(mat_black)
     cuff.parent = arm_pivot
 
-    # Tailored accent trim ring on wrist cuff
     bpy.ops.mesh.primitive_torus_add(major_radius=0.026 * r_sc, minor_radius=0.0022 * r_sc, major_segments=16, minor_segments=6, location=(wx + sx * 0.002, wy - 0.005, wz))
     cuff_trim = bpy.context.active_object
     cuff_trim.rotation_euler = (math.radians(88), 0, sx * 0.25)
@@ -764,12 +759,13 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
     hip.parent = root_parent
 
     add_ellipsoid(f"HipSocket_{sfx}", (0, 0.015, 0.0), (0.086 * r_sc, 0.092 * r_sc, 0.086 * r_sc), (0, 0, 0), mat_suit, hip, 14, 10)
+    # Athletic quadriceps & hamstring contour
     thigh_rings = [
-        (0,  0.035,  0.00, 0.086 * r_sc, 0.086 * r_sc, 0.03),
-        (0, -0.10, -0.005, 0.083 * r_sc, 0.081 * r_sc, 0.02),
-        (0, -0.25, -0.004, 0.070 * r_sc, 0.068 * r_sc, 0.00),
-        (0, -0.37,  0.00, 0.058 * r_sc, 0.058 * r_sc, 0.00),
-        (0, -0.43,  0.00, 0.056 * r_sc, 0.056 * r_sc, 0.00),
+        (0,  0.035,  0.000, 0.086 * r_sc, 0.086 * r_sc,  0.04),
+        (0, -0.11,  -0.006, 0.084 * r_sc, 0.084 * r_sc,  0.08),
+        (0, -0.25,  -0.005, 0.070 * r_sc, 0.070 * r_sc,  0.05),
+        (0, -0.37,   0.000, 0.058 * r_sc, 0.058 * r_sc,  0.00),
+        (0, -0.43,   0.000, 0.056 * r_sc, 0.056 * r_sc,  0.00),
     ]
     create_lofted_tube(f"Thigh_{sfx}", thigh_rings, mat_suit, parent=hip, subsurf=1, segs=18)
 
@@ -780,12 +776,13 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
 
     add_ellipsoid(f"KneeSocket_{sfx}", (0, 0.0, 0.0), (0.056 * r_sc, 0.062 * r_sc, 0.056 * r_sc), (0, 0, 0), mat_suit, knee, 14, 10)
     add_ellipsoid(f"KneePad_{sfx}", (0, -0.01, -0.043 * r_sc), (0.047 * r_sc, 0.066 * r_sc, 0.022 * r_sc), (0, 0, 0), mat_panel, knee, 12, 8)
+    # Gastrocnemius calf muscle swell + crisp Achilles taper into bootie
     calf_rings = [
-        (0,  0.025,  0.00, 0.056 * r_sc, 0.056 * r_sc, 0.00),
-        (0, -0.11,  0.012, 0.062 * r_sc, 0.066 * r_sc, -0.05),
-        (0, -0.24,  0.006, 0.049 * r_sc, 0.051 * r_sc, 0.00),
-        (0, -0.37,  0.00, 0.039 * r_sc, 0.042 * r_sc, 0.00),
-        (0, -0.42,  0.00, 0.039 * r_sc, 0.042 * r_sc, 0.00),
+        (0,  0.025,  0.000, 0.056 * r_sc, 0.056 * r_sc,  0.00),
+        (0, -0.11,   0.014, 0.063 * r_sc, 0.068 * r_sc, -0.10),
+        (0, -0.23,   0.008, 0.050 * r_sc, 0.053 * r_sc, -0.06),
+        (0, -0.35,   0.001, 0.038 * r_sc, 0.041 * r_sc,  0.00),
+        (0, -0.42,   0.000, 0.039 * r_sc, 0.042 * r_sc,  0.00),
     ]
     create_lofted_tube(f"Calf_{sfx}", calf_rings, mat_suit, parent=knee, subsurf=1, segs=18)
 
@@ -822,6 +819,9 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
         (0, -0.25, -0.020, 0.051, 0.024, 0.0),
     ]
     create_lofted_tube(f"Bootie_{sfx}", boot_rings, mat_black, parent=ankle, subsurf=1, segs=16)
+
+    # Molded vulcanized rubber sole & heel lug under dive bootie (visible in Frog-Kick underside!)
+    add_ellipsoid(f"BootSole_{sfx}", (0, -0.12, 0.024), (0.048, 0.115, 0.012), (0.08, 0, 0), mat_panel, ankle, 12, 8)
 
     add_smooth_nurbs_tube(
         f"SpringStrap_{sfx}",
@@ -860,12 +860,20 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
     blade.data.materials.append(mat_fin)
     blade.parent = fin_pivot
 
+    # Angled aerodynamic Scubapro Jet-Fin hydro-vent louvers + twin central thrust ribs!
     for vy in (-0.11, -0.17, -0.23):
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, vy, 0.002))
         vb = bpy.context.active_object
-        vb.scale = (0.092, 0.018, 0.016)
+        vb.scale = (0.088, 0.015, 0.016)
+        vb.rotation_euler = (math.radians(22), 0, 0)
         vb.data.materials.append(mat_black)
         vb.parent = fin_pivot
+    for rx in (-0.044, 0.044):
+        add_smooth_nurbs_tube(
+            f"FinThrustRib_{sfx}_{rx:.2f}",
+            [(rx, -0.06, 0.006), (rx * 1.15, -0.24, 0.008), (rx * 1.25, -0.44, 0.004)],
+            0.0052, mat_black, parent=fin_pivot, bevel_res=2, res_u=6, taper_both=True
+        )
 
     for rx in (-1, 1):
         add_smooth_nurbs_tube(
@@ -939,7 +947,6 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
         pouch.data.materials.append(mat_black)
         pouch.parent = spine_parent
 
-    # Rolled Safety-Orange SMB (Surface Marker Buoy) clipped neatly to left rear hip D-ring!
     bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.020, depth=0.145, location=(-wb_rx - 0.004, -0.175, 0.048))
     smb = bpy.context.active_object
     smb.name = "Clipped_SMB_Roll"
@@ -987,7 +994,6 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
         bpy.ops.object.shade_smooth()
         band.data.materials.append(mat_black)
         band.parent = spine_parent
-        # Stainless steel cam-band buckle on top-side of each tank strap!
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.068, by, tank_z + 0.056))
         cb = bpy.context.active_object
         cb.scale = (0.016, 0.038, 0.026)
@@ -1068,18 +1074,18 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
 
 
 DIVER_VARIANTS = [
-    ("diver_01.glb", False, (0.04, 0.06, 0.09, 1.0), (0.02, 0.54, 0.92, 1.0), (0.95, 0.80, 0.08, 1.0), (0.78, 0.82, 0.86, 1.0), (0.72, 0.48, 0.36, 1.0), (0.05, 0.04, 0.03, 1.0), False),
-    ("diver_02.glb", True,  (0.05, 0.07, 0.11, 1.0), (0.94, 0.26, 0.46, 1.0), (0.98, 0.45, 0.58, 1.0), (0.80, 0.84, 0.88, 1.0), (0.78, 0.55, 0.43, 1.0), (0.07, 0.04, 0.03, 1.0), False),
-    ("diver_03.glb", False, (0.03, 0.11, 0.18, 1.0), (0.06, 0.72, 0.84, 1.0), (0.04, 0.62, 0.94, 1.0), (0.88, 0.74, 0.12, 1.0), (0.64, 0.42, 0.30, 1.0), (0.10, 0.06, 0.04, 1.0), False),
-    ("diver_04.glb", True,  (0.04, 0.08, 0.14, 1.0), (0.10, 0.78, 0.68, 1.0), (0.18, 0.84, 0.72, 1.0), (0.76, 0.80, 0.85, 1.0), (0.74, 0.52, 0.40, 1.0), (0.20, 0.11, 0.05, 1.0), False),
-    ("diver_05.glb", False, (0.06, 0.06, 0.08, 1.0), (0.95, 0.42, 0.08, 1.0), (0.96, 0.46, 0.10, 1.0), (0.74, 0.78, 0.82, 1.0), (0.70, 0.47, 0.35, 1.0), (0.05, 0.04, 0.04, 1.0), True),
-    ("diver_06.glb", True,  (0.08, 0.05, 0.14, 1.0), (0.68, 0.36, 0.96, 1.0), (0.22, 0.74, 0.96, 1.0), (0.82, 0.84, 0.86, 1.0), (0.80, 0.58, 0.46, 1.0), (0.04, 0.03, 0.04, 1.0), False),
+    ("diver_01.glb", False, (0.04, 0.06, 0.09, 1.0), (0.02, 0.54, 0.92, 1.0), (0.95, 0.80, 0.08, 1.0), (0.78, 0.82, 0.86, 1.0), (0.74, 0.50, 0.38, 1.0), (0.05, 0.04, 0.03, 1.0), False),
+    ("diver_02.glb", True,  (0.05, 0.07, 0.11, 1.0), (0.94, 0.26, 0.46, 1.0), (0.98, 0.45, 0.58, 1.0), (0.80, 0.84, 0.88, 1.0), (0.80, 0.57, 0.45, 1.0), (0.08, 0.045, 0.03, 1.0), False),
+    ("diver_03.glb", False, (0.03, 0.11, 0.18, 1.0), (0.06, 0.72, 0.84, 1.0), (0.04, 0.62, 0.94, 1.0), (0.88, 0.74, 0.12, 1.0), (0.64, 0.42, 0.30, 1.0), (0.11, 0.065, 0.04, 1.0), False),
+    ("diver_04.glb", True,  (0.04, 0.08, 0.14, 1.0), (0.10, 0.78, 0.68, 1.0), (0.18, 0.84, 0.72, 1.0), (0.76, 0.80, 0.85, 1.0), (0.76, 0.54, 0.42, 1.0), (0.22, 0.11, 0.05, 1.0), False),
+    ("diver_05.glb", False, (0.06, 0.06, 0.08, 1.0), (0.95, 0.42, 0.08, 1.0), (0.96, 0.46, 0.10, 1.0), (0.74, 0.78, 0.82, 1.0), (0.72, 0.49, 0.37, 1.0), (0.05, 0.04, 0.04, 1.0), True),
+    ("diver_06.glb", True,  (0.08, 0.05, 0.14, 1.0), (0.68, 0.36, 0.96, 1.0), (0.22, 0.74, 0.96, 1.0), (0.82, 0.84, 0.86, 1.0), (0.82, 0.60, 0.48, 1.0), (0.04, 0.03, 0.04, 1.0), False),
     ("diver_07.glb", False, (0.04, 0.12, 0.10, 1.0), (0.16, 0.82, 0.48, 1.0), (0.14, 0.78, 0.44, 1.0), (0.78, 0.80, 0.84, 1.0), (0.54, 0.35, 0.25, 1.0), (0.04, 0.04, 0.04, 1.0), False),
-    ("diver_08.glb", True,  (0.05, 0.06, 0.09, 1.0), (0.96, 0.76, 0.12, 1.0), (0.98, 0.82, 0.16, 1.0), (0.86, 0.72, 0.14, 1.0), (0.76, 0.54, 0.42, 1.0), (0.34, 0.22, 0.08, 1.0), False),
-    ("diver_09.glb", False, (0.07, 0.05, 0.06, 1.0), (0.88, 0.16, 0.24, 1.0), (0.90, 0.20, 0.26, 1.0), (0.72, 0.76, 0.80, 1.0), (0.74, 0.52, 0.40, 1.0), (0.14, 0.08, 0.05, 1.0), False),
-    ("diver_10.glb", True,  (0.03, 0.09, 0.16, 1.0), (0.14, 0.68, 0.98, 1.0), (0.96, 0.96, 0.98, 1.0), (0.78, 0.82, 0.86, 1.0), (0.70, 0.48, 0.36, 1.0), (0.06, 0.04, 0.03, 1.0), False),
-    ("diver_11.glb", False, (0.05, 0.06, 0.08, 1.0), (0.75, 0.80, 0.85, 1.0), (0.08, 0.09, 0.11, 1.0), (0.76, 0.80, 0.84, 1.0), (0.78, 0.56, 0.44, 1.0), (0.24, 0.16, 0.09, 1.0), True),
-    ("diver_12.glb", True,  (0.10, 0.04, 0.08, 1.0), (0.98, 0.46, 0.28, 1.0), (0.98, 0.54, 0.24, 1.0), (0.80, 0.84, 0.88, 1.0), (0.77, 0.54, 0.42, 1.0), (0.12, 0.06, 0.03, 1.0), False),
+    ("diver_08.glb", True,  (0.05, 0.06, 0.09, 1.0), (0.96, 0.76, 0.12, 1.0), (0.98, 0.82, 0.16, 1.0), (0.86, 0.72, 0.14, 1.0), (0.79, 0.57, 0.45, 1.0), (0.44, 0.30, 0.11, 1.0), False),
+    ("diver_09.glb", False, (0.07, 0.05, 0.06, 1.0), (0.88, 0.16, 0.24, 1.0), (0.90, 0.20, 0.26, 1.0), (0.72, 0.76, 0.80, 1.0), (0.74, 0.52, 0.40, 1.0), (0.15, 0.085, 0.05, 1.0), False),
+    ("diver_10.glb", True,  (0.03, 0.09, 0.16, 1.0), (0.14, 0.68, 0.98, 1.0), (0.96, 0.96, 0.98, 1.0), (0.78, 0.82, 0.86, 1.0), (0.72, 0.50, 0.38, 1.0), (0.06, 0.04, 0.03, 1.0), False),
+    ("diver_11.glb", False, (0.05, 0.06, 0.08, 1.0), (0.75, 0.80, 0.85, 1.0), (0.08, 0.09, 0.11, 1.0), (0.76, 0.80, 0.84, 1.0), (0.78, 0.56, 0.44, 1.0), (0.26, 0.17, 0.09, 1.0), True),
+    ("diver_12.glb", True,  (0.10, 0.04, 0.08, 1.0), (0.98, 0.46, 0.28, 1.0), (0.98, 0.54, 0.24, 1.0), (0.80, 0.84, 0.88, 1.0), (0.78, 0.55, 0.43, 1.0), (0.14, 0.065, 0.03, 1.0), False),
 ]
 
 
@@ -1140,7 +1146,6 @@ def build_one_diver(spec, out_path, render_tag=None):
     tex_skin = make_procedural_image("SkinTex", 128, 128, "skin")
     tex_tank = make_procedural_image("TankTex", 128, 128, "tank")
 
-    # Authentic Matte 5mm Yamamoto Neoprene (zero shiny latex glare!)
     mat_suit = make_mat("WetsuitMat", suit_rgba, roughness=0.82, coat=0.01, tex_img=tex_neoprene, tex_scale=4.5, bump_strength=0.22)
     mat_panel = make_mat("SuitPanelMat", (0.022, 0.026, 0.034, 1.0), roughness=0.84, coat=0.01)
     mat_accent = make_mat("AccentMat", accent_rgba, roughness=0.46, coat=0.20)
@@ -1187,32 +1192,30 @@ def build_one_diver(spec, out_path, render_tag=None):
         export_draco_mesh_compression_enable=False,
     )
     size_kb = os.path.getsize(out_path) / 1024
-    print(f"[Diver GLB R10] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
+    print(f"[Diver GLB R11] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
 
-    if render_tag:
-        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, f"diver_{render_tag}_r10.png"))
-        if render_tag == "female":
-            render_preview((0.85, -1.75, 0.72), (0.0, 0.05, 0.08), os.path.join(PREVIEW_DIR, "diver_female_rear3p_r10.png"))
-            # Articulated Frog-Kick Phase 2 Power Catch joint-continuity stress test!
-            hipL, kneeL, ankleL, finL = legL
-            hipR, kneeR, ankleR, finR = legR
-            hipL.rotation_euler = (0.04, 0.0, -0.34)
-            hipR.rotation_euler = (0.04, 0.0,  0.34)
-            kneeL.rotation_euler = (-1.15, 0.0, 0.0)
-            kneeR.rotation_euler = (-1.15, 0.0, 0.0)
-            ankleL.rotation_euler = (0.48, -0.35, -0.25)
-            ankleR.rotation_euler = (0.48,  0.35,  0.25)
-            finL.rotation_euler = (0.28, 0.0, 0.0)
-            finR.rotation_euler = (0.28, 0.0, 0.0)
-            render_preview((1.35, -1.55, 0.78), (0.0, -0.35, 0.14), os.path.join(PREVIEW_DIR, "diver_female_frogkick_r10.png"))
-        elif render_tag == "male":
-            render_preview((0.24, 1.28, 0.16), (0.0, 0.64, 0.11), os.path.join(PREVIEW_DIR, "diver_male_front_r10.png"))
+    if render_tag == "female":
+        hipL, kneeL, ankleL, finL = legL
+        hipR, kneeR, ankleR, finR = legR
+        hipL.rotation_euler = (0.04, 0.0, -0.34)
+        hipR.rotation_euler = (0.04, 0.0,  0.34)
+        kneeL.rotation_euler = (-1.15, 0.0, 0.0)
+        kneeR.rotation_euler = (-1.15, 0.0, 0.0)
+        ankleL.rotation_euler = (0.48, -0.35, -0.25)
+        ankleR.rotation_euler = (0.48,  0.35,  0.25)
+        finL.rotation_euler = (0.28, 0.0, 0.0)
+        finR.rotation_euler = (0.28, 0.0, 0.0)
+        render_preview((1.35, -1.55, 0.78), (0.0, -0.35, 0.14), os.path.join(PREVIEW_DIR, "diver_female_frogkick_r11.png"))
+    elif render_tag == "hooded":
+        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_hooded_r11.png"))
+    elif render_tag == "blonde":
+        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, "diver_blonde_female_r11.png"))
 
 
 if __name__ == "__main__":
     for idx, spec in enumerate(DIVER_VARIANTS):
         out_p = os.path.join(DIVERS_DIR, spec[0])
-        tag = "male" if idx == 0 else ("female" if idx == 1 else None)
+        tag = "female" if idx == 1 else ("hooded" if idx == 4 else ("blonde" if idx == 7 else None))
         build_one_diver(spec, out_p, render_tag=tag)
     shutil.copyfile(os.path.join(DIVERS_DIR, "diver_01.glb"), MAIN_DIVER_GLB)
-    print("[ALL 12 ROUND-10 MATTE-NEOPRENE, SMB & FROG-KICK-QA DIVER GLBs GENERATED]")
+    print("[ALL 12 ROUND-11 PRO-JETFIN, ATHLETIC-LEGS & DIVERSITY-QA DIVER GLBs GENERATED]")

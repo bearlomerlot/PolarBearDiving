@@ -156,3 +156,6 @@
 
 ## 2026-12-28 13:15 (+09:00) — `v6.7.0` (Diver Photorealism Round 10: Matte Yamamoto Neoprene, Cam Buckles, Clipped SMB & Frog-Kick Joint QA)
 - Synced `blender/generate_diver_glb.py` from Round 10 generator, verified 5 Cycles QA renders including articulated 85° Frog-Kick Power Catch pose, passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.7.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
+
+## 2026-12-28 13:28 (+09:00) — `v6.8.0` (Diver Photorealism Round 11: Pro Jet-Fin Hydro-Vents, Vulcanized Bootie Sole, Diversity QA & WebGL PBR Sync)
+- Synced `blender/generate_diver_glb.py` from Round 11 generator, updated `src/scene/diverModelLoader.ts`, verified 3 Cycles QA renders (`diver_female_frogkick_r11`, `diver_hooded_r11`, `diver_blonde_female_r11`), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.8.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
