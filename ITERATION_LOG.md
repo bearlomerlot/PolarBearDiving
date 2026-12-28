@@ -85,3 +85,7 @@
 - [x] **Item 5:** Removed the unused HUD-dimming (`proViewMode`) button from `DiveHUD.tsx` and `App.tsx`.
 - [ ] **Item 6 & 7 (`v5.7.0`):** Fix Encyclopedia photo sizing & regenerate accurate species photographs + AI-generated Shop Gear product photos.
 - [ ] **Item 8 (`v5.8.0` → `v6.x`):** 5-hour iterative photorealistic Male & Female Diver model + biomechanical GUE/PADI Frog Kick evolution!
+
+## 2026-12-28 10:08 (+09:00) — `v.5.7.0` Encyclopedia Photo Audit + Shop Product Photos
+- **Item 6:** Audited all 150 entries in `encyclopediaData.ts` (fixed Mandarinfish Chinese label so it no longer triggers octopus regex), added 12 new dedicated species photos (`shark`, `whale_dolphin`, `clownfish`, `lionfish`, `anemone`, `octopus`, `kelp_seagrass`, `giant_clam`, `starfish_urchin`, `sea_cucumber`, `shell_cowrie`, `tube_worm`), and upgraded `SpeciesPortrait.tsx` + `EncyclopediaModal.tsx` to responsive 16:9 widescreen banners (`maxHeight: 34vh`) with natural color fidelity.
+- **Item 7:** Added AI-generated & Blender 3D studio product photography for all 4 camera lenses (`lens_standard`, `lens_macro`, `lens_wide`, `lens_strobe`) and all 6 gear categories (`cat_computer`, `cat_fins`, `cat_suit`, `cat_light`, `cat_safety`, `cat_regulator`) in `PreDiveSetup.tsx`.

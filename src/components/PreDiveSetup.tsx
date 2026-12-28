@@ -587,9 +587,22 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       },
                     };
                     const lLoc = lensI18n[lens.id]?.[lang];
+                    const lensImgMap: Record<string, string> = {
+                      standard: 'lens_standard.jpg',
+                      macro: 'lens_macro.jpg',
+                      wide: 'lens_wide.jpg',
+                      'dual-strobe': 'lens_strobe.jpg',
+                    };
+                    const lensImgSrc = `${import.meta.env.BASE_URL || './'}images/shop/${lensImgMap[lens.id] || 'lens_standard.jpg'}`;
                     return (
-                      <div key={lens.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.25)' }}>
-                        <div>
+                      <div key={lens.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.25)' }}>
+                        <img
+                          src={lensImgSrc}
+                          alt={lLoc?.name ?? lens.name}
+                          loading="lazy"
+                          style={{ width: 64, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(56,189,248,0.35)', background: '#041423' }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{lLoc?.name ?? lens.name}</div>
                           <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{lLoc?.desc ?? lens.bonusDesc}</div>
                         </div>
@@ -654,9 +667,24 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       '呼吸/配重': { 'zh-TW': '呼吸/配重', 'zh-CN': '呼吸/配重', ja: 'レギュ/ウェイト', en: 'Reg/Weight', fr: 'Dét./Lest' },
                     };
                     const catBadge = catBadgeMap[item.category]?.[lang] ?? item.category;
+                    const catImgMap: Record<string, string> = {
+                      '電腦錶': 'cat_computer.jpg',
+                      '蛙鞋': 'cat_fins.jpg',
+                      '防寒衣/乾衣': 'cat_suit.jpg',
+                      '照明/攝影': 'cat_light.jpg',
+                      '安全/導航': 'cat_safety.jpg',
+                      '呼吸/配重': 'cat_regulator.jpg',
+                    };
+                    const gearImgSrc = `${import.meta.env.BASE_URL || './'}images/shop/${catImgMap[item.category] || 'cat_computer.jpg'}`;
                     return (
-                      <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
-                        <div>
+                      <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
+                        <img
+                          src={gearImgSrc}
+                          alt={item.name}
+                          loading="lazy"
+                          style={{ width: 64, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(56,189,248,0.35)', background: '#041423' }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({catBadge})</span></div>
                           <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.desc}</div>
                         </div>

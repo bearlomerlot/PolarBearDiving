@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v5.6.0 地形破圖與介面大掃除：修復陡峭山壁／斜坡背面破圖（DoubleSide）並將吐氣泡泡升級為圓潤光澤球體；移除無實質用途的 AR 功能與一鍵將 HUD 按鈕列變灰（Pro View）功能',
-  '以 UI 工程師視角重整首頁：將潛水幣與裝備商店整併為單一入口，分層為 4 大核心探索卡片與精簡次要工具列',
+  'v5.7.0 水中百科圖片全面校對與響應式升級：新增 12 組專類物種攝影（鯊魚、鯨豚、小丑魚、獅子魚、海葵、章魚、海草巨藻、硨磲貝、海星海膽、海參、寶螺法螺、管蟲）解決照片錯配並改為全寬 16:9 適應螢幕比例',
+  '水下裝備商店產品圖上線：為 4 款鏡頭與 6 大裝備分類（電腦錶、蛙鞋、防寒衣、照明、安全導航、調節器）補齊高質感 AI 與 3D 棚拍產品縮圖',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v5.6.0 地形破图与界面大扫除：修复陡峭山壁／斜坡背面破图（DoubleSide）并将吐气泡泡升级为圆润光泽球体；移除无实质用途的 AR 功能与一键将 HUD 按钮栏变灰（Pro View）功能',
-    '以 UI 工程师视角重整首页：将潜水币与装备商店合并为单一入口，分层为 4 大核心探索卡片与精简次要工具栏',
+    'v5.7.0 水下百科图片全面校对与响应式升级：新增 12 组专类物种摄影（鲨鱼、鲸豚、小丑鱼、狮子鱼、海葵、章鱼、海草巨藻、砗磲贝、海星海胆、海参、宝螺法螺、管虫）解决照片错配并改为全宽 16:9 适应屏幕比例',
+    '水下装备商店产品图上线：为 4 款镜头与 6 大装备分类补齐高质感 AI 与 3D 棚拍产品缩图',
   ],
   ja: [
-    'v5.6.0 地形背面欠け修正＆UI刷新：急斜面・崖背面のポリゴン抜けを修正し気泡を滑らかな球体へ改善。不要なAR機能とHUD半透明化ボタンを削除',
-    'UI設計を再構築：ダイブコインとショップを1つに統合し、ホーム画面を4大主要ボタン＋補助バーへ整理',
+    'v5.7.0 海洋百科事典の写真総点検＆画面最適化：サメ・クマノミ・ミノカサゴ・イソギンチャク・タコ・シャコガイ・ヒトデ・ウニ・ナマコ・タカラガイ・イバラカンザシ等12種の新規写真を追加し16:9レスポンシブ表示へ刷新',
+    'ショップ器材写真を追加：全4種のレンズと6大器材カテゴリにAI＆3Dスタジオ製品写真を搭載',
   ],
   en: [
-    'v5.6.0 Steep-Wall Backface Fix & UI Overhaul: eliminated cliff/slope backface holes with DoubleSide terrain materials, upgraded exhale bubbles to glossy spheres, and removed gimmicky AR & HUD dim (Pro View) toggle',
-    'Redesigned Home Screen hierarchy: merged Dive Coins + Gear Shop into one unified button inside a clean 4-action primary grid + compact secondary utility bar',
+    'v5.7.0 Encyclopedia Photo Audit & Responsive Framing: added 12 dedicated species photo archetypes (sharks, whales, clownfish, lionfish, anemones, octopus, kelp, giant clams, starfish/urchins, sea cucumbers, cowries, tube worms) with accurate taxonomy mapping and 16:9 responsive detail banners',
+    'Gear & Lens Shop Product Photos: added high-res AI & 3D studio product thumbnails for all 4 camera lenses and all 6 gear categories',
   ],
   fr: [
-    'v5.6.0 Correction des parois & refonte UI : suppression des trous sur les falaises (DoubleSide), bulles lisses brillantes, retrait de l’AR inutile et du mode HUD grisé',
-    'Accueil repensé : fusion des pièces et de la boutique en un bouton unifié avec une grille claire à 4 actions principales',
+    'v5.7.0 Audit photos de l’Encyclopédie & cadrage 16:9 : 12 nouvelles catégories photo vérifiées (requins, poissons-clowns, rascasses, anémones, poulpes, bénitiers, étoiles de mer/oursins, holothuries, porcelaines, vers spirographes) et bannière adaptative',
+    'Boutique avec photos produits : vignettes studio IA & 3D pour les 4 objectifs et les 6 catégories d’équipement',
   ],
 };
 

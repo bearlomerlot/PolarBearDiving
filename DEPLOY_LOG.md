@@ -116,3 +116,7 @@
 ## 2026-12-28 09:55 (+09:00) — `v.5.6.0` Build, APK & GitHub Deployment
 - **Items 1–5 Completed:** DoubleSide steep-wall/cliff terrain (fixing backface holes) + glossy spherical bubbles; removed AR Camera Preview & HUD AR overlay; merged Dive Coins into Gear Shop + redesigned Home Screen 4-action Primary Hub & Secondary Utility Strip; removed unused HUD dim/gray (`proViewMode`) button.
 - **Verification:** `tsc -b`, `vite build`, `test-dive-engines.mjs`, `verify-release.mjs`, `check-i18n.mjs`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.6.0` + `gh-pages` + GitHub Release `v5.6.0`.
+
+## 2026-12-28 10:12 (+09:00) — `v.5.7.0` Build, APK & GitHub Deployment
+- **Items 6–7 Completed:** 23 accurate encyclopedia species photo archetypes + responsive 16:9 detail banner; AI + Blender 3D studio product photos for all shop lenses and gear categories.
+- **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.7.0` + `gh-pages` + GitHub Release `v5.7.0`.
