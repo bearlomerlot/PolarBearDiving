@@ -67,7 +67,7 @@ run('git', ['push', 'origin', 'main']);
 run('git', ['push', 'origin', 'v7.5.0', '--force']);
 
 console.log('\n[4/5] Deploying dist/ to GitHub Pages (gh-pages)...');
-run('npx.cmd', ['gh-pages', '-d', 'dist', '-m', 'Deploy v7.5.0']);
+run('npx.cmd', ['gh-pages', '-d', 'dist', '-m', 'Deploy_v7.5.0']);
 
 console.log('\n[5/5] Creating or updating GitHub Release v7.5.0 APK...');
 const hasRelease = spawnSync('gh', ['release', 'view', 'v7.5.0'], {
