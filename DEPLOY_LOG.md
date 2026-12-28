@@ -128,3 +128,7 @@
 ## 2026-12-28 10:54 (+09:00) — `v.5.9.0` Build, APK & GitHub Deployment
 - **Diver Evolution Round 2:** Visual-QA-refined 12 Male & Female diver GLBs with forward-gazing face/eyes behind clear mask, NURBS hoses, seamless joints & 7-strand female ponytail.
 - **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.9.0` + `gh-pages` + GitHub Release `v5.9.0`.
+
+## 2026-12-28 11:10 (+09:00) — `v.6.0.0` Build, APK & GitHub Deployment
+- **Diver Evolution Round 3:** Unified sculpted human head, pro dual-lens mask, multi-panel wetsuit, hydro-vented Jet Fins, continuous-phase GUE 4-phase Frog Kick.
+- **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v6.0.0` + `gh-pages` + GitHub Release `v6.0.0`.

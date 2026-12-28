@@ -98,3 +98,8 @@
 ## 2026-12-28 10:52 (+09:00) — `v.5.9.0` Photorealistic Male & Female Divers Round 2 (Cycles Visual-QA Refined)
 - **Visual-QA Fixes Verified in Cycles Close-up:** Corrected horizontal-trim forward head orientation (`+Y` face, `+Z` crown) so eyes, nose, dual-lens clear glass mask & 2nd-stage regulator face naturally ahead; added snug turtleneck wetsuit collar, zero-gap overlapping hip/knee/ankle/wrist sockets, tight contoured waist weight belt, silky-smooth NURBS LP/Octo/SPG/Inflator hoses routed cleanly outside the BCD wing, 7-strand flowing female ponytail, and matte-satin neoprene + warm subsurface human skin PBR.
 - **Animation Tuning:** Updated `diverAnimationEngine.ts` baseline head gaze pitch (`-0.14 rad`) to match the corrected upright-trim head geometry.
+
+## 2026-12-28 11:08 (+09:00) — `v.6.0.0` Photorealistic Male & Female Divers Round 3 (Unified Sculpted Head & Pro Gear)
+- **Unified Parametric Head (`bmesh`):** Replaced multi-sphere face with a single continuous Gaussian-sculpted human head mesh (orbital sockets, brow ridge, cheekbones, nose, lips, feminine V-jaw vs masculine square jaw), eliminating cheek seams completely.
+- **Pro Scuba Hardware & Wetsuit:** Added dual-lens mask center nose bridge & temple buckles, 11-strand flowing female ponytail, multi-panel Scubapro-style wetsuit (dark shoulder/deltoid panels + double accent seams), tank shoulder decal band, power inflator unit, and 3-slot hydro-vented Jet Fins with spring-strap heel grip tabs.
+- **Continuous-Phase Biomechanics (`diverAnimationEngine.ts`):** Eliminated start/stop leg-phase discontinuity with continuous phase integration, late-recovery ankle cock/feathering, and hydrodynamic stroke pitch counter-balance.

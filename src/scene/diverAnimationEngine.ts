@@ -14,6 +14,33 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+interface DiverAnimState {
+  lastT: number;
+  frogCycle: number;
+  flutterPhase: number;
+  ampSmooth: number;
+  headYawSmooth: number;
+  headPitchSmooth: number;
+}
+
+const ANIM_STATE_MAP = new WeakMap<DiverInstanceHandle, DiverAnimState>();
+
+function getOrCreateState(handle: DiverInstanceHandle, t: number, phaseOffset: number): DiverAnimState {
+  let st = ANIM_STATE_MAP.get(handle);
+  if (!st) {
+    st = {
+      lastT: t,
+      frogCycle: ((phaseOffset * 0.17) % 1 + 1) % 1,
+      flutterPhase: phaseOffset,
+      ampSmooth: 0.3,
+      headYawSmooth: 0,
+      headPitchSmooth: -0.14,
+    };
+    ANIM_STATE_MAP.set(handle, st);
+  }
+  return st;
+}
+
 export interface DiverAnimParams {
   t: number;
   phaseOffset?: number;
@@ -26,17 +53,14 @@ export interface DiverAnimParams {
 }
 
 /**
- * Biomechanical Scuba Diver Animation Engine (v5.8.0+)
+ * Biomechanical Scuba Diver Animation Engine (v6.0.0)
  *
- * Implements:
- * 1. Authentic GUE/PADI 4-Phase Asymmetric Frog Kick:
- *    - Phase 1 (0.00–0.30): Recovery / Cock (knees flex to ~88°, ankles dorsiflex & evert outward)
- *    - Phase 2 (0.30–0.54): Outward-Backward Power Sweep (hips abduct, knees extend powerfully, fins flex)
- *    - Phase 3 (0.54–0.68): Inward Squeeze & Snap (hips adduct cleanly together, ankles plantarflex)
- *    - Phase 4 (0.68–1.00): Streamlined Glide Pause (effortless horizontal trim glide on momentum!)
- * 2. Hip-Driven Phase-Lagged Flutter Kick (natural wave from Hip -> Knee -> Ankle -> Fin)
- * 3. Living Upper-Body Micro-Motion: breathing spine expansion, natural head look-around,
- *    relaxed GUE arm float, and fluid underwater ponytail sway (`hairTail`).
+ * Upgraded with continuous phase integration (zero leg snap when starting/stopping!)
+ * and textbook GUE/PADI Master Instructor 4-Phase Frog Kick biomechanics:
+ *   - Phase 1 (0.00–0.29): Recovery / Low-Drag Draw-Up (knees flex to ~88°, ankles feather edge-first then evert)
+ *   - Phase 2 (0.29–0.53): Power Catch & Outward-Backward Sweep (hips abduct, knees extend powerfully, fins flex under load)
+ *   - Phase 3 (0.53–0.67): Inward Squeeze & Vortex Snap (hips adduct cleanly together, ankles plantarflex)
+ *   - Phase 4 (0.67–1.00): Streamlined Horizontal Glide Pause (33% effortless trim glide on momentum!)
  */
 export function animateDiverBiomechanics(
   handle: DiverInstanceHandle,
@@ -53,59 +77,73 @@ export function animateDiverBiomechanics(
     drysuitLegGasHigh = false,
   } = params;
 
+  const st = getOrCreateState(handle, t, phaseOffset);
+  const dt = Math.max(0.001, Math.min(0.08, t - st.lastT));
+  st.lastT = t;
+
+  // Smoothly ramp kick amplitude between hovering trim (0.28) and active swimming (1.0)
+  const targetAmp = isMoving ? 1.0 : 0.28;
+  st.ampSmooth += (targetAmp - st.ampSmooth) * Math.min(1, dt * 4.5);
+  const amp = st.ampSmooth;
+
   const hasFullRig = Boolean(handle.hipL && handle.hipR && handle.kneeL && handle.kneeR);
+  let strokePitchMicro = 0;
 
   if (kickStyle === 'frog') {
-    // Real scuba frog kick cadence: ~0.48 Hz (~2.08s/stroke) while swimming, ~0.26 Hz gentle trim while hovering
-    const freqHz = isMoving ? 0.48 : 0.24;
-    const u = ((t * freqHz + phaseOffset * 0.17) % 1 + 1) % 1;
-    const amp = isMoving ? 1.0 : 0.32;
+    // Continuous phase integration — smooth cadence ramp (0.24 Hz hover -> 0.47 Hz cruise), ZERO phase jump!
+    const freqHz = lerp(0.24, 0.47, clamp01((amp - 0.28) / 0.72));
+    st.frogCycle = (st.frogCycle + dt * freqHz) % 1.0;
+    const u = st.frogCycle;
 
-    let hipSpreadY = 0; // outward abduction (+ for right, - for left)
-    let hipPitchX = 0;  // thigh drop/lift
-    let kneeFlexX = -0.18; // negative X bends lower leg UPWARD in horizontal trim
-    let anklePitchX = -0.28; // negative = plantarflexed (pointed toes), positive = dorsiflexed
-    let ankleEvertZ = 0; // outward toe rotation to catch water
+    let hipSpreadY = 0;
+    let hipPitchX = 0;
+    let kneeFlexX = -0.18;
+    let anklePitchX = -0.28;
+    let ankleEvertZ = 0;
     let finWhipX = 0;
 
-    if (u < 0.30) {
-      // Phase 1: Recovery / Cock (smooth low-drag draw-up + ankle eversion)
-      const s = smoothstep(0.0, 0.30, u);
-      hipSpreadY = lerp(0.0, 0.24 * amp, s);
-      hipPitchX = lerp(0.0, 0.08 * amp, s);
-      kneeFlexX = lerp(-0.18, -0.18 - 1.32 * amp, s);
-      anklePitchX = lerp(-0.28, -0.28 + 0.80 * amp, s);
-      ankleEvertZ = lerp(0.0, 0.42 * amp, s);
-      finWhipX = -0.14 * amp * Math.sin(s * Math.PI);
-    } else if (u < 0.54) {
-      // Phase 2: Outward-Backward Power Sweep (accelerating sculling push)
-      const rawP = (u - 0.30) / 0.24;
-      const p = 1 - (1 - rawP) * (1 - rawP); // easeOutQuad crisp power catch
-      hipSpreadY = lerp(0.24 * amp, 0.46 * amp, Math.sin(rawP * Math.PI * 0.72));
-      hipPitchX = lerp(0.08 * amp, -0.04 * amp, p);
-      kneeFlexX = lerp(-0.18 - 1.32 * amp, -0.18 - 0.24 * amp, p);
-      anklePitchX = lerp(-0.28 + 0.80 * amp, -0.16, p);
-      ankleEvertZ = lerp(0.42 * amp, 0.18 * amp, p);
-      finWhipX = 0.34 * amp * Math.sin(rawP * Math.PI);
-    } else if (u < 0.68) {
-      // Phase 3: Inward Squeeze & Snap (adduct legs cleanly together to eject water jet)
-      const q = smoothstep(0.54, 0.68, u);
+    if (u < 0.29) {
+      // Phase 1: Low-Drag Recovery & Ankle Cock/Eversion
+      const s = smoothstep(0.0, 0.29, u);
+      const lateCock = smoothstep(0.16, 0.29, u); // ankles snap into catch position right before power stroke
+      hipSpreadY = lerp(0.0, 0.23 * amp, s);
+      hipPitchX = lerp(0.0, 0.06 * amp, s);
+      kneeFlexX = lerp(-0.18, -0.18 - 1.34 * amp, s);
+      anklePitchX = lerp(-0.30, -0.30 + 0.84 * amp, lateCock);
+      ankleEvertZ = lerp(0.0, 0.46 * amp, lateCock);
+      finWhipX = -0.15 * amp * Math.sin(s * Math.PI);
+      strokePitchMicro = -0.015 * amp * Math.sin(s * Math.PI);
+    } else if (u < 0.53) {
+      // Phase 2: Outward-Backward Power Catch & Sculling Sweep
+      const rawP = (u - 0.29) / 0.24;
+      const p = 1 - (1 - rawP) * (1 - rawP); // crisp easeOutQuad water catch
+      hipSpreadY = lerp(0.23 * amp, 0.46 * amp, Math.sin(rawP * Math.PI * 0.72));
+      hipPitchX = lerp(0.06 * amp, -0.04 * amp, p);
+      kneeFlexX = lerp(-0.18 - 1.34 * amp, -0.18 - 0.22 * amp, p);
+      anklePitchX = lerp(-0.30 + 0.84 * amp, -0.16, p);
+      ankleEvertZ = lerp(0.46 * amp, 0.16 * amp, p);
+      finWhipX = 0.36 * amp * Math.sin(rawP * Math.PI);
+      strokePitchMicro = 0.022 * amp * Math.sin(rawP * Math.PI);
+    } else if (u < 0.67) {
+      // Phase 3: Inward Squeeze & Streamlined Snap
+      const q = smoothstep(0.53, 0.67, u);
       hipSpreadY = lerp(0.36 * amp, 0.0, q);
       hipPitchX = lerp(-0.04 * amp, 0.0, q);
-      kneeFlexX = lerp(-0.18 - 0.24 * amp, -0.18, q);
+      kneeFlexX = lerp(-0.18 - 0.22 * amp, -0.18, q);
       anklePitchX = lerp(-0.16, -0.32, q);
-      ankleEvertZ = lerp(0.18 * amp, 0.0, q);
-      finWhipX = 0.16 * amp * (1 - q);
+      ankleEvertZ = lerp(0.16 * amp, 0.0, q);
+      finWhipX = 0.18 * amp * (1 - q);
+      strokePitchMicro = 0.012 * amp * (1 - q);
     } else {
-      // Phase 4: Streamlined Glide Pause (effortless horizontal trim)
-      const g = (u - 0.68) / 0.32;
-      const microRipple = Math.sin(g * Math.PI * 2) * 0.02;
+      // Phase 4: Streamlined Horizontal Glide Pause (33% of cycle!)
+      const g = (u - 0.67) / 0.33;
+      const microRipple = Math.sin(g * Math.PI * 2) * 0.018;
       hipSpreadY = 0;
-      hipPitchX = microRipple * 0.5;
+      hipPitchX = microRipple * 0.4;
       kneeFlexX = -0.18 + microRipple;
-      anklePitchX = -0.30 + microRipple * 0.6;
+      anklePitchX = -0.31 + microRipple * 0.5;
       ankleEvertZ = 0;
-      finWhipX = microRipple * 0.8;
+      finWhipX = microRipple * 0.7;
     }
 
     if (hasFullRig) {
@@ -126,19 +164,19 @@ export function animateDiverBiomechanics(
       handle.kneeR.rotation.set(kneeFlexX * 0.65, 0, hipSpreadY * 0.9);
     }
   } else {
-    // Hip-Driven Phase-Lagged Scuba Flutter Kick (smooth undulating wave, zero bicycle-kick stiffness)
-    const omega = isMoving ? 4.8 : 2.2;
-    const cyc = t * omega + phaseOffset;
-    const amp = isMoving ? 1.0 : 0.35;
+    // Hip-Driven Phase-Lagged Scuba Flutter Kick (continuous phase integration)
+    const omega = lerp(2.1, 4.7, clamp01((amp - 0.28) / 0.72));
+    st.flutterPhase = (st.flutterPhase + dt * omega) % (Math.PI * 2);
+    const cyc = st.flutterPhase;
 
-    const hipL = Math.sin(cyc) * 0.24 * amp;
-    const hipR = Math.sin(cyc + Math.PI) * 0.24 * amp;
+    const hipL = Math.sin(cyc) * 0.23 * amp;
+    const hipR = Math.sin(cyc + Math.PI) * 0.23 * amp;
     const kneeL = -0.20 + Math.sin(cyc - 0.85) * 0.22 * amp;
     const kneeR = -0.20 + Math.sin(cyc + Math.PI - 0.85) * 0.22 * amp;
     const ankleL = -0.26 + Math.sin(cyc - 1.55) * 0.28 * amp;
     const ankleR = -0.26 + Math.sin(cyc + Math.PI - 1.55) * 0.28 * amp;
-    const finL = Math.sin(cyc - 2.1) * 0.22 * amp;
-    const finR = Math.sin(cyc + Math.PI - 2.1) * 0.22 * amp;
+    const finL = Math.sin(cyc - 2.1) * 0.24 * amp;
+    const finR = Math.sin(cyc + Math.PI - 2.1) * 0.24 * amp;
 
     if (hasFullRig) {
       handle.hipL!.rotation.set(hipL, 0, 0);
@@ -159,44 +197,46 @@ export function animateDiverBiomechanics(
     }
   }
 
-  // Drysuit leg gas puffing cue
+  // Drysuit leg gas puffing visual cue
   const legPuff = drysuitLegGasHigh ? 1.16 : 1.0;
   if (handle.kneeL) handle.kneeL.scale.set(legPuff, 1.0, legPuff);
   if (handle.kneeR) handle.kneeR.scale.set(legPuff, 1.0, legPuff);
 
-  // Breathing chest expansion
+  // Breathing chest expansion + subtle frog-kick hydrodynamic pitch balance
   if (handle.spine) {
-    const chestExp = 1.0 + Math.sin(breathPhaseRad) * 0.028;
+    const chestExp = 1.0 + Math.sin(breathPhaseRad) * 0.026;
     handle.spine.scale.set(chestExp, 1.0, chestExp);
+    handle.spine.rotation.x = strokePitchMicro;
   }
 
-  // Living Head look-around + turn anticipation (natural forward horizon gaze)
+  // Living Head look-around + turn anticipation
   if (handle.head) {
-    const lookYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turnDir * 0.22;
-    const lookPitch = -0.14 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.05;
-    handle.head.rotation.x += (lookPitch - handle.head.rotation.x) * 0.08;
-    handle.head.rotation.y += (lookYaw - handle.head.rotation.y) * 0.08;
+    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turnDir * 0.22;
+    const targetPitch = -0.14 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.05;
+    st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
+    st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
+    handle.head.rotation.x = st.headPitchSmooth;
+    handle.head.rotation.y = st.headYawSmooth;
   }
 
   // Relaxed GUE arm buoyancy float + right-arm torch aiming
-  const armFloat = Math.sin(t * 1.05 + phaseOffset) * 0.035;
+  const armFloat = Math.sin(t * 1.05 + phaseOffset) * 0.032;
   if (handle.armL) {
     handle.armL.rotation.x = armFloat;
     handle.armL.rotation.z = -0.04 + Math.cos(t * 0.8 + phaseOffset) * 0.02;
   }
   if (handle.armR) {
     const targetArmPitch = flashlightOn ? -0.42 : armFloat;
-    handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * 0.12;
+    handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 6.0);
   }
 
   // Female flowing underwater ponytail sway (`Hair_Tail` pivot)
   if (handle.hairTail) {
-    const flowFreq = isMoving ? 3.2 : 1.7;
-    const flowAmp = isMoving ? 0.18 : 0.10;
+    const flowFreq = lerp(1.7, 3.3, clamp01((amp - 0.28) / 0.72));
+    const flowAmp = lerp(0.10, 0.20, clamp01((amp - 0.28) / 0.72));
     handle.hairTail.rotation.x = 0.08 + Math.sin(t * flowFreq + phaseOffset) * flowAmp;
     handle.hairTail.rotation.y = Math.cos(t * flowFreq * 0.78 + phaseOffset) * flowAmp * 0.85 - turnDir * 0.18;
   }
 
-  // Silence unused THREE import lint if any
   void THREE.MathUtils;
 }
