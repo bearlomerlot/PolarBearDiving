@@ -153,3 +153,6 @@
 
 ## 2026-12-28 12:58 (+09:00) — `v6.6.0` (Diver Photorealism Round 9 + 3P Rear-View Seam Elimination + Fin-Tip Micro-Bubbles)
 - Synced `blender/generate_diver_glb.py` from Round 9b generator, verified 5 Cycles QA renders including 3P rear-3/4 camera angle, passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.6.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
+
+## 2026-12-28 13:15 (+09:00) — `v6.7.0` (Diver Photorealism Round 10: Matte Yamamoto Neoprene, Cam Buckles, Clipped SMB & Frog-Kick Joint QA)
+- Synced `blender/generate_diver_glb.py` from Round 10 generator, verified 5 Cycles QA renders including articulated 85° Frog-Kick Power Catch pose, passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.7.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.

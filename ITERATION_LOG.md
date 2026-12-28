@@ -136,3 +136,9 @@
   - Replaced separate glute ellipsoids with a unified anatomical torso-to-pelvis loft (`subsurf=2`) — verified seamless athletic 3P rear silhouette in `diver_female_rear3p_r9.png`.
   - Added wet underwater skin micro-sheen (`roughness=0.40, coat=0.14`), high-frequency hair-strand bump (`bump_strength=0.24`), sculpted female off-center hair parting, female neoprene mask slap-strap, tapered-both-ends wetsuit stripes, metallic fin-rail trim, and zero-clipping tucked octopus hose routing on both male & female divers.
   - Wired `DiveSceneCanvas.tsx` to `animateDiverBiomechanics()` telemetry to emit subtle fin-tip micro-vortex shimmer bubbles during Frog-Kick Phase 2 Power Sweep.
+
+## Round 28 — `v.6.7.0` (2026-12-28 13:15 +09:00) — Diver Photorealism Evolution Round 10 + 85° Frog-Kick Joint QA
+- **Completed:**
+  - Tuned `WetsuitMat` to authentic matte 5mm Yamamoto woven neoprene (`roughness=0.82, coat=0.01, bump=0.22`), eliminating glossy vinyl highlights on thighs in 3P rear view.
+  - Added stainless steel cam-band buckles on both cylinder straps, a bright safety-orange rolled SMB clipped to the left hip D-ring, and tailored accent flatlock trim rings on neck collar and wrist cuffs.
+  - Rendered and verified `diver_female_frogkick_r10.png` (85° Frog-Kick Power Catch stress test) in Cycles: zero joint pinching or mesh separation across hip, knee, ankle, and fin blade.
