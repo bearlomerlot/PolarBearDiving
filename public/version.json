@@ -1,33 +1,33 @@
 {
-  "version": "6.1.0",
-  "buildId": "2026.12.28.1125",
-  "updatedAt": "2026-12-28T02:25:30.463Z",
+  "version": "6.2.0",
+  "buildId": "2026.12.28.1140",
+  "updatedAt": "2026-12-28T02:40:30.147Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v6.1.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v6.2.0/PolarBearDiving.apk",
   "changelog": [
-    "v6.1.0 擬真男女潛水員進化 Round 4（無階梯自然髮際線＆內嵌 PBR 織紋材質）：以參數化極座標圓環重寫自然弧形髮際線（完全消除階梯邊緣），內嵌 128px 菱格氯丁橡膠防寒衣布紋與水下濕髮絲紋理至 GLB 材質",
-    "金屬器材細節再升級：全平滑拋光鍍鉻一級頭、二級頭右側金屬萬向軟管轉接頭、背部防寒衣拉鍊細節，並持續精進男女體態與自然蛙踢表現"
+    "v6.2.0 擬真男女潛水員進化 Round 5（無縫鎖骨手臂＆細絲濕髮皮膚紋理）：徹底移除球形肩膀接頭，改為鎖骨至上臂一體過渡與自然 140° 手肘折角；升級絲滑細緻髮絲紋理、自然人體膚質微紋理與女性鬢角碎髮＋13 束飄逸馬尾",
+    "精校主調節器低壓軟管直接嵌入二級頭鍍鉻萬向接頭（零間隙），並強化男性寬肩與女性纖腰曲線差異"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v6.1.0 擬真男女潛水員進化 Round 4（無階梯自然髮際線＆內嵌 PBR 織紋材質）：以參數化極座標圓環重寫自然弧形髮際線（完全消除階梯邊緣），內嵌 128px 菱格氯丁橡膠防寒衣布紋與水下濕髮絲紋理至 GLB 材質",
-      "金屬器材細節再升級：全平滑拋光鍍鉻一級頭、二級頭右側金屬萬向軟管轉接頭、背部防寒衣拉鍊細節，並持續精進男女體態與自然蛙踢表現"
+      "v6.2.0 擬真男女潛水員進化 Round 5（無縫鎖骨手臂＆細絲濕髮皮膚紋理）：徹底移除球形肩膀接頭，改為鎖骨至上臂一體過渡與自然 140° 手肘折角；升級絲滑細緻髮絲紋理、自然人體膚質微紋理與女性鬢角碎髮＋13 束飄逸馬尾",
+      "精校主調節器低壓軟管直接嵌入二級頭鍍鉻萬向接頭（零間隙），並強化男性寬肩與女性纖腰曲線差異"
     ],
     "zh-CN": [
-      "v6.1.0 拟真男女潜水员进化 Round 4（无阶梯自然发际线＆内嵌 PBR 织纹材质）：以参数化极坐标圆环重写自然弧形发际线（完全消除阶梯边缘），内嵌 128px 菱格氯丁橡胶防寒衣布纹与水下湿发丝纹理至 GLB 材质",
-      "金属器材细节再升级：全平滑抛光镀铬一级头、二级头右侧金属万向软管转接头、背部防寒衣拉链细节，并持续精进男女体态与自然蛙踢表现"
+      "v6.2.0 拟真男女潜水员进化 Round 5（无缝锁骨手臂＆细丝湿发皮肤纹理）：彻底移除球形肩膀接头，改为锁骨至上臂一体过渡与自然 140° 手肘折角；升级丝滑细致发丝纹理、自然人体肤质微纹理与女性鬓角碎发＋13 束飘逸马尾",
+      "精校主调节器低压软管直接嵌入二级头镀铬万向接头（零间隙），并强化男性宽肩与女性纤腰曲线差异"
     ],
     "ja": [
-      "v6.1.0 リアル男女ダイバー進化 Round 4（滑らか生え際＆PBRテクスチャ内蔵）：極座標メッシュで段差のない自然な生え際を実現し、ネオプレン織柄とウェットヘア繊維テクスチャをGLBへ直接ベイク内蔵",
-      "金属ハードウェア精密化：滑らかなクローム1stステージ・2ndステージLPスイベル金具・背面ジッパーを追加"
+      "v6.2.0 リアル男女ダイバー進化 Round 5（シームレス肩＆繊細ウェットヘア・肌質感）：球状肩パーツを廃し鎖骨から肘・手首へ自然につながる造形へ刷新。繊細な髪繊維・肌質テクスチャ・女性13束ポニーテール＆もみあげ後れ毛を搭載",
+      "メインLPホースが2ndステージのクロームスイベルへ完全に接続される精密仕上げ"
     ],
     "en": [
-      "v6.1.0 Photorealistic Male & Female Divers Round 4 (Razor-Smooth Hairline & Embedded PBR Fabric Textures): rebuilt hair cap as parametric polar rings for a seamless curved hairline, packed diamond-knit neoprene weave & wet-hair strand textures directly into GLB materials",
-      "Hardware polish: smooth-shaded chrome 1st-stage turret, metallic 2nd-stage LP hose swivel nut, and dorsal wetsuit zipper detail"
+      "v6.2.0 Photorealistic Male & Female Divers Round 5 (Seamless Shoulders, Silk Wet Hair & Natural Skin PBR): eliminated ball shoulder joints in favor of continuous clavicle-to-elbow-to-wrist anatomy, upgraded to fine silk hair strands, natural skin micro-texture, female temple wisps & 13-strand ponytail",
+      "Precision hardware fit: primary LP hose plugs directly into the chrome 2nd-stage swivel nut with zero gap"
     ],
     "fr": [
-      "v6.1.0 Plongeurs Homme/Femme Round 4 (ligne capillaire lisse & textures PBR intégrées) : chevelure paramétrique polaire sans escalier, textures tissées néoprène et mèches humides intégrées au GLB",
-      "Finition matériel : premier étage chromé lissé, raccord pivotant métallique LP et fermeture dorsale néoprène"
+      "v6.2.0 Plongeurs Homme/Femme Round 5 (épaules sans couture, cheveux soyeux & grain de peau PBR) : épaules anatomiques continues avec coude naturel, mèches fines, grain de peau naturel et queue-de-cheval féminine à 13 mèches",
+      "Ajustement matériel de précision : flexible LP principal raccordé directement au pivot chromé du deuxième étage"
     ]
   }
 }
