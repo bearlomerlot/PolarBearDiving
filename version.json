@@ -1,33 +1,33 @@
 {
-  "version": "6.9.0",
-  "buildId": "2026.12.28.1347",
-  "updatedAt": "2026-12-28T04:47:10.510Z",
+  "version": "7.5.0",
+  "buildId": "2026.12.28.1430",
+  "updatedAt": "2026-12-28T05:30:44.196Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v6.9.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v7.5.0/PolarBearDiving.apk",
   "changelog": [
-    "v6.9.0 擬真男女潛水員進化 Round 12 壓軸最終版（完整 GUE/DIR 裝備與 3 種專業水下踢法）：新增右胸 D 環陽極鋁合金備用潛水電筒、左腰夜光類比殘壓錶（SPG）錶盤，完成歷經 12 輪 Cycles 視覺檢驗進化的 12 款寫實男女潛水員模型",
-    "三大 GUE/PADI 水下推進生物力學齊備：GUE 4 階段蛙踢（含轉向不對稱腳法、33% 流線滑行與蛙鞋尖端微氣泡渦流）、全新 GUE 倒退踢水（Scuba Back-Kick，按後退鍵時自動勾腳前推平穩遠離珊瑚礁）與髖關節相位延遲自由踢"
+    "v7.5.0 真實海圖・面鏡除霧排水・全裝備強化・入水與浮力帶動畫大升級：新增 Esri Ocean 等深線＋OpenSeaMap 航標即時互動海圖、Google 地圖網址解析定位與一鍵生成 3D 潛點（5×5 海底等深網格即時塑形）",
+    "新增面鏡起霧（blur 凝結）與面鏡進水（動態上升水面）PADI 脫著排水練習、世界潛點代表照片與 2D 海床剖面圖；修復手機截圖白色六邊形粒子、淺水上方地形遮蔽、過高海草遮擋、魚群倒游與浮水問題；56 項商店裝備全數具備真實能力加成"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v6.9.0 擬真男女潛水員進化 Round 12 壓軸最終版（完整 GUE/DIR 裝備與 3 種專業水下踢法）：新增右胸 D 環陽極鋁合金備用潛水電筒、左腰夜光類比殘壓錶（SPG）錶盤，完成歷經 12 輪 Cycles 視覺檢驗進化的 12 款寫實男女潛水員模型",
-      "三大 GUE/PADI 水下推進生物力學齊備：GUE 4 階段蛙踢（含轉向不對稱腳法、33% 流線滑行與蛙鞋尖端微氣泡渦流）、全新 GUE 倒退踢水（Scuba Back-Kick，按後退鍵時自動勾腳前推平穩遠離珊瑚礁）與髖關節相位延遲自由踢"
+      "v7.5.0 真實海圖・面鏡除霧排水・全裝備強化・入水與浮力帶動畫大升級：新增 Esri Ocean 等深線＋OpenSeaMap 航標即時互動海圖、Google 地圖網址解析定位與一鍵生成 3D 潛點（5×5 海底等深網格即時塑形）",
+      "新增面鏡起霧（blur 凝結）與面鏡進水（動態上升水面）PADI 脫著排水練習、世界潛點代表照片與 2D 海床剖面圖；修復手機截圖白色六邊形粒子、淺水上方地形遮蔽、過高海草遮擋、魚群倒游與浮水問題；56 項商店裝備全數具備真實能力加成"
     ],
     "zh-CN": [
-      "v6.9.0 拟真男女潜水员进化 Round 12 压轴最终版（完整 GUE/DIR 装备与 3 种专业水下踢法）：新增右胸 D 环阳极铝合金备用潜水电筒、左腰夜光类比残压表（SPG）表盘，完成历经 12 轮 Cycles 视觉检验进化的 12 款写实男女潜水员模型",
-      "三大 GUE/PADI 水下推进生物力学齐备：GUE 4 阶段蛙踢（含转向不对称脚法、33% 流线滑行与蛙鞋尖端微气泡涡流）、全新 GUE 倒退踢水（Scuba Back-Kick，按后退键时自动勾脚前推平稳远离珊瑚礁）与髋关节相位延迟自由踢"
+      "v7.5.0 真实海图・面镜除雾排水・全装备强化・入水与浮力带动画大升级：新增 Esri Ocean 等深线＋OpenSeaMap 航标实时互动海图、Google 地图网址解析定位与一键生成 3D 潜点（5×5 海底等深网格实时塑形）",
+      "新增面镜起雾（blur 凝结）与面镜进水（动态上升水面）PADI 脱著排水练习、世界潜点代表照片与 2D 海床剖面图；修复手机截图白色六边形粒子、浅水上方地形遮蔽、过高海草遮挡、鱼群倒游与浮水问题；56 项商店装备全数具备真实能力加成"
     ],
     "ja": [
-      "v6.9.0 リアル男女ダイバー進化 Round 12 集大成（完全GUE/DIR装備＆3種プロ推進技術）：右胸Dリングの予備ダイブライト＆夜光SPG残圧計ダイヤルを追加し、12ラウンドのCycles品質検証を経た男女12モデルが完成",
-      "GUE 4段階フロッグキック（旋回非対称脚法＆フィン先端マイクロ気泡）、新実装のGUEバックキック（後退時に足首を背屈させてサンゴを傷つけず後進）、フラッターキックを完全統合"
+      "v7.5.0 リアル海図・マスククリア・全56装備強化・エントリー/DSMB演出刷新：Esri Ocean等深線＋OpenSeaMap航路標識のインタラクティブ海図、GoogleマップURL解析と5×5海底グリッド3D潜点生成を実装",
+      "マスク曇り/浸水のPADI手順クリア訓練、世界マップ代表写真＆2D断面プロファイルを追加；気泡/砂煙の六角形破綻、浅水オーバーハング、海草の高さ、魚の逆泳ぎと浮遊を修正"
     ],
     "en": [
-      "v6.9.0 Photorealistic Male & Female Divers Round 12 Master Finale (Complete GUE/DIR Kit & 3 Pro Scuba Kicks): added chest D-ring anodized backup dive torch & luminous analog SPG dial, crowning 12 Cycles-verified iterative rounds across all 12 male & female diver models",
-      "Complete 3-technique GUE/PADI propulsion engine: 4-phase Frog Kick (with asymmetric Modified Frog-Turn, 33% glide & fin-tip micro-bubbles), new GUE Scuba Back-Kick (dorsiflexed forward-scoop reverse propulsion), and hip-driven Flutter Kick"
+      "v7.5.0 Live Nautical Chart, Mask Clearing Drills, 56-Item Gear Stats & Entry/DSMB Upgrade: added interactive Esri Ocean Bathymetry + OpenSeaMap seamark map, Google Maps URL parser, and click-to-generate 3D dive sites sculpted by a 5x5 bathymetry grid",
+      "Added PADI Mask Fogging & Mask Flooding R&R clearing drills, World Dive Map representative photos + 2D depth cross-section profiler; fixed hexagonal particle blobs, shallow terrain overhangs, tall seagrass, backwards-swimming fish, and floating props"
     ],
     "fr": [
-      "v6.9.0 Plongeurs Homme/Femme Round 12 Finale (équipement GUE/DIR complet & 3 palmages pro) : lampe torche de secours sur anneau D thoracique et manomètre SPG lumineux, couronnant 12 cycles d’affinage visuel sur les 12 modèles homme/femme",
-      "Trois techniques biomécaniques intégrées : palmage grenouille GUE en 4 phases (virage asymétrique & micro-bulles), nouveau Back-Kick GUE en marche arrière et battement libre"
+      "v7.5.0 Carte Marine Réelle, Vidage de Masque, Bonus des 56 Équipements & Animations Entrée/DSMB : carte bathymétrique Esri Ocean + OpenSeaMap interactive, analyse d’URL Google Maps et génération 3D sur grille 5×5",
+      "Ajout des exercices PADI buée/inondation du masque, photos représentatives et profil 2D des fonds ; correction des particules hexagonales, plafonds rocheux, herbiers trop hauts, poissons à l’envers et objets flottants"
     ]
   }
 }
