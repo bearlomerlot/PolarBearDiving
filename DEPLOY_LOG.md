@@ -144,3 +144,6 @@
 ## 2026-12-28 11:57 (+09:00) — `v.6.3.0` Build, APK & GitHub Deployment
 - **Diver Evolution Round 6:** Precision-matched leg joints, brushed tank PBR, BCD inflator buttons, ultra-clear mask + eyes, live `RegulatorMouth` exhale bubble streams & 3.45m cinematic 3P view.
 - **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v6.3.0` + `gh-pages` + GitHub Release `v6.3.0`.
+
+## 2026-12-28 12:10 (+09:00) — `v6.4.0` (Diver Photorealism Round 7: Streamlined DIR Tank/Wing Trim, Contoured Silicone Mask Skirt & 2-Segment Curved Fingers)
+- Synced `blender/generate_diver_glb.py` from Round 7 generator, rebuilt all 12 GLBs (`1.15–1.29 MB`), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.4.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.

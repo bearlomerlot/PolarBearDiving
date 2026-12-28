@@ -116,3 +116,10 @@
 ## 2026-12-28 11:55 (+09:00) — `v.6.3.0` Photorealistic Male & Female Divers Round 6 (Precision Joints, Brushed Tank & Regulator Bubbles)
 - **Blender Round 6:** Millimeter-matched Hip/Knee/Ankle joint radii, brushed metallic cylinder texture (`TankTex`), BCD power-inflator buttons, ultra-clear low-iron mask glass (`alpha=0.18`) with pupil catchlight, and tucked female ear wisps.
 - **3P Underwater Realism (`DiveSceneCanvas.tsx`):** Emits glossy rising exhale bubbles directly from player & buddy `RegulatorMouth` world positions, refines 3rd-person orbit distance to `3.45m`, and adds a soft underwater rim/fill light on the 3P diver.
+
+## Round 25 — `v.6.4.0` (2026-12-28 12:10 +09:00) — Diver Photorealism Evolution Round 7
+- **Completed:**
+  - Streamlined flat-profile Donut Wing + AL80 cylinder tucked 3cm closer to the backplate for authentic DIR horizontal trim proportion.
+  - Contoured matte-black silicone mask skirt sealing flush against forehead and cheekbones + sleek ergonomic temple strap buckles.
+  - Upgraded hands to 2-segment naturally curved fingers (proximal + distal phalanges) for relaxed underwater trim posture.
+  - Cycles front-3/4 portrait + full-body visual QA verified across male (`diver_01`) and female (`diver_02`) models.
