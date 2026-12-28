@@ -270,7 +270,7 @@ export function resolveDiverCollisions(
 
   // 2. Seabed & Steep Rock Slope collision (blocks swimming horizontally into rock walls & rising reefs)
   let floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
-  if (floorY > -d + 0.35) {
+  if (floorY > -d + 0.85) {
     // Push horizontally downslope away from steep reef/rock wall
     const hL = getSeabedHeight(x - 1.0, z, site, entryMethod);
     const hR = getSeabedHeight(x + 1.0, z, site, entryMethod);
@@ -280,35 +280,37 @@ export function resolveDiverCollisions(
     const gz = (hU - hD) * 0.5;
     const gLen = Math.hypot(gx, gz);
     if (gLen > 0.25) {
-      x -= (gx / gLen) * 0.45;
-      z -= (gz / gLen) * 0.45;
+      x -= (gx / gLen) * 0.55;
+      z -= (gz / gLen) * 0.55;
       floorY = -site.maxDepthM + 2 + getSeabedHeight(x, z, site, entryMethod);
     }
     collided = true;
   }
-  const maxAllowedDepth = Math.max(1.2, -(floorY + 0.65));
+  const maxAllowedDepth = Math.max(0.0, -(floorY + 1.15));
   if (d > maxAllowedDepth) {
     d = maxAllowedDepth;
     collided = true;
   }
 
-  // 3. Coral bommies & Blender reef landmarks
-  const diverY = -d;
-  const diverRadius = 0.65;
-  for (let i = 0; i < obstacles.length; i++) {
-    const ob = obstacles[i];
-    const dx = x - ob.x;
-    const dy = diverY - ob.y;
-    const dz = z - ob.z;
-    const dist = Math.hypot(dx, dy, dz);
-    const minDist = ob.radius + diverRadius;
-    if (dist < minDist && dist > 0.001) {
-      const push = (minDist - dist) / dist;
-      x += dx * push;
-      z += dz * push;
-      const newDiverY = diverY + dy * push;
-      d = Math.max(0.5, Math.min(maxAllowedDepth, -newDiverY));
-      collided = true;
+  // 3. Coral bommies, boulders & Blender reef landmarks (2 passes prevent tunneling through adjacent rocks)
+  const diverRadius = 0.95;
+  for (let pass = 0; pass < 2; pass++) {
+    const diverY = -d;
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i];
+      const dx = x - ob.x;
+      const dy = diverY - ob.y;
+      const dz = z - ob.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const minDist = ob.radius + diverRadius;
+      if (dist < minDist && dist > 0.001) {
+        const push = (minDist - dist) / dist;
+        x += dx * push;
+        z += dz * push;
+        const newDiverY = diverY + dy * push;
+        d = Math.max(0.0, Math.min(maxAllowedDepth, -newDiverY));
+        collided = true;
+      }
     }
   }
 

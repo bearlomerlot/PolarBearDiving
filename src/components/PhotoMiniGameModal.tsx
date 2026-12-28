@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Camera, CheckCircle2, Flashlight, Sparkles, X } from 'lucide-react';
 import { FlashlightMode, SpawnedSpeciesInstance } from '../types/dive';
 import { audioHaptics } from '../engine/audioHaptics';
 import { Translations, formatSpeciesForT, getExtraUiForT } from '../i18n/translations';
+import { resolveLocalSpeciesPhoto } from './SpeciesPortrait';
 
 interface PhotoMiniGameModalProps {
   t: Translations;
@@ -27,11 +28,25 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
 }) => {
   const [exposure, setExposure] = useState<number>(50);
   const [focus, setFocus] = useState<number>(35);
-  const [imgError, setImgError] = useState(false);
+  const [imgStage, setImgStage] = useState<'primary' | 'local' | 'fallback'>('primary');
   const [capturedResult, setCapturedResult] = useState<{
     points: number;
     blockedByNoLight: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    setImgStage('primary');
+  }, [instance.species.id]);
+
+  const localFallbackUrl = useMemo(
+    () =>
+      resolveLocalSpeciesPhoto(
+        instance.species.commonName,
+        instance.species.scientificName,
+        false
+      ),
+    [instance.species]
+  );
 
   // Target ideal focus (0..100) derived from distance (2m..25m)
   const targetFocus = useMemo(
@@ -118,11 +133,15 @@ export const PhotoMiniGameModal: React.FC<PhotoMiniGameModalProps> = ({
 
         {/* Viewfinder Preview with real-time blur (focus) & brightness (light) */}
         <div className="viewfinder-frame">
-          {!imgError ? (
+          {imgStage !== 'fallback' ? (
             <img
-              src={instance.species.photoUrl}
+              src={imgStage === 'primary' ? instance.species.photoUrl : localFallbackUrl || ''}
               alt={formatSpeciesForT(instance.species.commonName, t)}
-              onError={() => setImgError(true)}
+              onError={() =>
+                setImgStage((prev) =>
+                  prev === 'primary' && localFallbackUrl ? 'local' : 'fallback'
+                )
+              }
               style={{
                 filter: `blur(${blurPx.toFixed(1)}px) brightness(${brightnessPct}%)`,
                 opacity: lowVisibilityActive && flashlightMode === 'off' ? 0.25 : 1,

@@ -1,5 +1,33 @@
-import { DiveSite, MarineSpecies, SpawnedSpeciesInstance, WeatherType } from '../types/dive';
+import { DiveSite, MarineSpecies, OceanBasin, SpawnedSpeciesInstance, WeatherType } from '../types/dive';
 import { MARINE_SPECIES } from '../data/marineLife';
+
+/**
+ * Infers the biogeographic ocean basin for any built-in or chart-generated dive site
+ * using freshwater flag, regional keywords, latitude, and longitude.
+ */
+export function inferSiteOceanBasin(site: DiveSite): OceanBasin {
+  if (site.isFreshwater) return 'freshwater';
+  const txt = `${site.id} ${site.name} ${site.region}`.toLowerCase();
+  if (/red sea|egypt|sudan|jordan|aqaba|sinai|ras-mohammed|dahab/.test(txt)) return 'red-sea';
+  if (/iceland|silfra|norway|arctic|farne|scapa|narvik|saltstraumen|lofoten/.test(txt)) {
+    return 'north-atlantic-arctic';
+  }
+  if (/monterey|california|guadalupe|gal[aá]pagos|cocos|malpelo|socorro|baja|vancouver|canada/.test(txt)) {
+    return 'eastern-pacific';
+  }
+  if (/caribbean|bahamas|belize|bonaire|cayman|cuba|honduras|roatan|utila|florida|cozumel|brazil|azores|madeira|canary|mediterranean|italy|malta|croatia|greece|cyprus|france|spain|portugal|turkey/.test(txt)) {
+    return 'atlantic-caribbean';
+  }
+  const absLat = Math.abs(site.latitude);
+  const lng = site.longitude ?? 121;
+  if (absLat >= 54) return 'north-atlantic-arctic';
+  if (lng >= 32 && lng <= 44 && site.latitude >= 12 && site.latitude <= 30) return 'red-sea';
+  if (lng >= -130 && lng <= -75 && site.latitude >= -5 && site.latitude <= 52 && !/cozumel|belize|roatan|cuba|cayman|bahamas|florida/.test(txt)) {
+    return 'eastern-pacific';
+  }
+  if (lng > -95 && lng < 36) return 'atlantic-caribbean';
+  return 'indo-pacific';
+}
 
 /**
  * Computes underwater ambient light (0.02..1.0) and whether it's a night dive,
@@ -114,36 +142,62 @@ export function generateSiteMarineLife(
   month: number
 ): SpawnedSpeciesInstance[] {
   const midTemp = computeWaterTemperatureC(site, month, site.maxDepthM * 0.4);
+  const basin = inferSiteOceanBasin(site);
+  const absLat = Math.abs(site.latitude);
 
   const eligible: MarineSpecies[] = MARINE_SPECIES.filter((sp) => {
+    // Strict freshwater vs saltwater separation (zero reef fish in alpine lakes!)
+    if (site.isFreshwater) return Boolean(sp.isFreshwater);
+    if (sp.isFreshwater) return false;
+
     const topoMatch = sp.topographies.includes(site.topography);
     const monthMatch = sp.activeMonths.includes(month);
     const tempMatch =
       midTemp >= sp.tempRangeC[0] - 2 && midTemp <= sp.tempRangeC[1] + 2;
+    const latMatch = sp.latRange
+      ? absLat >= sp.latRange[0] - 4 && absLat <= sp.latRange[1] + 4
+      : true;
+    const basinMatch = sp.oceanBasins ? sp.oceanBasins.includes(basin) : true;
     const coldBlock =
       (site.climate === 'subpolar' || midTemp < 16) && sp.tempRangeC[0] >= 20;
-    return topoMatch && monthMatch && tempMatch && !coldBlock;
+    return topoMatch && monthMatch && tempMatch && latMatch && basinMatch && !coldBlock;
   });
 
-  // Never spawn tropical coral-reef fish/turtles in subpolar/cold waters!
+  // Biome-accurate fallbacks: NEVER spawn tropical coral-reef fish in cold fjords or freshwater lakes!
+  const freshwaterFallback = MARINE_SPECIES.filter((sp) => sp.isFreshwater);
   const coldFallback = MARINE_SPECIES.filter(
     (sp) =>
+      !sp.isFreshwater &&
       (sp.topographies.includes('cold-fjord') || sp.topographies.includes('kelp-forest')) &&
       sp.tempRangeC[0] <= 15
+  );
+  const basinFallback = MARINE_SPECIES.filter(
+    (sp) =>
+      !sp.isFreshwater &&
+      (!sp.oceanBasins || sp.oceanBasins.includes(basin)) &&
+      midTemp >= sp.tempRangeC[0] - 4 &&
+      midTemp <= sp.tempRangeC[1] + 4
   );
   const basePool =
     eligible.length >= 2
       ? eligible
-      : site.climate === 'subpolar' || midTemp < 16
-        ? coldFallback
-        : MARINE_SPECIES.slice(0, 6);
+      : site.isFreshwater
+        ? freshwaterFallback
+        : site.climate === 'subpolar' || midTemp < 16
+          ? coldFallback
+          : basinFallback.length >= 2
+            ? basinFallback
+            : MARINE_SPECIES.filter((sp) => !sp.isFreshwater && sp.tempRangeC[0] >= 18).slice(0, 6);
   const rarePelagicIds = new Set([
     'green-sea-turtle',
     'reef-manta',
     'gray-reef-shark',
     'giant-pacific-octopus',
+    'scalloped-hammerhead',
   ]);
   const isMantaStation = site.id === 'maldives-manta-point';
+  const isHammerheadSite =
+    site.id === 'mikomoto-hammerheads' || site.id === 'palau-blue-corner' || site.id === 'yonaguni-monument';
   const isSharkSite =
     site.id === 'mikomoto-hammerheads' || site.id === 'tateyama-shark-scramble';
 
@@ -168,6 +222,9 @@ export function generateSiteMarineLife(
       for (let i = 0; i < count; i++) expandedPool.push(sp);
     } else if (sp.id === 'gray-reef-shark') {
       const count = isSharkSite ? 5 : Math.random() < 0.5 ? 2 : 1;
+      for (let i = 0; i < count; i++) expandedPool.push(sp);
+    } else if (sp.id === 'scalloped-hammerhead') {
+      const count = isHammerheadSite ? 4 : Math.random() < 0.35 ? 1 : 0;
       for (let i = 0; i < count; i++) expandedPool.push(sp);
     } else if (sp.id === 'giant-pacific-octopus') {
       const count = Math.random() < 0.5 ? 2 : 1;

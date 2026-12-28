@@ -506,8 +506,8 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     cappedSwimVerticalMs < 0 ? cappedSwimVerticalMs * 0.75 : cappedSwimVerticalMs;
 
   let depthM = state.depthM + (verticalVelocityMs + swimVerticalMs) * safeDt;
-  if (depthM <= 0.5) {
-    depthM = 0.5;
+  if (depthM <= 0.0) {
+    depthM = 0.0;
     if (verticalVelocityMs < 0) verticalVelocityMs = 0;
   } else if (depthM >= maxDepthM) {
     depthM = maxDepthM;
@@ -625,6 +625,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     depthM,
     pressureATA: newATA,
     verticalVelocityMs,
+    totalVerticalVelocityMs: totalVerticalSpeed,
     forwardSpeedMs,
     distanceTraveledM: state.distanceTraveledM + stepDist,
     posX: nextX,

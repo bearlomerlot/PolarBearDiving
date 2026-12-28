@@ -20,6 +20,14 @@ export interface SafetyStopText {
   guideDeep: (d: string) => string;
   guideShallow: (d: string) => string;
   guideInZone: string;
+  highlightTitle: string;
+  highlightFramesUnit: string;
+  highlightPlay: string;
+  highlightPause: string;
+  saveHighlightBtn: string;
+  saveAndExitBtn: string;
+  exitDirectBtn: string;
+  exitConfirmPrompt: string;
 }
 
 export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
@@ -43,6 +51,14 @@ export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
     guideDeep: (d) => `請使用 BCD + 緩慢上升 ${d}m 至 5.0m 停留區間`,
     guideShallow: (d) => `過淺！請使用 BCD − 微幅下沉 ${d}m 回到 5.0m 區間`,
     guideInZone: '已進入 4.0m–6.0m 安全停留區間，請維持中性浮力！',
+    highlightTitle: '🎬 本次潛水側拍精華',
+    highlightFramesUnit: '幕',
+    highlightPlay: '▶ 播放',
+    highlightPause: '⏸ 暫停',
+    saveHighlightBtn: '💾 存檔側拍精華合輯 (JPG)',
+    saveAndExitBtn: '💾 存檔並離開遊戲',
+    exitDirectBtn: '🚪 不存檔直接離開',
+    exitConfirmPrompt: '結束前要將本次側拍精華與照片存檔，還是直接離開遊戲？',
   },
   'zh-CN': {
     headerTitle: 'DIVE COMPUTER · 5M 安全停留',
@@ -64,6 +80,14 @@ export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
     guideDeep: (d) => `请使用 BCD + 缓慢上升 ${d}m 至 5.0m 停留区间`,
     guideShallow: (d) => `过浅！请使用 BCD − 微幅下沉 ${d}m 回到 5.0m 区间`,
     guideInZone: '已进入 4.0m–6.0m 安全停留区间，请维持中性浮力！',
+    highlightTitle: '🎬 本次潜水侧拍精华',
+    highlightFramesUnit: '幕',
+    highlightPlay: '▶ 播放',
+    highlightPause: '⏸ 暂停',
+    saveHighlightBtn: '💾 保存侧拍精华合集 (JPG)',
+    saveAndExitBtn: '💾 存档并离开游戏',
+    exitDirectBtn: '🚪 不存档直接离开',
+    exitConfirmPrompt: '结束前要将本次侧拍精华与照片保存，还是直接离开游戏？',
   },
   ja: {
     headerTitle: 'DIVE COMPUTER · 5M 安全停止',
@@ -85,6 +109,14 @@ export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
     guideDeep: (d) => `BCD + で ${d}m ゆっくり浮上して 5.0m 付近へ移動してください`,
     guideShallow: (d) => `浅すぎます！BCD − で ${d}m 潜降して 5.0m 範囲へ戻ってください`,
     guideInZone: '4.0m–6.0m 安全停止ゾーンに入りました。中性浮力を維持してください！',
+    highlightTitle: '🎬 ダイブ・ハイライト映像',
+    highlightFramesUnit: 'カット',
+    highlightPlay: '▶ 再生',
+    highlightPause: '⏸ 一時停止',
+    saveHighlightBtn: '💾 ハイライト合集を保存 (JPG)',
+    saveAndExitBtn: '💾 保存して終了',
+    exitDirectBtn: '🚪 保存せず終了',
+    exitConfirmPrompt: '終了前に今回のハイライトと写真を保存しますか？それとも保存せず終了しますか？',
   },
   en: {
     headerTitle: 'DIVE COMPUTER · 5M SAFETY STOP',
@@ -106,6 +138,14 @@ export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
     guideDeep: (d) => `Use BCD + to ascend slowly ${d}m into the 5.0m stop zone`,
     guideShallow: (d) => `Too shallow! Use BCD − to descend ${d}m back into the 5.0m zone`,
     guideInZone: 'In 4.0m–6.0m safety stop zone — hold neutral buoyancy!',
+    highlightTitle: '🎬 Dive Highlight Reel',
+    highlightFramesUnit: 'clips',
+    highlightPlay: '▶ Play',
+    highlightPause: '⏸ Pause',
+    saveHighlightBtn: '💾 Save Highlight Collage (JPG)',
+    saveAndExitBtn: '💾 Save & Exit Game',
+    exitDirectBtn: '🚪 Exit Directly',
+    exitConfirmPrompt: 'Save your dive highlights & photos before exiting, or exit directly?',
   },
   fr: {
     headerTitle: 'ORDINATEUR · PALIER DE SÉCURITÉ 5M',
@@ -127,5 +167,13 @@ export const SAFETY_STOP_TEXT: Record<LanguageCode, SafetyStopText> = {
     guideDeep: (d) => `Utilisez BCD + pour remonter doucement de ${d}m vers 5.0m`,
     guideShallow: (d) => `Trop peu profond ! Utilisez BCD − pour descendre de ${d}m vers 5.0m`,
     guideInZone: 'Dans la zone 4.0m–6.0m — maintenez la flottabilité neutre !',
+    highlightTitle: '🎬 Moments Forts de la Plongée',
+    highlightFramesUnit: 'plans',
+    highlightPlay: '▶ Lire',
+    highlightPause: '⏸ Pause',
+    saveHighlightBtn: '💾 Enregistrer la Planche (JPG)',
+    saveAndExitBtn: '💾 Enregistrer et Quitter',
+    exitDirectBtn: '🚪 Quitter Sans Sauver',
+    exitConfirmPrompt: 'Enregistrer vos moments forts et photos avant de quitter, ou quitter directement ?',
   },
 };

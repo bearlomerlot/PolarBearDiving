@@ -57,7 +57,7 @@ import {
 } from './engine/reefObstacles';
 import { buildYouTube360EmbedUrl } from './scene/panoramaFactory';
 import { PreDiveSetup } from './components/PreDiveSetup';
-import type { LivePhotoResult } from './scene/DiveSceneCanvas';
+import type { DiveHighlightFrame, LivePhotoResult } from './scene/DiveSceneCanvas';
 const DiveSceneCanvas = React.lazy(() =>
   import('./scene/DiveSceneCanvas')
     .then((m) => ({ default: m.DiveSceneCanvas }))
@@ -137,6 +137,8 @@ import {
   recordTelemetryEvent,
 } from './engine/telemetryQueue';
 import { UnitSystem, loadUnitSystem, saveUnitSystem } from './engine/diveUnits';
+import { recordSpeciesCapture } from './engine/speciesCaptureStore';
+import { HAND_SIGNALS, HandSignalId } from './i18n/handSignalsI18n';
 
 const LEADERBOARD_KEY = 'pelagic360_leaderboard_v1';
 
@@ -283,12 +285,14 @@ export const App: React.FC = () => {
   const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(loadUnitSystem);
   const [photoGalleryOpen, setPhotoGalleryOpen] = useState(false);
+  const [highlightReel, setHighlightReel] = useState<DiveHighlightFrame[]>([]);
   const [diveTrail, setDiveTrail] = useState<DiveTrailPoint[]>([]);
   const lastTrailSampleSecRef = useRef<number>(-10);
   useEffect(() => {
     if (mode !== 'diving') {
       setCleanPhotoMode(false);
       setPhotoGalleryOpen(false);
+      setHighlightReel([]);
     } else {
       setDiveTrail([]);
       lastTrailSampleSecRef.current = -10;
@@ -500,6 +504,7 @@ export const App: React.FC = () => {
   });
   const [trimLost, setTrimLost] = useState(false);
   const [drysuitLegGasHigh, setDrysuitLegGasHigh] = useState(false);
+  const [sandKickWarning, setSandKickWarning] = useState(false);
   const [maskFogLevel, setMaskFogLevel] = useState(0);
   const [maskFloodLevel, setMaskFloodLevel] = useState(0);
   const [maskClearStage, setMaskClearStage] = useState<MaskClearStage>('none');
@@ -813,6 +818,7 @@ export const App: React.FC = () => {
     setMaskFloodLevel(0);
     setMaskClearStage('none');
     setCapturedPhotos([]);
+    setHighlightReel([]);
     setRescueState(
       plan.gameMode === 'rescue'
         ? createInitialRescueState()
@@ -1333,6 +1339,7 @@ export const App: React.FC = () => {
         (controlsRef.current.moveForward || next.forwardSpeedMs > 0.3) &&
         next.buoyancyState !== 'Neutral';
       sandKickActiveRef.current = isStirringSand;
+      setSandKickWarning(isStirringSand);
       if (isStirringSand && now - lastCollisionAt > 2200) {
         lastCollisionAt = now;
         scoreRef.current = Math.max(0, scoreRef.current - 15);
@@ -1464,10 +1471,11 @@ export const App: React.FC = () => {
           let nextViolations = prevR.safeAscentViolations;
           let nextRank = prevR.rank;
           if (prevR.stage === 'stage2-ascend') {
-            if (next.ascentRateAlert && Math.floor(nextElapsed) > Math.floor(prevR.elapsedSeconds)) {
+            const trueAscentMs = next.totalVerticalVelocityMs ?? next.verticalVelocityMs;
+            if (trueAscentMs < -0.15 && Math.floor(nextElapsed) > Math.floor(prevR.elapsedSeconds)) {
               nextViolations += 1;
             }
-            if (next.depthM <= 1.5) {
+            if (next.depthM <= 0.35) {
               nextStage = 'stage3-tow';
               audioHaptics.playDiscoveryChime();
               showToast(getToastMsgs(lang).rescueAtSurface);
@@ -1666,6 +1674,7 @@ export const App: React.FC = () => {
             ? { name: instance.species.commonName, tier: instance.species.rarity }
             : prev
         );
+        recordSpeciesCapture(instance.species);
       }
     },
     [progression]
@@ -2209,6 +2218,9 @@ export const App: React.FC = () => {
           }}
           onSpeciesDiscovered={handleSpeciesDiscovered}
           onSelectSpecies={handleSelectSpecies}
+          onAutoHighlightCapture={(frame) =>
+            setHighlightReel((prev) => (prev.length >= 6 ? prev : [...prev, frame]))
+          }
         />
       </Suspense>
 
@@ -2248,6 +2260,7 @@ export const App: React.FC = () => {
         )}
         trimLost={trimLost}
         drysuitLegGasHigh={drysuitLegGasHigh}
+        sandKickWarning={sandKickWarning}
         onRestoreTrim={() => {
           trimDriftSecRef.current = 0;
           drysuitLegGasRef.current = 0;
@@ -2258,25 +2271,23 @@ export const App: React.FC = () => {
           audioHaptics.playDiscoveryChime();
           showToast(getToastMsgs(lang).trimRestored);
         }}
-        onBuddySignal={(sig) => {
+        onBuddySignal={(sig: HandSignalId) => {
           audioHaptics.playDiscoveryChime();
           const alreadyUsed = buddySignalUsedRef.current.has(sig);
           buddySignalUsedRef.current.add(sig);
-          const ex = getExtraUi(lang);
-          const msgMap = {
-            ok: ex.sigOk,
-            'half-air': `${ex.sigUp} (${Math.round(physics.tankPressureBar)} bar)`,
-            look: ex.sigLook,
-            problem: ex.sigProblem,
-          };
+          const def = HAND_SIGNALS.find((s) => s.id === sig);
+          const baseLabel = def ? def.copy[lang].label : sig;
+          const label = def?.isAirSignal
+            ? `${baseLabel} (${Math.round(physics.tankPressureBar)} bar)`
+            : baseLabel;
           if (alreadyUsed) {
-            showToast(getToastMsgs(lang).sigAlready(msgMap[sig]));
+            showToast(getToastMsgs(lang).sigAlready(label));
             return;
           }
-          const pts = sig === 'ok' || sig === 'look' ? 20 : 15;
+          const pts = sig === 'ok' || sig === 'look' || sig === 'air-check' ? 20 : 15;
           scoreRef.current += pts;
           setScore(Math.round(scoreRef.current));
-          showToast(getToastMsgs(lang).sigAwarded(msgMap[sig], pts));
+          showToast(getToastMsgs(lang).sigAwarded(label, pts));
         }}
         onPadiSkillExam={() => {
           const ex = getExtraUi(lang);
@@ -2486,6 +2497,8 @@ export const App: React.FC = () => {
         unitSystem={unitSystem}
         score={score}
         capturedPhotos={capturedPhotos}
+        highlightReel={highlightReel}
+        siteName={getLocalizedSiteInfo(site, lang).name}
         onClearPhotos={() => setCapturedPhotos([])}
         onSelectDsmb={handleSelectDsmb}
         onDeployDsmb={handleDeployDsmb}
@@ -2500,13 +2513,17 @@ export const App: React.FC = () => {
           physics={physics}
           onCalmPanickedDiver={() => {
             audioHaptics.playDiscoveryChime();
+            const curP = physicsRef.current;
             const angle = Math.random() * Math.PI * 2;
-            const dist = 14 + Math.random() * 10;
-            const vx = Math.round(Math.cos(angle) * dist * 10) / 10;
-            const vz = Math.round(Math.sin(angle) * dist * 10) / 10;
+            const dist = 12 + Math.random() * 8;
+            const rawVx = curP.posX + Math.cos(angle) * dist;
+            const rawVz = curP.posZ + Math.sin(angle) * dist;
+            const rLen = Math.hypot(rawVx, rawVz);
+            const vx = Math.round((rLen > 70 ? (rawVx / rLen) * 70 : rawVx) * 10) / 10;
+            const vz = Math.round((rLen > 70 ? (rawVz / rLen) * 70 : rawVz) * 10) / 10;
             showToast(getToastMsgs(lang).rescueCalmed(vx, vz));
             const victimFloorY =
-              -site.maxDepthM + 2 + getSeabedHeight(vx, vz, site, plan.entryMethod) + 0.6;
+              -site.maxDepthM + 2 + getSeabedHeight(vx, vz, site, plan.entryMethod) + 1.2;
             setRescueState((r) => ({
               ...r,
               stage: 'stage2-search',
@@ -2580,7 +2597,10 @@ export const App: React.FC = () => {
               setCapturedPhotos((prev) => [...prev.slice(-11), res.dataUrl]);
               scoreRef.current += res.photoScore;
               setScore(Math.round(scoreRef.current));
-              if (res.spottedSpecies) handleSpeciesDiscovered(res.spottedSpecies);
+              if (res.spottedSpecies) {
+                recordSpeciesCapture(res.spottedSpecies.species);
+                handleSpeciesDiscovered(res.spottedSpecies);
+              }
               showToast(`📸 ${res.framingNote}`);
             };
           }}
@@ -2678,6 +2698,7 @@ export const App: React.FC = () => {
             scoreRef.current += earned;
             setScore(Math.round(scoreRef.current));
             if (res.spottedSpecies) {
+              recordSpeciesCapture(res.spottedSpecies.species);
               handleSpeciesDiscovered(res.spottedSpecies);
             }
             setMissions((prevM) =>

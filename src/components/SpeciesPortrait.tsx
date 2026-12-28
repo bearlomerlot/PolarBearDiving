@@ -51,7 +51,7 @@ export function classifySpeciesPhotoKind(entry: EncyclopediaEntry): string {
 
   if (/鯊|shark|hammerhead|wobbegong|thresher|houndshark/i.test(n)) return 'shark';
   if (/鯨(?!鯊)|海豚|儒艮|whale(?!\s*shark)|dolphin|dugong/i.test(n)) return 'whale_dolphin';
-  if (/小丑|海葵魚|雙鋸魚|clownfish|anemonefish|amphiprion/i.test(n)) return 'clownfish';
+  if (/小丑(?!砲彈)|海葵魚|雙鋸魚|clownfish|anemonefish|amphiprion/i.test(n)) return 'clownfish';
   if (/獅子魚|簑鮋|石狗公|褐菖鮋|lionfish|scorpionfish|pterois/i.test(n)) return 'lionfish';
   if (/龜|玳瑁|turtle/i.test(n)) return 'turtle';
   if (/魟|蝠|鰩|manta|ray/i.test(n)) return 'ray';
@@ -70,6 +70,37 @@ export function classifySpeciesPhotoKind(entry: EncyclopediaEntry): string {
   if (/水母|jelly|man o/i.test(n)) return 'jelly';
   if (/珊瑚|海扇|海綿|coral|fan|sponge/i.test(n)) return 'coral';
   return 'fish';
+}
+
+export function resolveLocalSpeciesPhoto(
+  commonName: string,
+  scientificName: string,
+  isPlant = false
+): string | undefined {
+  const combined = `${commonName} ${scientificName}`;
+  const inferredCategory: EncyclopediaEntry['category'] =
+    isPlant || /海藻|巨藻|昆布|海草|kelp|seagrass/i.test(combined)
+      ? 'plant'
+      : /海蛞蝓|章魚|烏賊|蟹|蝦|海膽|海星|海參|海葵|珊瑚|海扇|海綿|硨磲|nudibranch|octopus|squid|cuttlefish|crab|shrimp|crayfish|anemone|coral|seafan|clam|urchin|starfish|cucumber/i.test(
+            combined
+          )
+        ? 'invertebrate'
+        : 'vertebrate';
+  const kind = classifySpeciesPhotoKind({
+    id: scientificName,
+    nameZh: commonName,
+    nameEn: commonName,
+    nameJa: commonName,
+    scientificName,
+    category: inferredCategory,
+    region: '',
+    habitat: '',
+    habits: '',
+    story: '',
+    emoji: '',
+    colorHex: '',
+  });
+  return resolveEncyclopediaPhoto(kind);
 }
 
 interface SpeciesPortraitProps {

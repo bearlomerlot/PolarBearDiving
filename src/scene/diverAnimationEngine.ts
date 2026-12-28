@@ -424,12 +424,16 @@ export function animateDiverBiomechanics(
     handle.spine.rotation.z = -turn * 0.085 - pelvicRollRad * 0.65;
   }
 
-  // Living Head look-around + surface horizon watch + periodic computer glance + breathing micro-nod
+  // Living Head look-around + surface horizon watch + ascent bubble-watch + computer glance + breathing micro-nod
   if (handle.head) {
     const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24 - glanceGate * 0.28;
     const backWatch = isReversing ? -0.09 * amp : isSurfaceTread ? 0.22 : 0;
+    const ascentLookUp =
+      verticalVelocityMs < -0.25 && !isSurfaceTread
+        ? Math.min(0.22, -verticalVelocityMs * 0.22)
+        : 0;
     const breathNod = Math.sin(breathPhaseRad) * 0.018 * breathAmpMult;
-    const targetPitch = -0.14 + backWatch + breathNod - glanceGate * 0.20 + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
+    const targetPitch = -0.14 + backWatch + ascentLookUp + breathNod - glanceGate * 0.20 + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
     st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
     st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
     handle.head.rotation.x = st.headPitchSmooth;
@@ -466,8 +470,9 @@ export function animateDiverBiomechanics(
       handle.armR.rotation.y += (0 - handle.armR.rotation.y) * Math.min(1, dt * 4.5);
     }
   } else {
+    const surgeTuck = 0.032 * surgeImpulse;
     if (handle.armL) {
-      const targetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38;
+      const targetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38 + surgeTuck;
       handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.0);
       handle.armL.rotation.z = -0.04 - genderArmSpread - scullSpread + glanceGate * 0.24 + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
     }
@@ -476,7 +481,7 @@ export function animateDiverBiomechanics(
       const torchScanYaw = flashlightOn ? Math.sin(t * 0.72 + phaseOffset) * torchSweep + turn * 0.22 : 0;
       const targetArmPitch = flashlightOn
         ? -0.44 + lookPitchRad * 0.42 + exhaleShoulderDrop * 0.5
-        : armFloat + turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop;
+        : armFloat + turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop + surgeTuck;
       handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 6.0);
       handle.armR.rotation.y += (torchScanYaw - handle.armR.rotation.y) * Math.min(1, dt * 5.0);
       handle.armR.rotation.z = 0.04 + genderArmSpread + scullSpread - Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 + descentTuck;

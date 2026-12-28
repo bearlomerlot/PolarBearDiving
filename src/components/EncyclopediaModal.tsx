@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, X } from 'lucide-react';
 import { ENCYCLOPEDIA_ENTRIES, EncyclopediaEntry } from '../data/encyclopediaData';
+import { getCapturedStats, loadSpeciesCaptures } from '../engine/speciesCaptureStore';
 import { LanguageCode } from '../i18n/translations';
 import { SpeciesPortrait } from './SpeciesPortrait';
 
@@ -32,6 +33,12 @@ interface EncyUiCopy {
   twJpRegion: string;
   twRegion: string;
   jpRegion: string;
+  capturedFilterLabel: string;
+  capturedStatusLabel: string;
+  capturedYesPrefix: string;
+  capturedTimesUnit: string;
+  capturedNo: string;
+  capturedStatsUnit: string;
 }
 
 const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
@@ -57,6 +64,12 @@ const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
     twJpRegion: '台灣・日本',
     twRegion: '台灣',
     jpRegion: '日本',
+    capturedFilterLabel: '📸 已拍攝',
+    capturedStatusLabel: '📸 遊戲中拍攝確認',
+    capturedYesPrefix: '已於遊戲中拍攝過 · 共',
+    capturedTimesUnit: '次',
+    capturedNo: '⬜ 尚未於遊戲中拍攝 (0 次)',
+    capturedStatsUnit: '種',
   },
   'zh-CN': {
     title: '🌊 水下生物百科全书（100 种动物 ＋ 50 种植物）',
@@ -80,6 +93,12 @@ const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
     twJpRegion: '台湾・日本',
     twRegion: '台湾',
     jpRegion: '日本',
+    capturedFilterLabel: '📸 已拍摄',
+    capturedStatusLabel: '📸 游戏中拍摄确认',
+    capturedYesPrefix: '已于游戏中拍摄过 · 共',
+    capturedTimesUnit: '次',
+    capturedNo: '⬜ 尚未于游戏中拍摄 (0 次)',
+    capturedStatsUnit: '种',
   },
   ja: {
     title: '🌊 海洋生物百科事典（動物100種 ＋ 植物50種）',
@@ -103,6 +122,12 @@ const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
     twJpRegion: '台湾・日本',
     twRegion: '台湾',
     jpRegion: '日本',
+    capturedFilterLabel: '📸 撮影済',
+    capturedStatusLabel: '📸 ゲーム内撮影確認',
+    capturedYesPrefix: '撮影済み・合計',
+    capturedTimesUnit: '回',
+    capturedNo: '⬜ 未撮影 (0 回)',
+    capturedStatsUnit: '種',
   },
   en: {
     title: '🌊 Marine Life Encyclopedia (100 Animals + 50 Plants)',
@@ -126,6 +151,12 @@ const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
     twJpRegion: 'Taiwan & Japan',
     twRegion: 'Taiwan',
     jpRegion: 'Japan',
+    capturedFilterLabel: '📸 Captured',
+    capturedStatusLabel: '📸 In-Game Capture Check',
+    capturedYesPrefix: 'Photographed in game ·',
+    capturedTimesUnit: 'x',
+    capturedNo: '⬜ Not yet captured (0)',
+    capturedStatsUnit: 'spp.',
   },
   fr: {
     title: '🌊 Encyclopédie Marine (100 Animaux + 50 Plantes)',
@@ -149,6 +180,12 @@ const ENCY_COPY: Record<LanguageCode, EncyUiCopy> = {
     twJpRegion: 'Taïwan & Japon',
     twRegion: 'Taïwan',
     jpRegion: 'Japon',
+    capturedFilterLabel: '📸 Photographiés',
+    capturedStatusLabel: '📸 Confirmation Capture',
+    capturedYesPrefix: 'Photographié en jeu ·',
+    capturedTimesUnit: 'x',
+    capturedNo: '⬜ Pas encore capturé (0)',
+    capturedStatsUnit: 'esp.',
   },
 };
 
@@ -165,6 +202,29 @@ function getLocalizedRegion(region: string, copy: EncyUiCopy): string {
   return region;
 }
 
+function inferEcologyBadge(entry: EncyclopediaEntry, lang: LanguageCode): { temp: string; lat: string; zone: string } {
+  const txt = `${entry.nameZh} ${entry.nameEn} ${entry.habitat} ${entry.region}`;
+  if (/北海道|知床|利尻|羅臼|日高|寒流|冷流|昆布|巨藻|北太平洋團扇魚|黑岩魚|冷溫|冷海/.test(txt)) {
+    return {
+      temp: '4–14°C',
+      lat: '36–46°N',
+      zone: lang === 'ja' ? '寒帯' : lang === 'en' ? 'Cold' : lang === 'fr' ? 'Froid' : '寒帶',
+    };
+  }
+  if (/東北角|伊豆|館山|千葉|本州|溫帶|紀伊半島|龍洞|大瀨崎|荒布|梶芽/.test(txt)) {
+    return {
+      temp: '14–24°C',
+      lat: '25–36°N',
+      zone: lang === 'ja' ? '温帯' : lang === 'en' ? 'Temperate' : lang === 'fr' ? 'Tempéré' : '溫帶',
+    };
+  }
+  return {
+    temp: '22–30°C',
+    lat: '20–27°N',
+    zone: lang === 'ja' ? '熱帯/亜熱帯' : lang === 'en' ? 'Tropical' : lang === 'fr' ? 'Tropical' : '熱帶/亞熱帶',
+  };
+}
+
 export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   open,
   lang = 'en',
@@ -173,8 +233,18 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | 'vertebrate' | 'invertebrate' | 'plant'>('all');
   const [regionFilter, setRegionFilter] = useState<'all' | 'tw' | 'jp'>('all');
+  const [onlyCaptured, setOnlyCaptured] = useState(false);
+  const [captures, setCaptures] = useState<Record<string, number>>(() => loadSpeciesCaptures());
   const [selected, setSelected] = useState<EncyclopediaEntry | null>(null);
   const copy = ENCY_COPY[lang] ?? ENCY_COPY.en;
+
+  useEffect(() => {
+    if (open) {
+      setCaptures(loadSpeciesCaptures());
+    }
+  }, [open]);
+
+  const capturedStats = useMemo(() => getCapturedStats(captures), [captures]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -182,6 +252,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
       if (catFilter !== 'all' && item.category !== catFilter) return false;
       if (regionFilter === 'tw' && !item.region.includes('台灣')) return false;
       if (regionFilter === 'jp' && !item.region.includes('日本')) return false;
+      if (onlyCaptured && !(captures[item.id] > 0)) return false;
       if (!q) return true;
       return (
         item.nameZh.toLowerCase().includes(q) ||
@@ -191,7 +262,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
         item.habitat.toLowerCase().includes(q)
       );
     });
-  }, [query, catFilter, regionFilter]);
+  }, [query, catFilter, regionFilter, onlyCaptured, captures]);
 
   if (!open) return null;
 
@@ -339,6 +410,22 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
             <option value="tw">{copy.regionTw}</option>
             <option value="jp">{copy.regionJp}</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setOnlyCaptured((v) => !v)}
+            style={{
+              padding: '6px 11px',
+              borderRadius: 999,
+              border: onlyCaptured ? '1px solid #34d399' : '1px solid rgba(52,211,153,0.35)',
+              background: onlyCaptured ? 'rgba(6, 78, 59, 0.78)' : 'rgba(15, 23, 42, 0.65)',
+              color: onlyCaptured ? '#a7f3d0' : '#6ee7b7',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {copy.capturedFilterLabel} ({capturedStats.uniqueCount} {copy.capturedStatsUnit} / {capturedStats.totalPhotos})
+          </button>
         </div>
 
         {/* Content */}
@@ -388,9 +475,52 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   <div style={{ fontSize: '0.82rem', fontStyle: 'italic', color: '#7dd3fc', marginTop: 4 }}>
                     {copy.scientificPrefix}{selected.scientificName}
                   </div>
+                  {(() => {
+                    const eco = inferEcologyBadge(selected, lang);
+                    return (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                        <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: 999, background: 'rgba(14,165,233,0.22)', border: '1px solid rgba(56,189,248,0.4)', color: '#bae6fd', fontWeight: 700 }}>
+                          🌡️ {eco.temp}
+                        </span>
+                        <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: 999, background: 'rgba(52,211,153,0.18)', border: '1px solid rgba(52,211,153,0.38)', color: '#a7f3d0', fontWeight: 700 }}>
+                          🧭 {eco.lat}
+                        </span>
+                        <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: 999, background: 'rgba(250,204,21,0.16)', border: '1px solid rgba(250,204,21,0.38)', color: '#fef08a', fontWeight: 700 }}>
+                          🌊 {eco.zone}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
               <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+                {(() => {
+                  const capCount = captures[selected.id] ?? 0;
+                  return (
+                    <div
+                      style={{
+                        background: capCount > 0 ? 'rgba(6, 78, 59, 0.45)' : 'rgba(15, 23, 42, 0.75)',
+                        border: capCount > 0 ? '1px solid rgba(52, 211, 153, 0.55)' : '1px solid rgba(148, 163, 184, 0.28)',
+                        padding: 12,
+                        borderRadius: 12,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <strong style={{ color: capCount > 0 ? '#6ee7b7' : '#94a3b8', fontSize: '0.82rem' }}>
+                        {copy.capturedStatusLabel}
+                      </strong>
+                      <span style={{ color: capCount > 0 ? '#d1fae5' : '#cbd5e1', fontSize: '0.84rem', fontWeight: 700 }}>
+                        {capCount > 0
+                          ? `✅ ${copy.capturedYesPrefix} ${capCount} ${copy.capturedTimesUnit}`
+                          : copy.capturedNo}
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div style={{ background: 'rgba(3,19,32,0.75)', padding: 12, borderRadius: 12 }}>
                   <strong style={{ color: '#38bdf8', fontSize: '0.82rem' }}>{copy.habitatLabel}</strong>
                   <p style={{ margin: '4px 0 0', fontSize: '0.86rem', lineHeight: 1.5 }}>{selected.habitat}</p>
@@ -452,7 +582,31 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   <span style={{ fontSize: '0.72rem', fontStyle: 'italic', color: '#7dd3fc' }}>
                     {item.scientificName}
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>📍 {item.habitat}</span>
+                  <span style={{ fontSize: '0.67rem', color: '#6ee7b7', fontWeight: 600 }}>
+                    🌡️ {inferEcologyBadge(item, lang).temp} · 🧭 {inferEcologyBadge(item, lang).lat}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 2 }}>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📍 {item.habitat}</span>
+                    {(() => {
+                      const c = captures[item.id] ?? 0;
+                      return (
+                        <span
+                          style={{
+                            flexShrink: 0,
+                            fontSize: '0.66rem',
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: 999,
+                            background: c > 0 ? 'rgba(6, 78, 59, 0.78)' : 'rgba(30, 41, 59, 0.7)',
+                            border: c > 0 ? '1px solid rgba(52, 211, 153, 0.55)' : '1px solid rgba(148, 163, 184, 0.25)',
+                            color: c > 0 ? '#a7f3d0' : '#94a3b8',
+                          }}
+                        >
+                          {c > 0 ? `✅ ×${c}` : '⬜ 0'}
+                        </span>
+                      );
+                    })()}
+                  </div>
                 </button>
               ))}
             </div>

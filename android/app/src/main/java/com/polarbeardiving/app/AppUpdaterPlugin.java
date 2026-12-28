@@ -20,6 +20,37 @@ import java.net.URL;
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
 
+    private void deleteLeftoverUpdateApks() {
+        try {
+            File extDir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (extDir != null) {
+                File f = new File(extDir, "PolarBearDiving_update.apk");
+                if (f.exists()) f.delete();
+            }
+            File cacheDir = getContext().getCacheDir();
+            if (cacheDir != null) {
+                File f = new File(cacheDir, "PolarBearDiving_update.apk");
+                if (f.exists()) f.delete();
+            }
+        } catch (Exception ignored) {
+            // Best-effort cleanup after install
+        }
+    }
+
+    @Override
+    public void load() {
+        super.load();
+        deleteLeftoverUpdateApks();
+    }
+
+    @PluginMethod
+    public void cleanupUpdateApk(PluginCall call) {
+        deleteLeftoverUpdateApks();
+        JSObject res = new JSObject();
+        res.put("cleaned", true);
+        call.resolve(res);
+    }
+
     private HttpURLConnection openWithRedirects(String urlStr) throws Exception {
         String currentUrl = urlStr;
         for (int hop = 0; hop < 8; hop++) {

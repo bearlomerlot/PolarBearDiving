@@ -65,7 +65,7 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
           <div style={{ fontSize: '0.84rem', color: '#fde68a' }}>
             <AlertTriangle size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage1Title}</strong>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-              {targetBearingDeg}° · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
+              {targetBearingDeg}° · {Math.abs(rescue.victimPos[1]).toFixed(1)}m · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
           {rescue.distanceToVictimM <= 6.5 ? (
@@ -92,7 +92,7 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
           <div style={{ fontSize: '0.84rem', color: '#fca5a5' }}>
             <Compass size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2aTitle}</strong>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2 }}>
-              🧭 <strong>{targetBearingDeg}°</strong> · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
+              🧭 <strong>{targetBearingDeg}°</strong> · {Math.abs(rescue.victimPos[1]).toFixed(1)}m · {rescue.distanceToVictimM.toFixed(1)}m (&lt; 6m)
             </div>
           </div>
           {rescue.distanceToVictimM <= 6.5 ? (
@@ -118,9 +118,9 @@ export const RescueTrainingPanel: React.FC<RescueTrainingPanelProps> = ({
         <div style={{ fontSize: '0.84rem', color: '#7dd3fc' }}>
           <Wind size={14} style={{ verticalAlign: 'middle' }} /> <strong>{getExtraUiForT(t).rescueStage2bTitle}</strong>
           <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span>{physics.depthM.toFixed(1)}m → &lt; 1.5m</span>
-            <span style={{ color: Math.max(0, -physics.verticalVelocityMs * 60) > 9 ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
-              {Math.max(0, -physics.verticalVelocityMs * 60).toFixed(1)} / 9.0 m/min
+            <span>{physics.depthM.toFixed(1)}m → 0.0m</span>
+            <span style={{ color: Math.max(0, -(physics.totalVerticalVelocityMs ?? physics.verticalVelocityMs) * 60) > 9 ? '#fca5a5' : '#6ee7b7', fontWeight: 700 }}>
+              {Math.max(0, -(physics.totalVerticalVelocityMs ?? physics.verticalVelocityMs) * 60).toFixed(1)} / 9.0 m/min
             </span>
           </div>
         </div>

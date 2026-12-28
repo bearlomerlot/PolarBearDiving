@@ -1373,6 +1373,7 @@ export interface ExtraUiText {
   nitrogenAccumLabel: string;
   pgLabel: string;
   sitKeepOpenNote: string;
+  sandKickWarnBanner: string;
 }
 
 const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
@@ -1563,6 +1564,7 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     nitrogenAccumLabel: '🫧 身體氮氣累積時間',
     pgLabel: '壓力組別',
     sitKeepOpenNote: '網頁未關閉前，系統會持續追蹤餘氮並在下一支潛水繼續累積。',
+    sandKickWarnBanner: '⚠️ 正在揚沙！請切換蛙踢並建立中性浮力遠離沙地',
   },
   'zh-CN': {
     gearSettingsBtn: '⚙️ 画质 / 镜头商店 / 设置',
@@ -1751,6 +1753,7 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     nitrogenAccumLabel: '🫧 身体氮气累积时间',
     pgLabel: '压力组别',
     sitKeepOpenNote: '网页未关闭前，系统会持续追踪余氮并在下一支潜水继续累积。',
+    sandKickWarnBanner: '⚠️ 正在扬沙！请切换蛙踢并建立中性浮力远离沙地',
   },
   ja: {
     gearSettingsBtn: '⚙️ 画質 / レンズ / 設定',
@@ -1939,6 +1942,7 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     nitrogenAccumLabel: '🫧 体内残留窒素時間',
     pgLabel: '圧力グループ',
     sitKeepOpenNote: 'タブを閉じるまで残留窒素は引き継がれ、反復潜水時に加算されます。',
+    sandKickWarnBanner: '⚠️ 砂巻き上げ注意！フロッグキック＆中性浮力で離れてください',
   },
   en: {
     gearSettingsBtn: '⚙️ Quality / Lens Shop / Settings',
@@ -2127,6 +2131,7 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     nitrogenAccumLabel: '🫧 Residual Nitrogen Time',
     pgLabel: 'Pressure Group',
     sitKeepOpenNote: 'Residual nitrogen carries over to your next repetitive dive while this session remains open.',
+    sandKickWarnBanner: '⚠️ Kicking up sand! Switch to Frog Kick & hold neutral buoyancy',
   },
   fr: {
     gearSettingsBtn: '⚙️ Qualité / Boutique / Réglages',
@@ -2315,6 +2320,7 @@ const EXTRA_UI: Record<LanguageCode, ExtraUiText> = {
     nitrogenAccumLabel: '🫧 Temps d’Azote Résiduel',
     pgLabel: 'Groupe de Pression',
     sitKeepOpenNote: 'L’azote résiduel est conservé pour votre prochaine plongée tant que cette session reste ouverte.',
+    sandKickWarnBanner: '⚠️ Soulèvement de sable ! Passez en palmage grenouille et stabilisez-vous',
   },
 };
 

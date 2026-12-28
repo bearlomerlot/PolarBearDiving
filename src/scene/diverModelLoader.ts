@@ -112,16 +112,23 @@ export async function createInlinedDiverInstance(
               depthWrite: false,
             });
           } else if (cloned.name.includes('WetsuitMat')) {
-            cloned.roughness = 0.74;
-            cloned.metalness = 0.03;
+            cloned.roughness = 0.64;
+            cloned.metalness = 0.04;
+            cloned.envMapIntensity = 1.05;
           } else if (cloned.name.includes('SkinMat')) {
             cloned.roughness = 0.36;
             cloned.metalness = 0.0;
           } else if (cloned.name.includes('HairMat')) {
             cloned.roughness = 0.80;
-          } else if (/(Tank|Metal|Chrome|Buckle)/i.test(cloned.name)) {
+          } else if (/(BCD|Wing|Harness|Strap)/i.test(cloned.name)) {
+            cloned.roughness = 0.86;
+            cloned.metalness = 0.04;
+          } else if (/(Hose|Reg|Mouthpiece|MaskStrap|Skirt)/i.test(cloned.name)) {
+            cloned.roughness = 0.56;
+            cloned.metalness = 0.02;
+          } else if (/(Tank|Valve|Metal|Chrome|Buckle)/i.test(cloned.name)) {
             cloned.metalness = 0.88;
-            cloned.roughness = 0.19;
+            cloned.roughness = 0.20;
             cloned.envMapIntensity = 1.25;
           }
           return cloned;

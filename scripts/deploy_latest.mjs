@@ -68,6 +68,34 @@ if (fs.existsSync(artifactDir)) {
     }
   }
   if (synced > 0) console.log(`  [INFO] Synced ${synced}/12 animation keyframes to public/images/animations/`);
+
+  // Optional auto-sync for shop mask & PADI hand signal photos when present in artifacts
+  const shopOutDir = path.join(root, 'public', 'images', 'shop');
+  const maskMatch = artFiles
+    .filter((f) => f.startsWith('shop_cat_mask') && /\.(jpg|jpeg|png)$/i.test(f))
+    .map((f) => ({ f, mtime: fs.statSync(path.join(artifactDir, f)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+  if (maskMatch.length > 0) {
+    fs.mkdirSync(shopOutDir, { recursive: true });
+    fs.copyFileSync(path.join(artifactDir, maskMatch[0].f), path.join(shopOutDir, 'cat_mask.jpg'));
+    console.log('  [INFO] Synced shop mask photo to public/images/shop/cat_mask.jpg');
+  }
+
+  const sigOutDir = path.join(root, 'public', 'images', 'signals');
+  const sigPrefixes = ['signal_ok', 'signal_up', 'signal_down', 'signal_air_check', 'signal_half_air', 'signal_low_air', 'signal_problem', 'signal_look'];
+  let sigSynced = 0;
+  for (const prefix of sigPrefixes) {
+    const matches = artFiles
+      .filter((f) => f.startsWith(prefix) && /\.(jpg|jpeg|png)$/i.test(f))
+      .map((f) => ({ f, mtime: fs.statSync(path.join(artifactDir, f)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime);
+    if (matches.length > 0) {
+      fs.mkdirSync(sigOutDir, { recursive: true });
+      fs.copyFileSync(path.join(artifactDir, matches[0].f), path.join(sigOutDir, `${prefix}.jpg`));
+      sigSynced++;
+    }
+  }
+  if (sigSynced > 0) console.log(`  [INFO] Synced ${sigSynced}/8 hand signal photos to public/images/signals/`);
 }
 
 console.log('\n[1/7] Building web bundle...');
@@ -106,6 +134,25 @@ try {
 }
 
 console.log('\n[5/7] Committing, tagging, and pushing GitHub main...');
+const iosWfPath = path.join(root, '.github', 'workflows', 'build-ios-app.yml');
+if (fs.existsSync(iosWfPath)) {
+  fs.rmSync(iosWfPath, { force: true });
+  console.log('  [INFO] Removed .github/workflows/build-ios-app.yml (preserved in docs/build-ios-app.yml)');
+}
+const wfCheck = spawnSync('git', ['log', 'origin/main..HEAD', '--', '.github/workflows/build-ios-app.yml'], {
+  cwd: root,
+  env,
+  encoding: 'utf8',
+});
+if (wfCheck.status === 0 && (wfCheck.stdout || '').trim().length > 0) {
+  console.log('  [INFO] Resetting unpushed commit containing workflow file (Option B)...');
+  run('git', ['reset', '--soft', 'origin/main']);
+  spawnSync('git', ['rm', '-f', '--cached', '--ignore-unmatch', '.github/workflows/build-ios-app.yml'], {
+    cwd: root,
+    env,
+    stdio: 'inherit',
+  });
+}
 run('git', ['add', '-A']);
 const diffClean = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: root, env });
 if (diffClean.status !== 0) {
@@ -137,8 +184,36 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes 4-phase GUE back-kick, canvas-only instant mask defog, full DIR/GUE harness hardware, low-iron mask glass (IOR 1.52), fin torch lighting, BCD dump-valve bubbles, low-air breathing & computer check glance, buddy/peer parity with low-vis torches & social glance, and 11 photorealistic entry/DSMB keyframes (v7.6.0-v9.3.0).`,
+    `Includes v10.1.0 (Update 3/20): Spine-parented DIN tank valve & 1st-stage turret, snug left-shoulder corrugated LPI inflator hose, stainless weight buckle & hip trim pockets, ascent bubble-watch tilt, calibrated 1.75m diver vs marine life real-world scales (fixed oversized sharks/fish/schools + hammerhead/houndshark/french-angelfish/crab GLB routing), and automatic Dive Highlight Reel (6 side-captures + 1280×860 JPG collage export) with explicit Save & Exit vs Exit Directly choices.`,
   ]);
+}
+
+console.log('\n[8/8] Pruning old GitHub Releases (keeping latest 5)...');
+const listRes = spawnSync('gh', ['release', 'list', '--limit', '50', '--json', 'tagName'], {
+  cwd: root,
+  env,
+  encoding: 'utf8',
+});
+if (listRes.status === 0 && listRes.stdout) {
+  try {
+    const releases = JSON.parse(listRes.stdout);
+    const toDelete = releases.slice(5);
+    for (const rel of toDelete) {
+      if (rel?.tagName) {
+        console.log(`  Removing old release ${rel.tagName}...`);
+        spawnSync('gh', ['release', 'delete', rel.tagName, '--cleanup-tag', '-y'], {
+          cwd: root,
+          env,
+          stdio: 'inherit',
+        });
+      }
+    }
+    if (toDelete.length === 0) {
+      console.log('  [INFO] Already <= 5 releases on GitHub.');
+    }
+  } catch (err) {
+    console.warn('  [WARN] Could not parse release list:', err.message);
+  }
 }
 
 console.log(`\n========================================================`);

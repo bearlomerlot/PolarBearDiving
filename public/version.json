@@ -1,33 +1,33 @@
 {
-  "version": "9.5.0",
-  "buildId": "2026.12.28.1805",
-  "updatedAt": "2026-12-28T09:05:23.833Z",
+  "version": "10.1.0",
+  "buildId": "2026.12.28.2031",
+  "updatedAt": "2026-12-28T11:31:30.123Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v9.5.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v10.1.0/PolarBearDiving.apk",
   "changelog": [
-    "v9.4.0 新增商店「面鏡/防霧」專區與除霧防霧裝備（修復防霧計算反向 Bug）：新增奈米親水除霧噴霧（防霧 +85%、一鍵快速除霧）、日本原裝永久防霧貼片（防霧 +100% 全程不起霧）、主動加熱除霧低鐵面鏡（防霧 +100%、一鍵除霧、耐寒 +2°C），並將長效面鏡防霧凝膠移至專區",
-    "修復防霧率原本誤用除法導致裝備越多起霧越快的反向錯誤；現在改用乘法且防霧達 100% 時完全不會自然起霧，並同步抑制冷水起霧效果"
+    "v10.1.0（第 3/20 輪進化）：潛水員裝備骨骼精修（DIN 氣瓶閥門與一級頭、貼身左肩波紋充排氣管與 LPI 接頭、快卸配重腰帶扣與腰側配重袋；新增上浮抬頭看氣泡與踢水前傾微調動作）",
+    "校準第三視角 1.75m 潛水員與全海域生物真實比例（修正 4.75m 過度放大灰礁鯊、豆丁海馬、海蛞蝓、雀鯛與魚群尺寸並補齊雙髻鯊／皺唇鯊／法國神仙／沙蟹 3D 模型路由）；新增「潛水側拍精華 Reel」自動側錄（最高 6 幕）並支援「存檔精華合輯並離開」或「不存檔直接離開」"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v9.4.0 新增商店「面鏡/防霧」專區與除霧防霧裝備（修復防霧計算反向 Bug）：新增奈米親水除霧噴霧（防霧 +85%、一鍵快速除霧）、日本原裝永久防霧貼片（防霧 +100% 全程不起霧）、主動加熱除霧低鐵面鏡（防霧 +100%、一鍵除霧、耐寒 +2°C），並將長效面鏡防霧凝膠移至專區",
-      "修復防霧率原本誤用除法導致裝備越多起霧越快的反向錯誤；現在改用乘法且防霧達 100% 時完全不會自然起霧，並同步抑制冷水起霧效果"
+      "v10.1.0（第 3/20 輪進化）：潛水員裝備骨骼精修（DIN 氣瓶閥門與一級頭、貼身左肩波紋充排氣管與 LPI 接頭、快卸配重腰帶扣與腰側配重袋；新增上浮抬頭看氣泡與踢水前傾微調動作）",
+      "校準第三視角 1.75m 潛水員與全海域生物真實比例（修正 4.75m 過度放大灰礁鯊、豆丁海馬、海蛞蝓、雀鯛與魚群尺寸並補齊雙髻鯊／皺唇鯊／法國神仙／沙蟹 3D 模型路由）；新增「潛水側拍精華 Reel」自動側錄（最高 6 幕）並支援「存檔精華合輯並離開」或「不存檔直接離開」"
     ],
     "zh-CN": [
-      "v9.4.0 新增商店“面镜/防雾”专区与除雾防雾装备（修复防雾计算反向 Bug）：新增纳米亲水除雾喷雾（防雾 +85%、一键快速除雾）、日本原装永久防雾贴片（防雾 +100% 全程不起雾）、主动加热除雾低铁面镜（防雾 +100%、一键除雾、耐寒 +2°C），并将长效面镜防雾凝胶移至专区",
-      "修复防雾率原本误用除法导致装备越多起雾越快的反向错误；现在改用乘法且防雾达 100% 时完全不会自然起雾，并同步抑制冷水起雾效果"
+      "v10.1.0（第 3/20 轮进化）：潜水员装备骨骼精修（DIN 气瓶阀门与一级头、贴身左肩波纹充排气管与 LPI 接头、快卸配重腰带扣与腰侧配重袋；新增上浮抬头看气泡与踢水前倾微调动作）",
+      "校准第三视角 1.75m 潜水员与全海域生物真实比例（修正 4.75m 过度放大灰礁鲨、豆丁海马、海蛞蝓、雀鲷与鱼群尺寸并补齐双髻鲨／皱唇鲨／法国神仙／沙蟹 3D 模型路由）；新增「潜水侧拍精华 Reel」自动侧录（最高 6 幕）并支持「存档精华合集并离开」或「不存档直接离开」"
     ],
     "ja": [
-      "v9.4.0 ショップに「マスク/防曇」カテゴリを追加＆防曇計算バグ修正：ナノ親水曇り止めスプレー（防曇+85%・ワンタップ除曇）、日本製永久防曇フィルム（防曇+100%）、電熱防曇低鉄マスク（防曇+100%・ワンタップ除曇・耐寒+2°C）を追加し、防曇ジェルを同カテゴリへ移動",
-      "防曇率が除算で逆効果になっていた不具合を修正。防曇100%達成時は自然曇りゼロ＆冷水結露も完全抑制"
+      "v10.1.0（3/20回目）：ダイバー装備のボーン固定精修（DINバルブ＆ファーストステージ、左肩コルゲートインフレータホース、ウェイトベルトバックル＆トリムポケット；浮上時の泡見上げ＆キック前傾動作）",
+      "3人称ダイバー(1.75m)と全海洋生物のスケールを実寸に再調整（サメ・ウミガメ・ウミウシ・魚群のサイズ補正とGLBルーティング改善）；ダイブ中の自動ハイライト側撮リール（最大6カット）と「保存して終了／保存せず直接終了」を追加"
     ],
     "en": [
-      "v9.4.0 New Mask/Anti-Fog Shop Category & Fog Math Fix: added Nano Hydrophilic Anti-Fog Spray (+85% anti-fog, 1-tap instant defog), Japanese Permanent Anti-Fog Film (+100% fog prevention), and Active Heated Anti-Fog Mask (+100% anti-fog, 1-tap defog, +2°C cold tolerance), alongside anti-fog gel",
-      "Fixed inverted fog-rate division bug so equipped anti-fog gear now properly reduces fogging down to 0% (complete prevention) and suppresses cold-water condensation"
+      "v10.1.0 (Update 3/20): Bone-parented diver gear refinement (DIN tank valve & 1st-stage turret, snug left-shoulder corrugated LPI hose, stainless quick-release buckle & hip trim pockets; ascent bubble-watch tilt & kick shoulder tuck)",
+      "Calibrated 3rd-person 1.75m diver vs marine life real-world scales (fixed oversized sharks, reef fish, nudibranchs & schools + routed hammerhead, houndshark, french angelfish & sand crab GLBs); added auto Dive Highlight Reel (up to 6 side-captures, 1280×860 collage export) with explicit Save & Exit vs Exit Directly choices"
     ],
     "fr": [
-      "v9.4.0 Nouvelle catégorie Masque/Anti-Buée & correction du calcul de buée : ajout du spray anti-buée nano (+85 %, désembuage en 1 clic), du film permanent (+100 %) et du masque chauffant bas-fer (+100 %, désembuage en 1 clic, +2 °C)",
-      "Correction du bug d’inversion de formule : les équipements anti-buée réduisent désormais réellement la buée jusqu’à 0 % et empêchent la condensation en eau froide"
+      "v10.1.0 (MàJ 3/20) : Raffinement équipements plongeur ancrés (robinetterie DIN & 1er étage, flexible LPI annelé épaule gauche, boucle de ceinture inox & poches à lest ; regard vers les bulles en remontée)",
+      "Calibration des tailles réelles faune vs plongeur 1,75m (requins, poissons, nudibranches, bancs + modèles 3D routés) ; ajout du Reel automatique des moments forts (6 captures, planche JPG) avec choix Enregistrer et Quitter / Quitter directement"
     ]
   }
 }

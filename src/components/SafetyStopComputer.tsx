@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Clock, Download, Flag, LogOut, ShieldAlert } from 'lucide-react';
 import { DsmbColor, PhysicsState, SafetyStopState } from '../types/dive';
 import {
@@ -8,6 +8,7 @@ import {
 import { Translations, getExtraUiForT, getLangForT } from '../i18n/translations';
 import { SAFETY_STOP_TEXT } from '../i18n/safetyStopI18n';
 import { UnitSystem, formatDepth, formatPressureFull } from '../engine/diveUnits';
+import type { DiveHighlightFrame } from '../scene/DiveSceneCanvas';
 
 interface SafetyStopComputerProps {
   t: Translations;
@@ -16,6 +17,8 @@ interface SafetyStopComputerProps {
   unitSystem?: UnitSystem;
   score: number;
   capturedPhotos: string[];
+  highlightReel?: DiveHighlightFrame[];
+  siteName?: string;
   onClearPhotos: () => void;
   onSelectDsmb: (color: DsmbColor) => void;
   onDeployDsmb: () => void;
@@ -30,6 +33,8 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
   unitSystem = 'metric',
   score,
   capturedPhotos,
+  highlightReel = [],
+  siteName = '',
   onClearPhotos,
   onSelectDsmb,
   onDeployDsmb,
@@ -38,6 +43,22 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
 }) => {
   const [savingPhotos, setSavingPhotos] = useState(false);
   const [dsmbAnimPct, setDsmbAnimPct] = useState<number | null>(null);
+  const [reelIndex, setReelIndex] = useState(0);
+  const [reelPlaying, setReelPlaying] = useState(true);
+  const [showExitChoice, setShowExitChoice] = useState(false);
+
+  useEffect(() => {
+    if (safetyStop.phase === 'idle') {
+      setShowExitChoice(false);
+      return;
+    }
+    if (!reelPlaying || highlightReel.length <= 1) return;
+    if (safetyStop.phase !== 'completed' && !showExitChoice) return;
+    const id = window.setInterval(() => {
+      setReelIndex((prev) => (prev + 1) % highlightReel.length);
+    }, 1800);
+    return () => window.clearInterval(id);
+  }, [reelPlaying, highlightReel.length, safetyStop.phase, showExitChoice]);
 
   if (safetyStop.phase === 'idle') return null;
 
@@ -182,6 +203,111 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
     document.body.removeChild(a);
   };
 
+  const handleSaveHighlightCollage = async () => {
+    if (highlightReel.length === 0) return;
+    const frames = highlightReel.slice(0, 6);
+    const cols = frames.length <= 4 ? 2 : 3;
+    const rows = Math.ceil(frames.length / cols);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 860;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1280, 860);
+    grad.addColorStop(0, '#031325');
+    grad.addColorStop(1, '#083344');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1280, 860);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(`PolarBearDiving · Highlight Reel${siteName ? ` · ${siteName}` : ''}`, 36, 56);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '20px sans-serif';
+    ctx.fillText(
+      `Max ${formatDepth(safetyStop.maxDepthReachedM, unitSystem)}  ·  ${diveDurationStr}  ·  ${score} pts  ·  PADI Rank ${padiRank}`,
+      36,
+      90
+    );
+
+    const padX = 36;
+    const topY = 114;
+    const gap = 18;
+    const cellW = Math.floor((1280 - padX * 2 - gap * (cols - 1)) / cols);
+    const cellH = Math.floor((860 - topY - 40 - gap * (rows - 1)) / rows);
+
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      const cx = padX + (i % cols) * (cellW + gap);
+      const cy = topY + Math.floor(i / cols) * (cellH + gap);
+      ctx.fillStyle = 'rgba(2, 16, 28, 0.72)';
+      ctx.fillRect(cx, cy, cellW, cellH);
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, cx, cy, cellW, cellH);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = f.dataUrl;
+      });
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx, cy, cellW, cellH);
+      const mm = String(Math.floor(f.timestampSec / 60)).padStart(2, '0');
+      const ss = String(f.timestampSec % 60).padStart(2, '0');
+      ctx.fillStyle = 'rgba(2, 16, 28, 0.76)';
+      ctx.fillRect(cx, cy + cellH - 30, cellW, 30);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(`#${i + 1}  ${mm}:${ss} · ${formatDepth(f.depthM, unitSystem)}  ${f.label}`, cx + 10, cy + cellH - 10);
+    }
+
+    const blob: Blob | null = await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92)
+    );
+    const filename = `PolarBearDiving_Highlight_${Date.now()}.jpg`;
+    if (blob) {
+      const file = new File([blob], filename, { type: 'image/jpeg' });
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'PolarBearDiving Highlight Reel' });
+          return;
+        } catch {
+          // fallback to download below
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const handleSaveAllAndExit = async () => {
+    setSavingPhotos(true);
+    try {
+      if (highlightReel.length > 0) {
+        await handleSaveHighlightCollage();
+      }
+      if (capturedPhotos.length > 0) {
+        await handleSaveAllPhotos();
+      }
+      if (highlightReel.length === 0 && capturedPhotos.length === 0) {
+        await handleGeneratePostcard();
+      }
+    } finally {
+      setSavingPhotos(false);
+      onFinishExit();
+    }
+  };
+
   const lang = getLangForT(t);
   const st = SAFETY_STOP_TEXT[lang];
   const depthDiff = physics.depthM - 5.0;
@@ -302,6 +428,66 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               {st.postcardBtn}
             </button>
 
+            {highlightReel.length > 0 && (() => {
+              const safeIdx = reelIndex % highlightReel.length;
+              const curFrame = highlightReel[safeIdx];
+              const mm = String(Math.floor(curFrame.timestampSec / 60)).padStart(2, '0');
+              const ss = String(curFrame.timestampSec % 60).padStart(2, '0');
+              return (
+                <div style={{ padding: 10, borderRadius: 10, background: 'rgba(8, 47, 73, 0.55)', border: '1px solid rgba(56, 189, 248, 0.45)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', color: '#e0f2fe' }}>
+                    <strong>{st.highlightTitle} ({highlightReel.length} {st.highlightFramesUnit})</strong>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                      onClick={() => setReelPlaying((p) => !p)}
+                    >
+                      {reelPlaying ? st.highlightPause : st.highlightPlay}
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(56,189,248,0.4)' }}>
+                    <img src={curFrame.dataUrl} alt={`Highlight ${safeIdx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <div style={{ position: 'absolute', bottom: 4, left: 6, right: 6, display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#f8fafc', background: 'rgba(2,16,28,0.72)', padding: '2px 6px', borderRadius: 6 }}>
+                      <span>#{safeIdx + 1}/{highlightReel.length} · {mm}:{ss} · {formatDepth(curFrame.depthM, unitSystem)}</span>
+                      <span>{curFrame.label}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 5, overflowX: 'auto' }}>
+                    {highlightReel.map((f, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setReelPlaying(false);
+                          setReelIndex(i);
+                        }}
+                        style={{
+                          padding: 0,
+                          borderRadius: 5,
+                          overflow: 'hidden',
+                          border: i === safeIdx ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,0.35)',
+                          background: 'transparent',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <img src={f.dataUrl} alt={`Reel ${i + 1}`} style={{ width: 52, height: 32, objectFit: 'cover', display: 'block' }} />
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="chip-btn active"
+                    onClick={handleSaveHighlightCollage}
+                    style={{ width: '100%', padding: '6px 10px', fontSize: '0.78rem' }}
+                  >
+                    {st.saveHighlightBtn}
+                  </button>
+                </div>
+              );
+            })()}
+
             {capturedPhotos.length > 0 && (
               <div style={{ padding: 10, borderRadius: 10, background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: '#bae6fd' }}>
@@ -330,10 +516,21 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               </div>
             )}
 
-            <button type="button" className="primary-dive-btn" onClick={onFinishExit}>
-              <LogOut size={17} />
-              <span>{t.ui.finishExitBtn}</span>
-            </button>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button type="button" className="primary-dive-btn" disabled={savingPhotos} onClick={handleSaveAllAndExit} style={{ fontSize: '0.84rem', padding: '10px 8px' }}>
+                <Download size={16} />
+                <span>{savingPhotos ? t.ui.savingPhotosBtn : st.saveAndExitBtn}</span>
+              </button>
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={onFinishExit}
+                style={{ fontSize: '0.84rem', padding: '10px 8px', borderColor: 'rgba(148,163,184,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <LogOut size={15} />
+                <span>{st.exitDirectBtn}</span>
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -566,22 +763,47 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
               })()}
             </div>
 
+            {showExitChoice && (highlightReel.length > 0 || capturedPhotos.length > 0) && (
+              <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(15,23,42,0.92)', border: '1px solid rgba(56,189,248,0.5)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: '0.78rem', color: '#e0f2fe', fontWeight: 700 }}>{st.exitConfirmPrompt}</div>
+                {highlightReel.length > 0 && (
+                  <div style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
+                    {highlightReel.slice(0, 6).map((f, idx) => (
+                      <img key={idx} src={f.dataUrl} alt={`Clip ${idx + 1}`} style={{ width: 54, height: 34, objectFit: 'cover', borderRadius: 4, border: idx === reelIndex % highlightReel.length ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,0.35)' }} />
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <button type="button" className="chip-btn active" disabled={savingPhotos} onClick={handleSaveAllAndExit} style={{ fontSize: '0.74rem', padding: '6px 8px' }}>
+                    {savingPhotos ? t.ui.savingPhotosBtn : st.saveAndExitBtn}
+                  </button>
+                  <button type="button" className="chip-btn" onClick={onFinishExit} style={{ fontSize: '0.74rem', padding: '6px 8px', borderColor: '#f87171', color: '#fca5a5' }}>
+                    {st.exitDirectBtn}
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="dc-actions-row">
               <button
                 type="button"
                 className="ghost-btn"
-                onClick={onCancelSafetyStop}
+                onClick={() => {
+                  setShowExitChoice(false);
+                  onCancelSafetyStop();
+                }}
               >
                 {t.ui.continueDiveBtn}
               </button>
               <button
                 type="button"
                 className="dc-emergency-btn"
-                onClick={async () => {
-                  if (capturedPhotos.length > 0 && window.confirm(st.confirmSave(capturedPhotos.length))) {
-                    await handleSaveAllPhotos();
+                onClick={() => {
+                  if (highlightReel.length > 0 || capturedPhotos.length > 0) {
+                    setShowExitChoice((v) => !v);
+                  } else {
+                    onFinishExit();
                   }
-                  onFinishExit();
                 }}
                 title={t.ui.emergencyExitBtn}
               >

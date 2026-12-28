@@ -274,8 +274,20 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   const [coordError, setCoordError] = useState('');
   const [savedSpots, setSavedSpots] = useState<DiveSite[]>(() => loadSavedChartSites());
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+  const [mapWidth, setMapWidth] = useState(760);
 
   const mapBoxRef = useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const syncSize = () => {
+      if (mapBoxRef.current?.clientWidth) {
+        setMapWidth(mapBoxRef.current.clientWidth);
+      }
+    };
+    syncSize();
+    window.addEventListener('resize', syncSize);
+    return () => window.removeEventListener('resize', syncSize);
+  }, [open]);
   const dragRef = useRef<{ active: boolean; moved: boolean; startX: number; startY: number; startTx: number; startTy: number }>({
     active: false,
     moved: false,
@@ -416,7 +428,7 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   };
 
   // Compute visible slippy map tiles around center
-  const viewW = mapBoxRef.current?.clientWidth || 760;
+  const viewW = mapWidth;
   const viewH = MAP_HEIGHT;
   const centerWorld = latLngToWorldTile(centerLat, centerLng, zoom);
   const maxTiles = Math.pow(2, zoom);
@@ -506,6 +518,26 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   });
   const profLine = profPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const profFill = `18,${profH - 6} ${profLine} ${profW - 18},${profH - 6}`;
+
+  const handleSearchEnter = () => {
+    const q = query.trim().toLowerCase();
+    if (!q) return;
+    for (const c of filteredCountries) {
+      const mIdx = c.sites.findIndex(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.region.toLowerCase().includes(q) ||
+          s.info.toLowerCase().includes(q)
+      );
+      if (mIdx >= 0) {
+        setSelectedCode(c.code);
+        setPhotoSrc(null);
+        handleFocusSubSite(c, c.sites[mIdx], mIdx, 8);
+        return;
+      }
+    }
+    if (filteredCountries[0]) handleSelectCountry(filteredCountries[0]);
+  };
 
   return (
     <div
@@ -954,6 +986,9 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSearchEnter();
+                }}
                 placeholder={copy.searchPlaceholder}
                 style={{
                   width: '100%',

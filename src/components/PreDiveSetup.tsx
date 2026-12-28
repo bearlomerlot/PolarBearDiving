@@ -693,7 +693,7 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                     };
                     const catBadge = catBadgeMap[item.category]?.[lang] ?? item.category;
                     const catImgMap: Record<string, string> = {
-                      '面鏡/防霧': 'cat_safety.jpg',
+                      '面鏡/防霧': 'cat_mask.jpg',
                       '電腦錶': 'cat_computer.jpg',
                       '蛙鞋': 'cat_fins.jpg',
                       '防寒衣/乾衣': 'cat_suit.jpg',
@@ -701,13 +701,26 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                       '安全/導航': 'cat_safety.jpg',
                       '呼吸/配重': 'cat_regulator.jpg',
                     };
-                    const gearImgSrc = `${import.meta.env.BASE_URL || './'}images/shop/${catImgMap[item.category] || 'cat_computer.jpg'}`;
+                    const gearImgSrc =
+                      item.category === '面鏡/防霧'
+                        ? 'https://commons.wikimedia.org/wiki/Special:FilePath/UWH_mask.jpg?width=480'
+                        : `${import.meta.env.BASE_URL || './'}images/shop/${catImgMap[item.category] || 'cat_computer.jpg'}`;
+                    const maskFallbackUri = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96"><rect width="128" height="96" fill="#04182b"/><path d="M18 34c0-8 10-12 46-12s46 4 46 12v18c0 14-12 22-28 22-10 0-14-12-18-12s-8 12-18 12c-16 0-28-8-28-22z" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/><path d="M26 38h32v22c-14 4-32-2-32-12zm44 0h32v10c0 10-18 16-32 12z" fill="#0ea5e9" fill-opacity="0.45" stroke="#bae6fd" stroke-width="2"/></svg>')}`;
                     return (
                       <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 10, background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(56,189,248,0.22)' }}>
                         <img
                           src={gearImgSrc}
                           alt={item.name}
                           loading="lazy"
+                          onError={(e) => {
+                            const imgEl = e.currentTarget;
+                            if (imgEl.dataset.fallbackApplied) return;
+                            imgEl.dataset.fallbackApplied = '1';
+                            imgEl.src =
+                              item.category === '面鏡/防霧'
+                                ? maskFallbackUri
+                                : `${import.meta.env.BASE_URL || './'}images/shop/cat_computer.jpg`;
+                          }}
                           style={{ width: 64, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(56,189,248,0.35)', background: '#041423' }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>

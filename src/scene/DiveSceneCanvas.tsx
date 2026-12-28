@@ -62,6 +62,13 @@ import { recordTelemetryEvent } from '../engine/telemetryQueue';
 import blenderPanoUrl from '../assets/kenting_hd_360.jpg';
 import reefCoralGlbUrl from '../assets/reef_coral.glb?inline';
 
+export interface DiveHighlightFrame {
+  dataUrl: string;
+  timestampSec: number;
+  depthM: number;
+  label: string;
+}
+
 export interface LivePhotoResult {
   dataUrl: string;
   spottedSpecies: SpawnedSpeciesInstance | null;
@@ -105,6 +112,7 @@ interface DiveSceneCanvasProps {
   onRelicCollected?: (relicName: string) => void;
   onSpeciesDiscovered: (instance: SpawnedSpeciesInstance) => void;
   onSelectSpecies: (instance: SpawnedSpeciesInstance) => void;
+  onAutoHighlightCapture?: (frame: DiveHighlightFrame) => void;
 }
 
 /**
@@ -1230,8 +1238,8 @@ function buildSpecies3DMesh(
     rr.rotation.y = Math.PI + 0.75;
     spGroup.add(rl, rr);
 
-    // Override with real turtle.glb (calibrated ~1.1-1.35m relative to 1.75m diver) & built-in Swim Cycle
-    tryInstantiateMarineGlb('turtle', s * 1.35, { yawOffsetRad: -Math.PI / 2 }).then((loaded) => {
+    // Override with real turtle.glb (calibrated ~1.15m relative to 1.75m diver) & built-in Swim Cycle
+    tryInstantiateMarineGlb('turtle', s * 1.05, { yawOffsetRad: -Math.PI / 2 }).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
       if (loaded.animations.length === 0) {
@@ -1329,8 +1337,8 @@ function buildSpecies3DMesh(
     tail.position.set(-s * 1.12, -s * 0.02, 0);
     spGroup.add(tail);
 
-    // Optional external manta_ray.glb override via MarineAssetRegistry (calibrated ~2.8-3.6m wingspan)
-    tryInstantiateMarineGlb('mantaRay', s * 1.45).then((loaded) => {
+    // Optional external manta_ray.glb override via MarineAssetRegistry (calibrated ~3.33m wingspan)
+    tryInstantiateMarineGlb('mantaRay', s * 1.28).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
       const wL = loaded.model.getObjectByName('Wing_L');
@@ -1338,7 +1346,11 @@ function buildSpecies3DMesh(
       if (wL) animParts.push(wL);
       if (wR) animParts.push(wR);
     });
-  } else if (inst.species.id === 'emperor-angelfish' || inst.species.id === 'threadfin-butterflyfish') {
+  } else if (
+    inst.species.id === 'emperor-angelfish' ||
+    inst.species.id === 'threadfin-butterflyfish' ||
+    inst.species.id === 'french-angelfish'
+  ) {
     // Tall laterally compressed reef disc fish with dorsal/anal fins & forked tail
     const disc = new THREE.Mesh(new THREE.SphereGeometry(s * 0.52, 14, 12), bodyMat);
     disc.scale.set(1.25, 1.15, 0.28);
@@ -1356,8 +1368,8 @@ function buildSpecies3DMesh(
     animParts.push(tail);
 
     const fishSlot: MarineGlbKey =
-      inst.species.id === 'emperor-angelfish' ? 'fishAngelfish' : 'fishButterfly';
-    tryInstantiateMarineGlb(fishSlot, s * 1.45).then((loaded) => {
+      inst.species.id === 'threadfin-butterflyfish' ? 'fishButterfly' : 'fishAngelfish';
+    tryInstantiateMarineGlb(fishSlot, s * 1.05).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
     });
@@ -1371,7 +1383,7 @@ function buildSpecies3DMesh(
       spGroup.add(segMesh);
       if (seg > 1) animParts.push(segMesh);
     }
-    tryInstantiateMarineGlb('morayEel', s * 2.0).then((loaded) => {
+    tryInstantiateMarineGlb('morayEel', s * 1.35).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
     });
@@ -1387,7 +1399,7 @@ function buildSpecies3DMesh(
       spine.rotation.x = (sp % 2 === 0 ? 1 : -1) * 0.35;
       spGroup.add(spine);
     }
-    tryInstantiateMarineGlb('fishLionfish', s * 1.45).then((loaded) => {
+    tryInstantiateMarineGlb('fishLionfish', s * 1.08).then((loaded) => {
       if (!loaded) return;
       attachGlbWithAnim(loaded.model, loaded.animations);
     });
@@ -1406,7 +1418,7 @@ function buildSpecies3DMesh(
     gillCrown.position.set(-s * 0.38, s * 0.22, 0);
     spGroup.add(rhinoL, rhinoR, gillCrown);
 
-    tryInstantiateMarineGlb('nudibranch', s * 1.4).then((loaded) => {
+    tryInstantiateMarineGlb('nudibranch', s * 1.15).then((loaded) => {
       if (!loaded || !loaded.isCustom) return;
       spGroup.clear();
       animParts.length = 0;
@@ -1437,7 +1449,21 @@ function buildSpecies3DMesh(
     spGroup.add(tail);
     animParts.push(tail);
 
-    if (inst.species.id === 'gray-reef-shark') {
+    if (inst.species.id === 'scalloped-hammerhead') {
+      tryInstantiateMarineGlb('hammerheadShark', s * 1.14).then((loaded) => {
+        if (!loaded) return;
+        attachGlbWithAnim(loaded.model, loaded.animations);
+        const tailNode = loaded.model.getObjectByName('Tail');
+        if (tailNode) animParts.push(tailNode);
+      });
+    } else if (inst.species.id === 'banded-houndshark') {
+      tryInstantiateMarineGlb('reefShark', s * 1.05).then((loaded) => {
+        if (!loaded) return;
+        attachGlbWithAnim(loaded.model, loaded.animations);
+        const tailNode = loaded.model.getObjectByName('Tail');
+        if (tailNode) animParts.push(tailNode);
+      });
+    } else if (inst.species.id === 'gray-reef-shark') {
       const useHammerhead =
         site.id === 'mikomoto-hammerheads' ||
         site.id === 'palau-blue-corner' ||
@@ -1445,14 +1471,19 @@ function buildSpecies3DMesh(
         site.id === 'guadalupe-wreck' ||
         site.id === 'orchid-island-wreck' ||
         Math.random() < 0.45;
-      tryInstantiateMarineGlb(useHammerhead ? 'hammerheadShark' : 'reefShark', s * 2.5).then((loaded) => {
+      tryInstantiateMarineGlb(useHammerhead ? 'hammerheadShark' : 'reefShark', s * 1.08).then((loaded) => {
         if (!loaded) return;
         attachGlbWithAnim(loaded.model, loaded.animations);
         const tailNode = loaded.model.getObjectByName('Tail');
         if (tailNode) animParts.push(tailNode);
       });
+    } else if (inst.species.id === 'sand-crab' || inst.species.id === 'freshwater-crayfish') {
+      tryInstantiateMarineGlb('sandCrab', s * 1.1).then((loaded) => {
+        if (!loaded) return;
+        attachGlbWithAnim(loaded.model, loaded.animations);
+      });
     } else {
-      tryInstantiateMarineGlb('fishChromis', s * 1.1).then((loaded) => {
+      tryInstantiateMarineGlb('fishChromis', s * 1.05).then((loaded) => {
         if (!loaded) return;
         attachGlbWithAnim(loaded.model, loaded.animations);
       });
@@ -1496,8 +1527,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   onRelicCollected,
   onSpeciesDiscovered,
   onSelectSpecies,
+  onAutoHighlightCapture,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const onAutoHighlightCaptureRef = useRef(onAutoHighlightCapture);
+  onAutoHighlightCaptureRef.current = onAutoHighlightCapture;
   const discoveredIdsRef = useRef<Set<string>>(new Set());
   const speciesListRef = useRef(speciesList);
   speciesListRef.current = speciesList;
@@ -1770,18 +1804,18 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const fishSpecs =
       site.climate === 'subpolar'
         ? ([
-            { kind: 'chromis', w: 0.56, h: 0.24, freq: 9.2, amp: 0.09, speedMult: 1.18 },
-            { kind: 'chromis', w: 0.48, h: 0.2, freq: 10.2, amp: 0.09, speedMult: 1.3 },
-            { kind: 'chromis', w: 0.64, h: 0.28, freq: 8.4, amp: 0.1, speedMult: 1.05 },
-            { kind: 'chromis', w: 0.44, h: 0.19, freq: 10.8, amp: 0.08, speedMult: 1.34 },
-            { kind: 'chromis', w: 0.6, h: 0.25, freq: 8.8, amp: 0.09, speedMult: 1.12 },
+            { kind: 'chromis', w: 0.42, h: 0.18, freq: 9.2, amp: 0.09, speedMult: 1.18 },
+            { kind: 'chromis', w: 0.36, h: 0.15, freq: 10.2, amp: 0.09, speedMult: 1.3 },
+            { kind: 'chromis', w: 0.48, h: 0.21, freq: 8.4, amp: 0.1, speedMult: 1.05 },
+            { kind: 'chromis', w: 0.33, h: 0.14, freq: 10.8, amp: 0.08, speedMult: 1.34 },
+            { kind: 'chromis', w: 0.45, h: 0.19, freq: 8.8, amp: 0.09, speedMult: 1.12 },
           ] as const)
         : ([
-            { kind: 'butterfly', w: 0.66, h: 0.38, freq: 6.8, amp: 0.1, speedMult: 0.95 },
-            { kind: 'chromis', w: 0.5, h: 0.22, freq: 9.8, amp: 0.09, speedMult: 1.28 },
-            { kind: 'angelfish', w: 0.78, h: 0.46, freq: 5.4, amp: 0.12, speedMult: 0.78 },
-            { kind: 'clownfish', w: 0.46, h: 0.26, freq: 8.4, amp: 0.11, speedMult: 0.88 },
-            { kind: 'moorish', w: 0.72, h: 0.5, freq: 5.8, amp: 0.12, speedMult: 0.82 },
+            { kind: 'butterfly', w: 0.50, h: 0.29, freq: 6.8, amp: 0.1, speedMult: 0.95 },
+            { kind: 'chromis', w: 0.38, h: 0.17, freq: 9.8, amp: 0.09, speedMult: 1.28 },
+            { kind: 'angelfish', w: 0.58, h: 0.35, freq: 5.4, amp: 0.12, speedMult: 0.78 },
+            { kind: 'clownfish', w: 0.34, h: 0.19, freq: 8.4, amp: 0.11, speedMult: 0.88 },
+            { kind: 'moorish', w: 0.54, h: 0.38, freq: 5.8, amp: 0.12, speedMult: 0.82 },
           ] as const);
 
     // 4B. Periodic Passing Regional School ("整片經過的魚群": 沙丁魚 / 雀鯛 / 飛魚群 / 寒帶銀鯡群)
@@ -2063,10 +2097,10 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
               m.roughness = 0.02;
               m.depthWrite = false;
             } else if (m.name === 'WetsuitMat') {
-              m.roughness = 0.74;
-              m.metalness = 0.03;
+              m.roughness = 0.64;
+              m.metalness = 0.04;
               m.normalMap = neoprenePbr.normalMap;
-              m.normalScale.set(0.75, 0.75);
+              m.normalScale.set(0.85, 0.85);
               m.roughnessMap = neoprenePbr.roughnessMap;
               applyBeerLambertUnderwaterShader(m, uwUniforms, 0.34, 0.0, 0.28);
             } else if (m.name === 'SkinMat') {
@@ -2082,166 +2116,144 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           }
         }
       });
-      // Primary LP regulator hose (right shoulder)
-      const hoseCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.08, 0.18, -0.35),
-        new THREE.Vector3(0.24, 0.12, -0.15),
-        new THREE.Vector3(0.18, 0.04, 0.28),
-      ]);
-      const hoseMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(hoseCurve, 12, 0.016, 6, false),
-        new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42 })
-      );
-      // High-vis yellow Octopus backup hose & purge cap (clipped to right chest D-ring)
-      const octoCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.10, 0.19, -0.35),
-        new THREE.Vector3(0.26, 0.05, -0.12),
-        new THREE.Vector3(0.18, -0.06, 0.12),
-      ]);
-      const octoMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(octoCurve, 10, 0.013, 6, false),
-        new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.36 })
-      );
-      const octoCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.028, 0.028, 0.024, 10),
-        new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28 })
-      );
-      octoCap.position.set(0.18, -0.06, 0.12);
-      // Left corrugated BCD inflator hose + metallic elbow
-      const bcdHoseCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.08, 0.18, -0.34),
-        new THREE.Vector3(-0.22, 0.20, -0.14),
-        new THREE.Vector3(-0.20, 0.08, 0.18),
-      ]);
-      const bcdHoseMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(bcdHoseCurve, 12, 0.022, 6, false),
-        new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.56 })
-      );
-      const bcdElbow = new THREE.Mesh(
-        new THREE.SphereGeometry(0.026, 8, 8),
-        new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.82, roughness: 0.22 })
-      );
-      bcdElbow.position.set(-0.20, 0.08, 0.18);
-      // Anodized chrome DIN 1st-stage tank valve
-      const dinValve = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.036, 0.042, 0.08, 10),
-        new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.86, roughness: 0.20 })
-      );
-      dinValve.position.set(0, 0.23, -0.36);
-      // Luminous SPG dial & clipped safety-orange rolled DSMB on left hip D-ring
-      const spgGauge = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 0.025, 10),
-        new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.35, roughness: 0.25 })
-      );
-      spgGauge.position.set(-0.22, -0.05, 0.08);
-      const hipDsmb = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.028, 0.028, 0.20, 10),
-        new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#c2410c', emissiveIntensity: 0.18, roughness: 0.42 })
-      );
-      hipDsmb.rotation.x = Math.PI / 2;
-      hipDsmb.position.set(-0.21, -0.06, -0.22);
-      // Luminous cyan OLED wrist dive computer mounted on Arm_L
-      const wristComp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.058, 0.024, 0.072),
-        new THREE.MeshStandardMaterial({ color: '#0891b2', emissive: '#22d3ee', emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.2 })
-      );
+      // Bone-parented wrist OLED dive computer with silicone strap & titanium bezel
       if (h.armL) {
-        wristComp.position.set(0.0, -0.04, 0.32);
-        h.armL.add(wristComp);
-      } else {
-        wristComp.position.set(-0.30, -0.02, 0.34);
-        h.group.add(wristComp);
+        const compGrp = new THREE.Group();
+        const wristStrap = new THREE.Mesh(
+          new THREE.TorusGeometry(0.032, 0.006, 8, 16),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.62, metalness: 0.04 })
+        );
+        wristStrap.rotation.y = Math.PI / 2;
+        wristStrap.position.set(0, -0.022, 0);
+        const compCase = new THREE.Mesh(
+          new THREE.BoxGeometry(0.038, 0.012, 0.046),
+          new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.28 })
+        );
+        const compFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.028, 0.034),
+          new THREE.MeshStandardMaterial({ color: '#0891b2', emissive: '#22d3ee', emissiveIntensity: 0.86, roughness: 0.14, metalness: 0.15 })
+        );
+        compFace.rotation.x = -Math.PI / 2;
+        compFace.position.set(0, 0.0066, 0);
+        compGrp.add(wristStrap, compCase, compFace);
+        compGrp.position.set(0.0, -0.02, 0.24);
+        h.armL.add(compGrp);
       }
-      // Anodized primary handheld dive torch & warm glowing LED lens on Arm_R
-      const torchBody = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.018, 0.022, 0.14, 10),
-        new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.78, roughness: 0.26 })
-      );
-      torchBody.rotation.x = Math.PI / 2;
+      // Bone-parented sleek anodized handheld dive torch with Goodman bracket & knurled bezel
       const torchLensMat = new THREE.MeshStandardMaterial({
         color: '#fef08a',
         emissive: '#fbbf24',
-        emissiveIntensity: 0.1,
+        emissiveIntensity: 0.08,
         roughness: 0.12,
       });
-      const torchLens = new THREE.Mesh(new THREE.CircleGeometry(0.017, 10), torchLensMat);
-      torchLens.rotation.y = Math.PI;
-      torchLens.position.set(0, 0, -0.072);
-      const torchGrp = new THREE.Group();
-      torchGrp.add(torchBody, torchLens);
       if (h.armR) {
-        torchGrp.position.set(0.0, -0.04, 0.36);
+        const torchGrp = new THREE.Group();
+        const torchBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.014, 0.10, 12),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.82, roughness: 0.24 })
+        );
+        torchBody.rotation.x = Math.PI / 2;
+        const torchBezel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0145, 0.0145, 0.014, 12),
+          new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.90, roughness: 0.20 })
+        );
+        torchBezel.rotation.x = Math.PI / 2;
+        torchBezel.position.set(0, 0, -0.048);
+        const goodmanBracket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.032, 0.006, 0.048),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.65, roughness: 0.35 })
+        );
+        goodmanBracket.position.set(0, -0.015, 0.004);
+        const torchLens = new THREE.Mesh(new THREE.CircleGeometry(0.0115, 12), torchLensMat);
+        torchLens.rotation.y = Math.PI;
+        torchLens.position.set(0, 0, -0.056);
+        torchGrp.add(torchBody, torchBezel, goodmanBracket, torchLens);
+        torchGrp.position.set(0.0, -0.02, 0.28);
         h.armR.add(torchGrp);
-      } else {
-        torchGrp.position.set(0.28, -0.04, 0.38);
-        h.group.add(torchGrp);
+      }
+      // Bone-parented Submersible Pressure Gauge (SPG) clipped flush to left hip D-ring on Spine
+      if (h.spine) {
+        const spgGrp = new THREE.Group();
+        const spgBoot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.027, 0.027, 0.011, 14),
+          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.64, metalness: 0.05 })
+        );
+        const spgBezel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.024, 0.024, 0.012, 14),
+          new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.22 })
+        );
+        spgBezel.position.y = 0.001;
+        const spgDial = new THREE.Mesh(
+          new THREE.CircleGeometry(0.020, 14),
+          new THREE.MeshStandardMaterial({ color: '#ecfeff', emissive: '#38bdf8', emissiveIntensity: 0.28, roughness: 0.18 })
+        );
+        spgDial.rotation.x = -Math.PI / 2;
+        spgDial.position.y = 0.0078;
+        spgGrp.add(spgBoot, spgBezel, spgDial);
+        spgGrp.position.set(-0.16, -0.04, 0.14);
+        spgGrp.rotation.set(0.45, 0.25, -0.35);
+        h.spine.add(spgGrp);
+
+        // DIN Tank Valve & 1st-Stage Regulator Turret (Update 3/20)
+        const chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
+        const rubberMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.05 });
+        const valveGrp = new THREE.Group();
+        const valveNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.042, 10), chromeMat);
+        const handWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 10), rubberMat);
+        handWheel.rotation.z = Math.PI / 2;
+        handWheel.position.set(0.028, 0.01, 0);
+        const firstStage = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.032, 10), chromeMat);
+        firstStage.position.set(0, 0.014, -0.016);
+        valveGrp.add(valveNeck, handWheel, firstStage);
+        valveGrp.position.set(0, 0.16, 0.17);
+        h.spine.add(valveGrp);
+
+        // Snug Left-Shoulder Corrugated BCD Inflator Hose & LPI Mouthpiece (Update 3/20)
+        const lpiCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.10, 0.15, 0.14),
+          new THREE.Vector3(-0.135, 0.165, 0.02),
+          new THREE.Vector3(-0.145, 0.11, -0.09),
+          new THREE.Vector3(-0.135, 0.03, -0.145),
+        ]);
+        const lpiHose = new THREE.Mesh(new THREE.TubeGeometry(lpiCurve, 16, 0.0115, 8, false), rubberMat);
+        const lpiHead = new THREE.Mesh(
+          new THREE.BoxGeometry(0.018, 0.044, 0.018),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.56, metalness: 0.18 })
+        );
+        lpiHead.position.set(-0.135, 0.015, -0.148);
+        h.spine.add(lpiHose, lpiHead);
+
+        // Waist Quick-Release Weight Belt Buckle & Twin Cordura Trim Pockets (Update 3/20)
+        const waistBuckle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.054, 0.036, 0.010),
+          chromeMat
+        );
+        waistBuckle.position.set(0, -0.10, -0.13);
+        const corduraMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.86, metalness: 0.04 });
+        const pocketGeo = new THREE.BoxGeometry(0.042, 0.068, 0.088);
+        const pocketL = new THREE.Mesh(pocketGeo, corduraMat);
+        pocketL.position.set(-0.145, -0.08, 0.03);
+        const pocketR = new THREE.Mesh(pocketGeo, corduraMat);
+        pocketR.position.set(0.145, -0.08, 0.03);
+        h.spine.add(waistBuckle, pocketL, pocketR);
+      }
+      // Bone-parented compact regulator second-stage purge cap locked to RegulatorMouth
+      if (h.regMouth) {
+        const regGrp = new THREE.Group();
+        const regCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.024, 0.014, 12),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.48, metalness: 0.18 })
+        );
+        regCap.rotation.x = Math.PI / 2;
+        const purgeRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.012, 0.0022, 6, 14),
+          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35, metalness: 0.25 })
+        );
+        purgeRing.position.set(0, 0, -0.008);
+        regGrp.add(regCap, purgeRing);
+        h.regMouth.add(regGrp);
       }
       h.group.userData.torchLensMat = torchLensMat;
-      // DIR/GUE Harness Hardware: brushed stainless chest & hip D-rings, cam-band tank strap
-      const steelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.18 });
-      const dRingGeo = new THREE.TorusGeometry(0.024, 0.0055, 6, 12);
-      const dRingChestL = new THREE.Mesh(dRingGeo, steelMat);
-      dRingChestL.position.set(-0.15, 0.11, 0.10);
-      dRingChestL.rotation.set(Math.PI / 2, 0.28, 0);
-      const dRingChestR = new THREE.Mesh(dRingGeo, steelMat);
-      dRingChestR.position.set(0.15, 0.11, 0.10);
-      dRingChestR.rotation.set(Math.PI / 2, -0.28, 0);
-      const dRingHipL = new THREE.Mesh(dRingGeo, steelMat);
-      dRingHipL.position.set(-0.20, -0.06, -0.06);
-      dRingHipL.rotation.set(0, Math.PI / 2, 0.2);
-      // Clipped left-chest anodized backup dive torch (DIR configuration)
-      const backupTorch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.013, 0.014, 0.13, 8),
-        new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.76, roughness: 0.28 })
-      );
-      backupTorch.position.set(-0.16, 0.03, 0.12);
-      backupTorch.rotation.set(0.28, 0, -0.18);
-      const backupBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.014, 8), steelMat);
-      backupBezel.position.set(-0.15, 0.088, 0.136);
-      backupBezel.rotation.set(0.28, 0, -0.18);
-      // Waist-webbing line-cutter / titanium dive knife sheath & yellow safety tab
-      const knifeSheath = new THREE.Mesh(
-        new THREE.BoxGeometry(0.022, 0.044, 0.125),
-        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.48, metalness: 0.15 })
-      );
-      knifeSheath.position.set(-0.16, -0.09, -0.08);
-      const knifeHandle = new THREE.Mesh(
-        new THREE.BoxGeometry(0.024, 0.038, 0.055),
-        new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.10 })
-      );
-      knifeHandle.position.set(-0.16, -0.09, 0.008);
-      // Dorsal tank cam-band strap & reflective visibility stripe
-      const tankBand = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.106, 0.106, 0.042, 16, 1, true),
-        new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.65, side: THREE.DoubleSide })
-      );
-      tankBand.rotation.x = Math.PI / 2;
-      tankBand.position.set(0, 0.13, -0.34);
-      const tankStripe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.107, 0.107, 0.016, 16, 1, true),
-        new THREE.MeshStandardMaterial({ color: '#e2e8f0', emissive: '#38bdf8', emissiveIntensity: 0.12, roughness: 0.28, side: THREE.DoubleSide })
-      );
-      tankStripe.rotation.x = Math.PI / 2;
-      tankStripe.position.set(0, 0.13, -0.34);
-      // Stainless-steel Jet-Fin spring heel straps (visible in rear 3P frog-kick & back-kick close-ups!)
-      const springGeo = new THREE.TorusGeometry(0.052, 0.007, 6, 14, Math.PI * 1.15);
-      if (h.ankleL) {
-        const spL = new THREE.Mesh(springGeo, steelMat);
-        spL.position.set(0, 0.015, -0.035);
-        spL.rotation.set(0.35, 0, Math.PI * -0.08);
-        h.ankleL.add(spL);
-      }
-      if (h.ankleR) {
-        const spR = new THREE.Mesh(springGeo, steelMat);
-        spR.position.set(0, 0.015, -0.035);
-        spR.rotation.set(0.35, 0, Math.PI * -0.08);
-        h.ankleR.add(spR);
-      }
-      h.group.add(
-        hoseMesh, octoMesh, octoCap, bcdHoseMesh, bcdElbow, dinValve, spgGauge, hipDsmb,
-        dRingChestL, dRingChestR, dRingHipL, backupTorch, backupBezel, knifeSheath, knifeHandle,
-        tankBand, tankStripe
-      );
     };
 
     // 3D Buddy Divers loaded from Base64-inlined diver.glb (assigned Frog or Flutter kick)
@@ -2647,30 +2659,49 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         h.group.visible = false;
         enhanceDiverVisuals(h, playerFinLoadUniform);
 
-        // Bug 3 Fix: Visibly attach purchased shop gear onto 3D diver
+        // Bone-parented shop gear attached flush to diver Spine/tank valve
         const eq = equippedGearSetRef.current;
+        const gearAnchor = h.spine ?? h.group;
         if (eq.has('beacon-strobe-mini')) {
-          const strobeMarker = new THREE.Mesh(
-            new THREE.SphereGeometry(0.036, 10, 8),
-            new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.6 })
+          const strobeGrp = new THREE.Group();
+          const strobeCollar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.024, 0.028, 0.022, 10),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.55 })
           );
-          strobeMarker.position.set(0, 0.34, 0.56);
-          h.group.add(strobeMarker);
+          const strobeMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.026, 12, 10),
+            new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.6, roughness: 0.18 })
+          );
+          strobeMarker.position.set(0, 0.024, 0);
+          strobeGrp.add(strobeCollar, strobeMarker);
+          strobeGrp.position.set(0, 0.22, 0.14);
+          gearAnchor.add(strobeGrp);
         }
         if (eq.has('camera-tray-arms') || eq.has('dome-port-6in') || eq.has('video-light-5000')) {
           const rigGroup = new THREE.Group();
           const housing = new THREE.Mesh(
-            new THREE.BoxGeometry(0.16, 0.11, 0.10),
-            new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.3, metalness: 0.6 })
+            new THREE.BoxGeometry(0.15, 0.10, 0.09),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.30, metalness: 0.60 })
           );
           const port = new THREE.Mesh(
-            new THREE.SphereGeometry(0.055, 12, 10),
-            new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.1, metalness: 0.2 })
+            new THREE.SphereGeometry(0.05, 14, 10),
+            new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.10, metalness: 0.20 })
           );
-          port.position.set(0, 0, -0.06);
-          rigGroup.add(housing, port);
-          rigGroup.position.set(0, -0.22, -0.58);
-          h.group.add(rigGroup);
+          port.position.set(0, 0, -0.052);
+          const trayBar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.014, 0.028),
+            new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.32, metalness: 0.80 })
+          );
+          trayBar.position.set(0, -0.055, 0);
+          const gripMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.52, metalness: 0.35 });
+          const gripGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10);
+          const gripL = new THREE.Mesh(gripGeo, gripMat);
+          gripL.position.set(-0.11, 0, 0);
+          const gripR = new THREE.Mesh(gripGeo, gripMat);
+          gripR.position.set(0.11, 0, 0);
+          rigGroup.add(housing, port, trayBar, gripL, gripR);
+          rigGroup.position.set(0, -0.14, -0.44);
+          gearAnchor.add(rigGroup);
         }
         // 3rd-person DPV Scooter prop attached ahead of diver's outstretched hands
         const playerDpv3p = new THREE.Group();
@@ -3026,6 +3057,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     let currentPixelRatio = Math.min(window.devicePixelRatio, batterySaver ? 1.0 : qCfg.maxPixelRatio);
     let lastBatteryRenderMs = 0;
     let shaderPrecompileDone = false;
+    let autoHighlightCount = 0;
+    let lastHighlightAtSec = -15;
+    let pendingHighlightLabel: string | null = null;
 
     const _regWorldPos = new THREE.Vector3();
     const playerDiverFillLight = new THREE.PointLight('#cfeffd', 0, 7.2, 1.35);
@@ -3335,7 +3369,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         const targetOrbit = ctrl.dpvEnabled && phys.dpvBattery > 0 ? 3.68 : ctrl.moveForward || ctrl.moveBackward ? 3.48 : 3.32;
         orbitDistSmooth += (targetOrbit - orbitDistSmooth) * 0.06;
         const elev = THREE.MathUtils.clamp(0.38 - pitch * 0.72, 0.08, 1.15);
-        const camY = Math.min(-0.45, currentDiverY + Math.sin(elev) * orbitDistSmooth);
+        const camY = phys.depthM <= 0.35
+          ? Math.min(0.28, currentDiverY + 0.28)
+          : Math.min(-0.45, currentDiverY + Math.sin(elev) * orbitDistSmooth);
         const horizDist = Math.cos(elev) * orbitDistSmooth;
         camera.position.set(
           phys.posX + Math.sin(yaw) * horizDist,
@@ -3348,7 +3384,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         playerDiverRimLight.intensity = 0;
         playerDiverBounceLight.intensity = 0;
         if (playerDiverHandle) playerDiverHandle.group.visible = false;
-        camera.position.set(phys.posX, Math.min(-0.35, -phys.depthM + breathBobY), phys.posZ);
+        const surfEyeY = phys.depthM <= 0.35 ? 0.28 - phys.depthM * 0.4 : -phys.depthM + breathBobY;
+        camera.position.set(phys.posX, Math.min(0.28, surfEyeY), phys.posZ);
       }
       dpvGroup.visible = !thirdPersonRef.current && ctrl.dpvEnabled && phys.dpvBattery > 0;
       snellDisc.position.set(phys.posX, -0.18, phys.posZ);
@@ -4202,6 +4239,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (canDiscover && !discoveredIdsRef.current.has(instance.instanceId)) {
           discoveredIdsRef.current.add(instance.instanceId);
           audioHaptics.playDiscoveryChime();
+          if (autoHighlightCount < 6 && phys.elapsedSeconds - lastHighlightAtSec >= 8) {
+            pendingHighlightLabel = instance.species.scientificName;
+          }
           onSpeciesDiscovered(instance);
         }
       });
@@ -4210,6 +4250,71 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         composer.render();
       } else {
         renderer.render(scene, camera);
+      }
+
+      // Silent automatic dive highlight side-capture (max 6 frames, 640x360)
+      if (
+        onAutoHighlightCaptureRef.current &&
+        !capturePhotoRequestRef.current &&
+        autoHighlightCount < 6 &&
+        (pendingHighlightLabel !== null ||
+          (phys.elapsedSeconds >= 10 && phys.elapsedSeconds - lastHighlightAtSec >= 28))
+      ) {
+        try {
+          const hlCanvas = document.createElement('canvas');
+          hlCanvas.width = 640;
+          hlCanvas.height = 360;
+          const hctx = hlCanvas.getContext('2d');
+          if (hctx) {
+            const srcW = renderer.domElement.width;
+            const srcH = renderer.domElement.height;
+            const srcAspect = srcW / Math.max(1, srcH);
+            const dstAspect = 640 / 360;
+            let sx = 0;
+            let sy = 0;
+            let sw = srcW;
+            let sh = srcH;
+            if (srcAspect > dstAspect) {
+              sw = Math.round(srcH * dstAspect);
+              sx = Math.round((srcW - sw) / 2);
+            } else {
+              sh = Math.round(srcW / dstAspect);
+              sy = Math.round((srcH - sh) / 2);
+            }
+            hctx.drawImage(renderer.domElement, sx, sy, sw, sh, 0, 0, 640, 360);
+            const mm = String(Math.floor(phys.elapsedSeconds / 60)).padStart(2, '0');
+            const ss = String(Math.floor(phys.elapsedSeconds % 60)).padStart(2, '0');
+            hctx.fillStyle = 'rgba(2, 16, 28, 0.72)';
+            hctx.fillRect(10, 10, 164, 24);
+            hctx.fillStyle = '#ef4444';
+            hctx.beginPath();
+            hctx.arc(22, 22, 4, 0, Math.PI * 2);
+            hctx.fill();
+            hctx.fillStyle = '#f8fafc';
+            hctx.font = 'bold 12px sans-serif';
+            hctx.fillText(`REC ${mm}:${ss} · ${phys.depthM.toFixed(1)}m`, 32, 26);
+
+            const capLabel = pendingHighlightLabel || site.name.slice(0, 24);
+            hctx.fillStyle = 'rgba(2, 16, 28, 0.68)';
+            hctx.fillRect(10, 326, 300, 24);
+            hctx.fillStyle = '#bae6fd';
+            hctx.font = 'bold 12px sans-serif';
+            hctx.fillText(capLabel, 18, 342);
+
+            const dataUrl = hlCanvas.toDataURL('image/jpeg', 0.80);
+            autoHighlightCount++;
+            lastHighlightAtSec = phys.elapsedSeconds;
+            pendingHighlightLabel = null;
+            onAutoHighlightCaptureRef.current({
+              dataUrl,
+              timestampSec: Math.round(phys.elapsedSeconds),
+              depthM: Math.round(phys.depthM * 10) / 10,
+              label: capLabel,
+            });
+          }
+        } catch {
+          pendingHighlightLabel = null;
+        }
       }
 
       if (capturePhotoRequestRef.current) {

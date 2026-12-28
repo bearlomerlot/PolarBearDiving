@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v9.5.0 真實海圖＆世界各國獨立潛點自由點選修復（2小時循環第1輪）：修正點選台灣等國家後無法個別切換潛點的重大問題！所有潛點卡片現支援點擊即時定位海圖與 2D 等深剖面圖，並新增「📍 海圖定位」與「🤿 選擇此潛點」（優先對應精選 3D 場景，或依真實經緯度與深度生成）',
-  '海圖上同步顯示所屬國家各個編號潛點圓標（支援直接點擊切換），並率先為台灣（5 潛點）、日本（6 潛點）與亞太前 10 國共 51 個知名潛點填入精確真實經緯度與地形類型',
+  'v10.1.0（第 3/20 輪進化）：潛水員裝備骨骼精修（DIN 氣瓶閥門與一級頭、貼身左肩波紋充排氣管與 LPI 接頭、快卸配重腰帶扣與腰側配重袋；新增上浮抬頭看氣泡與踢水前傾微調動作）',
+  '校準第三視角 1.75m 潛水員與全海域生物真實比例（修正 4.75m 過度放大灰礁鯊、豆丁海馬、海蛞蝓、雀鯛與魚群尺寸並補齊雙髻鯊／皺唇鯊／法國神仙／沙蟹 3D 模型路由）；新增「潛水側拍精華 Reel」自動側錄（最高 6 幕）並支援「存檔精華合輯並離開」或「不存檔直接離開」',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v9.5.0 真实海图＆世界各国独立潜点自由点选修复（2小时循环第1轮）：修正点选台湾等国家后无法个别切换潜点的重大问题！所有潜点卡片现支持点击即时定位海图与 2D 等深剖面图，并新增“📍 海图定位”与“🤿 选择此潜点”（优先对应精选 3D 场景，或依真实经纬度与深度生成）',
-    '海图上同步显示所属国家各个编号潜点圆标（支持直接点击切换），并率先为台湾（5 潜点）、日本（6 潜点）与亚太前 10 国共 51 个知名潜点填入精确真实经纬度与地形类型',
+    'v10.1.0（第 3/20 轮进化）：潜水员装备骨骼精修（DIN 气瓶阀门与一级头、贴身左肩波纹充排气管与 LPI 接头、快卸配重腰带扣与腰侧配重袋；新增上浮抬头看气泡与踢水前倾微调动作）',
+    '校准第三视角 1.75m 潜水员与全海域生物真实比例（修正 4.75m 过度放大灰礁鲨、豆丁海马、海蛞蝓、雀鲷与鱼群尺寸并补齐双髻鲨／皱唇鲨／法国神仙／沙蟹 3D 模型路由）；新增「潜水侧拍精华 Reel」自动侧录（最高 6 幕）并支持「存档精华合集并离开」或「不存档直接离开」',
   ],
   ja: [
-    'v9.5.0 リアル海図＆各国個別スポット選択の修正（2時間改善 第1回）：台湾など国選択後に個別スポットを選べない不具合を修正。カード押下で海図移動＆2D断面更新、「海図で表示」「この潜点を選ぶ」ボタンを追加',
-    '海図上に番号付き個別潜点マーカーを表示し、台湾5潜点・日本6潜点を含むアジア太平洋10ヶ国・51スポットの実測座標と地形を登録',
+    'v10.1.0（3/20回目）：ダイバー装備のボーン固定精修（DINバルブ＆ファーストステージ、左肩コルゲートインフレータホース、ウェイトベルトバックル＆トリムポケット；浮上時の泡見上げ＆キック前傾動作）',
+    '3人称ダイバー(1.75m)と全海洋生物のスケールを実寸に再調整（サメ・ウミガメ・ウミウシ・魚群のサイズ補正とGLBルーティング改善）；ダイブ中の自動ハイライト側撮リール（最大6カット）と「保存して終了／保存せず直接終了」を追加',
   ],
   en: [
-    'v9.5.0 Live Nautical Chart & Individual Sub-Site Selection Fix (2h Loop Round 1): fixed the bug preventing users from choosing individual dive sites under Taiwan and other countries. Every site card now pans/zooms the real nautical chart, updates the 2D bathymetry profiler, and provides Locate & Dive Here buttons',
-    'Added numbered clickable sub-site markers on the live chart and populated exact real-world coordinates and topography for 51 Asia-Pacific sites across 10 countries (including all 5 Taiwan and 6 Japan sites)',
+    'v10.1.0 (Update 3/20): Bone-parented diver gear refinement (DIN tank valve & 1st-stage turret, snug left-shoulder corrugated LPI hose, stainless quick-release buckle & hip trim pockets; ascent bubble-watch tilt & kick shoulder tuck)',
+    'Calibrated 3rd-person 1.75m diver vs marine life real-world scales (fixed oversized sharks, reef fish, nudibranchs & schools + routed hammerhead, houndshark, french angelfish & sand crab GLBs); added auto Dive Highlight Reel (up to 6 side-captures, 1280×860 collage export) with explicit Save & Exit vs Exit Directly choices',
   ],
   fr: [
-    'v9.5.0 Correction de sélection des sites par pays sur la carte marine (Ronde 1/4) : chaque carte de site permet désormais de centrer la carte réelle, mettre à jour le profil bathymétrique 2D et lancer la plongée (scène 3D dédiée ou générée)',
-    'Ajout des marqueurs numérotés cliquables sur la carte et des coordonnées réelles de 51 sites d’Asie-Pacifique sur 10 pays (dont les 5 sites de Taïwan et 6 du Japon)',
+    'v10.1.0 (MàJ 3/20) : Raffinement équipements plongeur ancrés (robinetterie DIN & 1er étage, flexible LPI annelé épaule gauche, boucle de ceinture inox & poches à lest ; regard vers les bulles en remontée)',
+    'Calibration des tailles réelles faune vs plongeur 1,75m (requins, poissons, nudibranches, bancs + modèles 3D routés) ; ajout du Reel automatique des moments forts (6 captures, planche JPG) avec choix Enregistrer et Quitter / Quitter directement',
   ],
 };
 

@@ -212,6 +212,14 @@ export interface DiveSite {
   isRandomSite?: boolean;
 }
 
+export type OceanBasin =
+  | 'indo-pacific'
+  | 'eastern-pacific'
+  | 'atlantic-caribbean'
+  | 'north-atlantic-arctic'
+  | 'red-sea'
+  | 'freshwater';
+
 export interface MarineSpecies {
   id: string;
   commonName: string;
@@ -219,6 +227,12 @@ export interface MarineSpecies {
   description: string;
   depthRangeM: [number, number];
   tempRangeC: [number, number];
+  /** Absolute latitude range [minAbsLat, maxAbsLat] for biogeographic realism */
+  latRange?: [number, number];
+  /** Ocean basins where this species naturally occurs */
+  oceanBasins?: OceanBasin[];
+  /** True for freshwater lake/cenote species (never spawned in saltwater oceans) */
+  isFreshwater?: boolean;
   topographies: TopographyType[];
   /** Months (1-12) when species is present */
   activeMonths: number[];
@@ -264,6 +278,8 @@ export interface PhysicsState {
   depthM: number;
   pressureATA: number;
   verticalVelocityMs: number;
+  /** True combined vertical velocity (buoyancy + swimming pitch vector) */
+  totalVerticalVelocityMs?: number;
   forwardSpeedMs: number;
   /** Horizontal travel progress along the dive site (meters) */
   distanceTraveledM: number;
