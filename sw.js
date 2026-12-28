@@ -1,4 +1,4 @@
-const CACHE_NAME = 'polarbeardiving-runtime-2026.12.28.1805';
+const CACHE_NAME = 'polarbeardiving-runtime-2026.12.28.2031';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
