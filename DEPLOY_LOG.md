@@ -124,3 +124,7 @@
 ## 2026-12-28 10:30 (+09:00) — `v.5.8.0` Build, APK & GitHub Deployment
 - **Diver Evolution Round 1:** 12 Male & Female anatomical diver GLBs + GUE/PADI 4-phase Frog Kick engine + gender selection sync.
 - **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.8.0` + `gh-pages` + GitHub Release `v5.8.0`.
+
+## 2026-12-28 10:54 (+09:00) — `v.5.9.0` Build, APK & GitHub Deployment
+- **Diver Evolution Round 2:** Visual-QA-refined 12 Male & Female diver GLBs with forward-gazing face/eyes behind clear mask, NURBS hoses, seamless joints & 7-strand female ponytail.
+- **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v5.9.0` + `gh-pages` + GitHub Release `v5.9.0`.

@@ -1,33 +1,33 @@
 {
-  "version": "5.8.0",
-  "buildId": "2026.12.28.1030",
-  "updatedAt": "2026-12-28T01:30:40.359Z",
+  "version": "5.9.0",
+  "buildId": "2026.12.28.1054",
+  "updatedAt": "2026-12-28T01:54:30.426Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.8.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.9.0/PolarBearDiving.apk",
   "changelog": [
-    "v5.8.0 擬真男女潛水員進化 Round 1 & 自然蛙踢引擎：全新重建 12 組男女解剖學骨架潛水員（男性倒三角寬肩短髮／女性纖腰曲線與動態馬尾、透視雙鏡片面鏡與五官、彈簧帶噴射蛙鞋與腕戴電腦錶），並與個人檔案性別連動",
-    "全新 GUE/PADI 四階段生物力學蛙踢引擎（收腿內翻 → 外展推進 → 夾水收腳 → 流線滑行停頓），徹底取代生硬正弦波踢水，同步升級臀部驅動自然自由踢"
+    "v5.9.0 擬真男女潛水員進化 Round 2（Cycles 視覺檢驗校正版）：修正水平 Trim 頭部前視角度與低容積雙鏡片透視面鏡對位（面鏡後方雙眼清晰可見），升級服貼高領防寒領口、緊貼腰身配重帶與柔順無折角 NURBS 主副調節器軟管走位",
+    "強化男女外觀區分：消除關節縫隙（髖／膝／踝／腕無縫包覆＋防磨護膝），升級女性 7 束分層水下飄逸馬尾與霧面濕髮／自然膚色次表面散射質感"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v5.8.0 擬真男女潛水員進化 Round 1 & 自然蛙踢引擎：全新重建 12 組男女解剖學骨架潛水員（男性倒三角寬肩短髮／女性纖腰曲線與動態馬尾、透視雙鏡片面鏡與五官、彈簧帶噴射蛙鞋與腕戴電腦錶），並與個人檔案性別連動",
-      "全新 GUE/PADI 四階段生物力學蛙踢引擎（收腿內翻 → 外展推進 → 夾水收腳 → 流線滑行停頓），徹底取代生硬正弦波踢水，同步升級臀部驅動自然自由踢"
+      "v5.9.0 擬真男女潛水員進化 Round 2（Cycles 視覺檢驗校正版）：修正水平 Trim 頭部前視角度與低容積雙鏡片透視面鏡對位（面鏡後方雙眼清晰可見），升級服貼高領防寒領口、緊貼腰身配重帶與柔順無折角 NURBS 主副調節器軟管走位",
+      "強化男女外觀區分：消除關節縫隙（髖／膝／踝／腕無縫包覆＋防磨護膝），升級女性 7 束分層水下飄逸馬尾與霧面濕髮／自然膚色次表面散射質感"
     ],
     "zh-CN": [
-      "v5.8.0 拟真男女潜水员进化 Round 1 & 自然蛙踢引擎：全新重建 12 组男女解剖学骨架潜水员（男性倒三角宽肩短发／女性纤腰曲线与动态马尾、透视双镜片面镜与五官、弹簧带喷射蛙鞋与腕戴电脑表），并与个人档案性别联动",
-      "全新 GUE/PADI 四阶段生物力学蛙踢引擎（收腿内翻 → 外展推进 → 夹水收脚 → 流线滑行停顿），彻底取代生硬正弦波踢水，同步升级臀部驱动自然自由踢"
+      "v5.9.0 拟真男女潜水员进化 Round 2（Cycles 视觉检验校正版）：修正水平 Trim 头部前视角度与低容积双镜片透视面镜对位（面镜后方双眼清晰可见），升级服帖高领防寒领口、紧贴腰身配重带与柔顺无折角 NURBS 主副调节器软管走位",
+      "强化男女外观区分：消除关节缝隙（髋／膝／踝／腕无缝包覆＋防磨护膝），升级女性 7 束分层水下飘逸马尾与雾面湿发／自然肤色次表面散射质感"
     ],
     "ja": [
-      "v5.8.0 リアル男女ダイバー進化 Round 1＆自然フロッグキック：男女の体型差（男性の逆三角形・女性のくびれと揺れるポニーテール）と透過マスク下の顔立ちを備えた12体の新解剖学モデルへ刷新しプロフィール性別と連動",
-      "GUE/PADI準拠の4フェーズ生体力学フロッグキック（引き付け→外回し推進→挟み込み→滑走グライド）を実装し自然な泳ぎを実現"
+      "v5.9.0 リアル男女ダイバー進化 Round 2：水平トリム時の自然な前方視線とクリアマスク越しの瞳・顔立ちを精密校正。滑らかなNURBSホース・密着ネックカラー・シームレス関節・7束の揺れる女性ポニーテールを搭載",
+      "質感大幅向上：プラスチック光沢を抑えたマットなウェットスーツ＆自然なウェットヘア・肌質表現へ進化"
     ],
     "en": [
-      "v5.8.0 Photorealistic Male & Female Divers Round 1 + Natural Frog Kick Engine: rebuilt all 12 anatomical diver models with distinct male/female proportions, flowing female ponytail, visible face/eyes behind clear dual-lens mask, and profile gender sync",
-      "New biomechanical GUE/PADI 4-phase asymmetric Frog Kick (Load/Cock -> Power Sweep -> Squeeze Snap -> Streamlined Glide Pause) + hip-driven phase-lagged Flutter Kick"
+      "v5.9.0 Photorealistic Male & Female Divers Round 2 (Cycles Visual-QA Refined): corrected horizontal-trim forward head gaze & low-volume clear mask alignment (eyes clearly visible through glass), snug turtleneck wetsuit collar, contoured waist weight belt & silky NURBS scuba hoses",
+      "Seamless overlapping hip/knee/ankle/wrist anatomy, 7-strand flowing female ponytail, matte-satin neoprene & warm subsurface human skin PBR"
     ],
     "fr": [
-      "v5.8.0 Plongeurs Homme/Femme Round 1 & Frog Kick Naturel : 12 nouveaux modèles anatomiques différenciés homme/femme (visage visible sous masque transparent, queue-de-cheval animée) synchronisés avec le profil",
-      "Nouveau moteur biomécanique de Frog Kick GUE/PADI en 4 phases (armement, poussée, serrage, glisse hydrodynamique) et battement fluide depuis les hanches"
+      "v5.9.0 Plongeurs Homme/Femme Round 2 (calibré par QA Cycles) : alignement naturel du regard vers l’avant et du masque transparent (yeux visibles), col néoprène ajusté, ceinture de lestage moulante et flexibles NURBS fluides",
+      "Articulations sans couture (hanches/genoux/chevilles/poignets), queue-de-cheval féminine à 7 mèches et peau naturelle à diffusion sous-cutanée"
     ]
   }
 }

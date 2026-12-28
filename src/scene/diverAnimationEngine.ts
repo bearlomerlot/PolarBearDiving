@@ -170,10 +170,10 @@ export function animateDiverBiomechanics(
     handle.spine.scale.set(chestExp, 1.0, chestExp);
   }
 
-  // Living Head look-around + turn anticipation
+  // Living Head look-around + turn anticipation (natural forward horizon gaze)
   if (handle.head) {
     const lookYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turnDir * 0.22;
-    const lookPitch = -0.30 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.06;
+    const lookPitch = -0.14 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.05;
     handle.head.rotation.x += (lookPitch - handle.head.rotation.x) * 0.08;
     handle.head.rotation.y += (lookYaw - handle.head.rotation.y) * 0.08;
   }
