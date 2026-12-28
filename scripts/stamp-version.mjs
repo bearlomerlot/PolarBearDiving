@@ -16,27 +16,27 @@ fs.writeFileSync(
 );
 
 const changelog = [
-  'v6.0.0 擬真男女潛水員進化 Round 3（單一連續參數化頭雕＆專業裝備）：全面重寫為單一無縫人體頭雕網格（自然眼窩、顴骨、男女下顎線條），升級雙鏡片中樑與側扣面鏡、11 束女性飄逸馬尾、雙線拼接防寒衣、高氧氣瓶肩帶與三孔導流噴射蛙鞋',
-  '蛙踢引擎升級為連續相位積分（起游／懸停零跳幀），強化腳踝切水收腿內翻與推進期微俯仰水力平衡',
+  'v6.1.0 擬真男女潛水員進化 Round 4（無階梯自然髮際線＆內嵌 PBR 織紋材質）：以參數化極座標圓環重寫自然弧形髮際線（完全消除階梯邊緣），內嵌 128px 菱格氯丁橡膠防寒衣布紋與水下濕髮絲紋理至 GLB 材質',
+  '金屬器材細節再升級：全平滑拋光鍍鉻一級頭、二級頭右側金屬萬向軟管轉接頭、背部防寒衣拉鍊細節，並持續精進男女體態與自然蛙踢表現',
 ];
 
 const changelogByLang = {
   'zh-TW': changelog,
   'zh-CN': [
-    'v6.0.0 拟真男女潜水员进化 Round 3（单一连续参数化头雕＆专业装备）：全面重写为单一无缝人体头雕网格（自然眼窝、颧骨、男女下颌线条），升级双镜片中梁与侧扣面镜、11 束女性飘逸马尾、双线拼接防寒衣、高氧气瓶肩带与三孔导流喷射蛙鞋',
-    '蛙踢引擎升级为连续相位积分（起游／悬停零跳帧），强化脚踝切水收腿内翻与推进期微俯仰水力平衡',
+    'v6.1.0 拟真男女潜水员进化 Round 4（无阶梯自然发际线＆内嵌 PBR 织纹材质）：以参数化极坐标圆环重写自然弧形发际线（完全消除阶梯边缘），内嵌 128px 菱格氯丁橡胶防寒衣布纹与水下湿发丝纹理至 GLB 材质',
+    '金属器材细节再升级：全平滑抛光镀铬一级头、二级头右侧金属万向软管转接头、背部防寒衣拉链细节，并持续精进男女体态与自然蛙踢表现',
   ],
   ja: [
-    'v6.0.0 リアル男女ダイバー進化 Round 3（一体型パラメータ頭部造形＆プロ仕様器材）：継ぎ目のない一体型人体頭部メッシュへ刷新。2眼マスクの中央ブリッジ＆サイドバックル、11束ポニーテール、多パネルスーツ、ジェットフィン通水ベントを搭載',
-    'フロッグキックを連続位相積分へ強化し、泳ぎ始め・ホバリング切替時のブレを完全解消',
+    'v6.1.0 リアル男女ダイバー進化 Round 4（滑らか生え際＆PBRテクスチャ内蔵）：極座標メッシュで段差のない自然な生え際を実現し、ネオプレン織柄とウェットヘア繊維テクスチャをGLBへ直接ベイク内蔵',
+    '金属ハードウェア精密化：滑らかなクローム1stステージ・2ndステージLPスイベル金具・背面ジッパーを追加',
   ],
   en: [
-    'v6.0.0 Photorealistic Male & Female Divers Round 3 (Unified Sculpted Head & Pro Scuba Gear): rebuilt head as a single continuous parametric anatomical mesh (eliminating cheek seams), dual-lens mask with nose bridge & temple buckles, 11-strand female ponytail, multi-panel wetsuit, tank shoulder band & hydro-vented Jet Fins',
-    'Upgraded Frog Kick engine to continuous phase integration (zero leg snap on start/stop) with edge-first ankle feathering & hydrodynamic stroke pitch balance',
+    'v6.1.0 Photorealistic Male & Female Divers Round 4 (Razor-Smooth Hairline & Embedded PBR Fabric Textures): rebuilt hair cap as parametric polar rings for a seamless curved hairline, packed diamond-knit neoprene weave & wet-hair strand textures directly into GLB materials',
+    'Hardware polish: smooth-shaded chrome 1st-stage turret, metallic 2nd-stage LP hose swivel nut, and dorsal wetsuit zipper detail',
   ],
   fr: [
-    'v6.0.0 Plongeurs Homme/Femme Round 3 (tête anatomique unifiée & matériel pro) : maillage céphalique paramétrique continu sans couture, masque bi-verre à boucles latérales, queue-de-cheval 11 mèches, combinaison multi-panneaux et palmes Jet Fins ventilées',
-    'Moteur de Frog Kick à intégration de phase continue (zéro saut au démarrage/arrêt) avec inclinaison hydrodynamique naturelle',
+    'v6.1.0 Plongeurs Homme/Femme Round 4 (ligne capillaire lisse & textures PBR intégrées) : chevelure paramétrique polaire sans escalier, textures tissées néoprène et mèches humides intégrées au GLB',
+    'Finition matériel : premier étage chromé lissé, raccord pivotant métallique LP et fermeture dorsale néoprène',
   ],
 };
 

@@ -132,3 +132,7 @@
 ## 2026-12-28 11:10 (+09:00) — `v.6.0.0` Build, APK & GitHub Deployment
 - **Diver Evolution Round 3:** Unified sculpted human head, pro dual-lens mask, multi-panel wetsuit, hydro-vented Jet Fins, continuous-phase GUE 4-phase Frog Kick.
 - **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v6.0.0` + `gh-pages` + GitHub Release `v6.0.0`.
+
+## 2026-12-28 11:27 (+09:00) — `v.6.1.0` Build, APK & GitHub Deployment
+- **Diver Evolution Round 4:** Razor-smooth polar hairline, embedded diamond-knit neoprene & wet-hair PBR textures, smooth chrome 1st-stage & 2nd-stage LP swivel nut.
+- **Verification:** `tsc -b`, `vite build`, `npm test`, `cap sync android`, `gradlew assembleDebug --no-daemon`, `main` + `v6.1.0` + `gh-pages` + GitHub Release `v6.1.0`.

@@ -103,3 +103,8 @@
 - **Unified Parametric Head (`bmesh`):** Replaced multi-sphere face with a single continuous Gaussian-sculpted human head mesh (orbital sockets, brow ridge, cheekbones, nose, lips, feminine V-jaw vs masculine square jaw), eliminating cheek seams completely.
 - **Pro Scuba Hardware & Wetsuit:** Added dual-lens mask center nose bridge & temple buckles, 11-strand flowing female ponytail, multi-panel Scubapro-style wetsuit (dark shoulder/deltoid panels + double accent seams), tank shoulder decal band, power inflator unit, and 3-slot hydro-vented Jet Fins with spring-strap heel grip tabs.
 - **Continuous-Phase Biomechanics (`diverAnimationEngine.ts`):** Eliminated start/stop leg-phase discontinuity with continuous phase integration, late-recovery ankle cock/feathering, and hydrodynamic stroke pitch counter-balance.
+
+## 2026-12-28 11:25 (+09:00) — `v.6.1.0` Photorealistic Male & Female Divers Round 4 (Razor-Smooth Hairline & Embedded PBR Textures)
+- **Razor-Smooth Parametric Hairline:** Rebuilt hair cap as concentric polar rings starting directly from an analytical curved hairline boundary (`build_razor_smooth_hair_cap`), completely eliminating forehead quad stair-steps.
+- **Embedded Procedural PBR Textures:** Generated & packed tileable diamond-knit neoprene fabric weave (`NeopreneTex`) and wet-hair strand streaks (`HairTex`) directly into all 12 GLBs with clean UVs.
+- **Hardware & Suit Polish:** Smooth-shaded chrome 1st-stage DIN turret, metallic LP hose swivel nut on 2nd-stage regulator, and dorsal wetsuit zipper seam.
