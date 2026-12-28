@@ -123,3 +123,10 @@
   - Contoured matte-black silicone mask skirt sealing flush against forehead and cheekbones + sleek ergonomic temple strap buckles.
   - Upgraded hands to 2-segment naturally curved fingers (proximal + distal phalanges) for relaxed underwater trim posture.
   - Cycles front-3/4 portrait + full-body visual QA verified across male (`diver_01`) and female (`diver_02`) models.
+
+## Round 26 — `v.6.5.0` (2026-12-28 12:35 +09:00) — Diver Photorealism Evolution Round 8 + GUE Frog-Turn Biomechanics
+- **Completed:**
+  - Replaced single mask glass with flush twin-pane low-iron optical glass lenses (`alpha=0.08`) + corneal catchlights, lower eyelids, and arched female vs straight male eyebrows (verified zero protrusion in Cycles front-3/4 portrait QA).
+  - Upgraded 2nd-stage regulator with chrome front bezel ring & swept ergonomic curved exhaust tee.
+  - Added woven neoprene bump/relief shading (`ShaderNodeBump`), right-wrist underwater compass, and male inner-calf dive knife sheath.
+  - Upgraded `src/scene/diverAnimationEngine.ts` with GUE modified frog-turn asymmetric footwork (outside leg sweeps wider, inside leg pivots), torso turn banking, head horizon counter-leveling, and power-stroke ponytail flow.

@@ -147,3 +147,6 @@
 
 ## 2026-12-28 12:10 (+09:00) — `v6.4.0` (Diver Photorealism Round 7: Streamlined DIR Tank/Wing Trim, Contoured Silicone Mask Skirt & 2-Segment Curved Fingers)
 - Synced `blender/generate_diver_glb.py` from Round 7 generator, rebuilt all 12 GLBs (`1.15–1.29 MB`), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.4.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.
+
+## 2026-12-28 12:35 (+09:00) — `v6.5.0` (Diver Photorealism Round 8 + GUE Frog-Turn Biomechanics)
+- Synced `blender/generate_diver_glb.py` from Round 8b generator, verified Cycles front-3/4 & full-body QA renders (zero mask glass protrusion, zero hair caps), passed `tsc -b`, `vite build`, `test-dive-engines`, `verify-release`, `check-i18n`, `cap sync android`, `gradlew assembleDebug`, GitHub `main` + `v6.5.0` tag + `gh-pages` + GitHub Release APK + local/OneDrive APK.

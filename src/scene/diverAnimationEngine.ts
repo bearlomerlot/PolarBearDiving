@@ -21,6 +21,7 @@ interface DiverAnimState {
   ampSmooth: number;
   headYawSmooth: number;
   headPitchSmooth: number;
+  turnSmooth: number;
 }
 
 const ANIM_STATE_MAP = new WeakMap<DiverInstanceHandle, DiverAnimState>();
@@ -35,6 +36,7 @@ function getOrCreateState(handle: DiverInstanceHandle, t: number, phaseOffset: n
       ampSmooth: 0.3,
       headYawSmooth: 0,
       headPitchSmooth: -0.14,
+      turnSmooth: 0,
     };
     ANIM_STATE_MAP.set(handle, st);
   }
@@ -52,11 +54,19 @@ export interface DiverAnimParams {
   drysuitLegGasHigh?: boolean;
 }
 
+export interface DiverAnimTelemetry {
+  isPowerStroke: boolean;
+  frogCycle: number;
+  surgeImpulse: number;
+}
+
 /**
- * Biomechanical Scuba Diver Animation Engine (v6.0.0)
+ * Biomechanical Scuba Diver Animation Engine (v6.5.0)
  *
- * Upgraded with continuous phase integration (zero leg snap when starting/stopping!)
- * and textbook GUE/PADI Master Instructor 4-Phase Frog Kick biomechanics:
+ * Upgraded with continuous phase integration (zero leg snap when starting/stopping!),
+ * GUE/PADI Master Instructor 4-Phase Frog Kick biomechanics, asymmetric modified frog-turn
+ * footwork (outside leg sweeps wider while inside leg pivots), and hydrodynamic banking
+ * counter-balance between spine, arms, and head:
  *   - Phase 1 (0.00–0.29): Recovery / Low-Drag Draw-Up (knees flex to ~88°, ankles feather edge-first then evert)
  *   - Phase 2 (0.29–0.53): Power Catch & Outward-Backward Sweep (hips abduct, knees extend powerfully, fins flex under load)
  *   - Phase 3 (0.53–0.67): Inward Squeeze & Vortex Snap (hips adduct cleanly together, ankles plantarflex)
@@ -65,7 +75,7 @@ export interface DiverAnimParams {
 export function animateDiverBiomechanics(
   handle: DiverInstanceHandle,
   params: DiverAnimParams
-): void {
+): DiverAnimTelemetry {
   const {
     t,
     phaseOffset = 0,
@@ -84,10 +94,14 @@ export function animateDiverBiomechanics(
   // Smoothly ramp kick amplitude between hovering trim (0.28) and active swimming (1.0)
   const targetAmp = isMoving ? 1.0 : 0.28;
   st.ampSmooth += (targetAmp - st.ampSmooth) * Math.min(1, dt * 4.5);
+  st.turnSmooth += (Math.max(-1, Math.min(1, turnDir)) - st.turnSmooth) * Math.min(1, dt * 4.2);
   const amp = st.ampSmooth;
+  const turn = st.turnSmooth;
 
   const hasFullRig = Boolean(handle.hipL && handle.hipR && handle.kneeL && handle.kneeR);
   let strokePitchMicro = 0;
+  let isPowerStroke = false;
+  let surgeImpulse = 0;
 
   if (kickStyle === 'frog') {
     // Continuous phase integration — smooth cadence ramp (0.24 Hz hover -> 0.47 Hz cruise), ZERO phase jump!
@@ -124,6 +138,8 @@ export function animateDiverBiomechanics(
       ankleEvertZ = lerp(0.46 * amp, 0.16 * amp, p);
       finWhipX = 0.36 * amp * Math.sin(rawP * Math.PI);
       strokePitchMicro = 0.022 * amp * Math.sin(rawP * Math.PI);
+      isPowerStroke = amp > 0.55;
+      surgeImpulse = amp * Math.sin(rawP * Math.PI);
     } else if (u < 0.67) {
       // Phase 3: Inward Squeeze & Streamlined Snap
       const q = smoothstep(0.53, 0.67, u);
@@ -134,6 +150,7 @@ export function animateDiverBiomechanics(
       ankleEvertZ = lerp(0.16 * amp, 0.0, q);
       finWhipX = 0.18 * amp * (1 - q);
       strokePitchMicro = 0.012 * amp * (1 - q);
+      surgeImpulse = amp * 0.5 * (1 - q);
     } else {
       // Phase 4: Streamlined Horizontal Glide Pause (33% of cycle!)
       const g = (u - 0.67) / 0.33;
@@ -146,22 +163,28 @@ export function animateDiverBiomechanics(
       finWhipX = microRipple * 0.7;
     }
 
+    // Asymmetric GUE Modified Frog-Turn modulation: outside leg sweeps wider, inside leg tucks & pivots
+    const spreadL = hipSpreadY * (1.0 + turn * 0.26);
+    const spreadR = hipSpreadY * (1.0 - turn * 0.26);
+    const finTwistL = finWhipX * (1.0 + turn * 0.22);
+    const finTwistR = finWhipX * (1.0 - turn * 0.22);
+
     if (hasFullRig) {
-      handle.hipL!.rotation.set(hipPitchX, -hipSpreadY, -hipSpreadY * 0.22);
-      handle.hipR!.rotation.set(hipPitchX, hipSpreadY, hipSpreadY * 0.22);
-      handle.kneeL!.rotation.set(kneeFlexX, 0, -hipSpreadY * 0.18);
-      handle.kneeR!.rotation.set(kneeFlexX, 0, hipSpreadY * 0.18);
+      handle.hipL!.rotation.set(hipPitchX, -spreadL, -spreadL * 0.22);
+      handle.hipR!.rotation.set(hipPitchX, spreadR, spreadR * 0.22);
+      handle.kneeL!.rotation.set(kneeFlexX, 0, -spreadL * 0.18);
+      handle.kneeR!.rotation.set(kneeFlexX, 0, spreadR * 0.18);
       if (handle.ankleL && handle.ankleR) {
-        handle.ankleL.rotation.set(anklePitchX, -ankleEvertZ * 0.55, -ankleEvertZ);
-        handle.ankleR.rotation.set(anklePitchX, ankleEvertZ * 0.55, ankleEvertZ);
+        handle.ankleL.rotation.set(anklePitchX, -ankleEvertZ * 0.55 - turn * 0.12, -ankleEvertZ);
+        handle.ankleR.rotation.set(anklePitchX, ankleEvertZ * 0.55 - turn * 0.12, ankleEvertZ);
       }
       if (handle.finL && handle.finR) {
-        handle.finL.rotation.set(finWhipX, 0, 0);
-        handle.finR.rotation.set(finWhipX, 0, 0);
+        handle.finL.rotation.set(finTwistL, 0, -turn * 0.10);
+        handle.finR.rotation.set(finTwistR, 0, -turn * 0.10);
       }
     } else if (handle.kneeL && handle.kneeR) {
-      handle.kneeL.rotation.set(kneeFlexX * 0.65, 0, -hipSpreadY * 0.9);
-      handle.kneeR.rotation.set(kneeFlexX * 0.65, 0, hipSpreadY * 0.9);
+      handle.kneeL.rotation.set(kneeFlexX * 0.65, 0, -spreadL * 0.9);
+      handle.kneeR.rotation.set(kneeFlexX * 0.65, 0, spreadR * 0.9);
     }
   } else {
     // Hip-Driven Phase-Lagged Scuba Flutter Kick (continuous phase integration)
@@ -202,41 +225,49 @@ export function animateDiverBiomechanics(
   if (handle.kneeL) handle.kneeL.scale.set(legPuff, 1.0, legPuff);
   if (handle.kneeR) handle.kneeR.scale.set(legPuff, 1.0, legPuff);
 
-  // Breathing chest expansion + subtle frog-kick hydrodynamic pitch balance
+  // Breathing chest expansion + subtle frog-kick hydrodynamic pitch & turn banking
   if (handle.spine) {
     const chestExp = 1.0 + Math.sin(breathPhaseRad) * 0.026;
     handle.spine.scale.set(chestExp, 1.0, chestExp);
     handle.spine.rotation.x = strokePitchMicro;
+    handle.spine.rotation.z = -turn * 0.085;
   }
 
-  // Living Head look-around + turn anticipation
+  // Living Head look-around + turn anticipation + horizon roll counter-leveling
   if (handle.head) {
-    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turnDir * 0.22;
+    const targetYaw = Math.sin(t * 0.42 + phaseOffset) * 0.14 + turn * 0.24;
     const targetPitch = -0.14 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.05;
     st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
     st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
     handle.head.rotation.x = st.headPitchSmooth;
     handle.head.rotation.y = st.headYawSmooth;
+    handle.head.rotation.z = turn * 0.055;
   }
 
-  // Relaxed GUE arm buoyancy float + right-arm torch aiming
+  // Relaxed GUE arm buoyancy float + subtle turn trim + right-arm torch aiming
   const armFloat = Math.sin(t * 1.05 + phaseOffset) * 0.032;
   if (handle.armL) {
-    handle.armL.rotation.x = armFloat;
-    handle.armL.rotation.z = -0.04 + Math.cos(t * 0.8 + phaseOffset) * 0.02;
+    handle.armL.rotation.x = armFloat - turn * 0.04;
+    handle.armL.rotation.z = -0.04 + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04;
   }
   if (handle.armR) {
-    const targetArmPitch = flashlightOn ? -0.42 : armFloat;
+    const targetArmPitch = flashlightOn ? -0.42 : armFloat + turn * 0.04;
     handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 6.0);
+    handle.armR.rotation.z = 0.04 - Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04;
   }
 
   // Female flowing underwater ponytail sway (`Hair_Tail` pivot)
   if (handle.hairTail) {
     const flowFreq = lerp(1.7, 3.3, clamp01((amp - 0.28) / 0.72));
     const flowAmp = lerp(0.10, 0.20, clamp01((amp - 0.28) / 0.72));
-    handle.hairTail.rotation.x = 0.08 + Math.sin(t * flowFreq + phaseOffset) * flowAmp;
-    handle.hairTail.rotation.y = Math.cos(t * flowFreq * 0.78 + phaseOffset) * flowAmp * 0.85 - turnDir * 0.18;
+    handle.hairTail.rotation.x = 0.08 + Math.sin(t * flowFreq + phaseOffset) * flowAmp + surgeImpulse * 0.08;
+    handle.hairTail.rotation.y = Math.cos(t * flowFreq * 0.78 + phaseOffset) * flowAmp * 0.85 - turn * 0.20;
   }
 
   void THREE.MathUtils;
+  return {
+    isPowerStroke,
+    frogCycle: st.frogCycle,
+    surgeImpulse,
+  };
 }

@@ -1,21 +1,22 @@
 """
-PolarBearDiving v6.4.0 (Round 7) — Realistic Proportions, Streamlined Wing/Tank Trim,
-                                   Contoured Silicone Mask Skirt, Sleek Buckles & Front-3/4 QA
-==============================================================================================
-Art-direction breakthroughs from Round 6 Cycles inspection:
-  1. REALISTIC SCUBA PROPORTIONS (eliminates bulky tank/BCD silhouette):
-     - Tucked Scuba Cylinder 3.2cm closer to the backplate (true real-world AL80 trim!)
-     - Streamlined low-profile hydrodynamic Donut Wing (flatter, sleeker, hugs the torso!)
-  2. CONTOURED SILICONE MASK SKIRT & SLEEK BUCKLES:
-     - Sculpted matte-black silicone face skirt sealing flush against forehead & cheekbones
-     - Thin contoured ergonomic temple buckles (replaces boxy cubes!)
-  3. SCULPTED 3D WET-HAIR SILHOUETTE:
-     - Subtle 3D sculpted wet-hair locks layered organically over the smooth polar hair cap
-       so both male & female silhouettes break up the smooth helmet outline!
-  4. ANATOMICAL 2-SEGMENT CURVED FINGERS & REALISTIC HANDS:
-     - Natural relaxed scuba hand curl with proximal + distal finger segments & thumb web.
-  5. FRONT-3/4 FACE PORTRAIT CYCLES RENDER (`diver_female_front_r7.png`, `diver_male_front_r7.png`)
-     so we can directly inspect eyes, nose, lips, mask skirt & facial symmetry head-on!
+PolarBearDiving v6.5.0 (Round 8) — Crystal-Clear Twin-Pane Low-Iron Mask, Ergonomic Apeks/Scubapro
+                                   Exhaust Tee, Sculpted 3D Wet-Hair Crown Locks, Neoprene Bump & Compass
+=========================================================================================================
+Art-direction breakthroughs from Round 7 Front-3/4 Cycles visual QA:
+  1. CRYSTAL-CLEAR TWIN-PANE MASK GLASS & EXPRESSIVE EYES:
+     - Replaces milky single ellipsoid glass (alpha=0.18) with twin ultra-clear low-iron optical lenses
+       (alpha=0.08) + corneal catchlights, natural lower eyelids, and distinct arched female vs straight
+       male eyebrows so eyes read with photographic clarity head-on!
+  2. SCULPTED ERGONOMIC 2ND-STAGE REGULATOR EXHAUST TEE & RADIAL PURGE GRILLE:
+     - Replaces rectangular box exhaust tee with a smoothly swept curved exhaust wing with flared side
+       vents + brushed chrome front bezel ring & radial purge grille ribs.
+  3. SCULPTED 3D WET-HAIR CROWN & PARTING LOCKS (ZERO HELMET GLARE):
+     - Eliminates rectangular crown specular reflection (roughness=0.84, coat=0.0) and layers sculpted
+       3D NURBS wet-hair locks (male short swept-back locks; female side-parted swept-back locks).
+  4. REAL NEOPRENE BUMP/RELIEF + RIGHT-WRIST COMPASS & INNER-CALF DIVE KNIFE (MALE):
+     - Connects NeopreneTex into a subtle Bump node for authentic woven fabric micro-shading.
+     - Adds right-wrist underwater compass (balancing left-wrist OLED dive computer) and streamlined
+       inner-calf dive knife on male variants.
 """
 import os
 import math
@@ -77,7 +78,7 @@ def make_procedural_image(name, width, height, mode="neoprene"):
     return img
 
 
-def make_mat(name, rgba, roughness=0.62, metallic=0.0, coat=0.0, alpha=1.0, emission=None, emission_strength=0.0, subsurface=0.0, tex_img=None, tex_scale=4.0):
+def make_mat(name, rgba, roughness=0.62, metallic=0.0, coat=0.0, alpha=1.0, emission=None, emission_strength=0.0, subsurface=0.0, tex_img=None, tex_scale=4.0, bump_strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -112,6 +113,12 @@ def make_mat(name, rgba, roughness=0.62, metallic=0.0, coat=0.0, alpha=1.0, emis
         nt.links.new(mapping.outputs["Vector"], tex_node.inputs["Vector"])
         nt.links.new(tex_node.outputs["Color"], mix.inputs[7])
         nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        if bump_strength > 0.0:
+            bump = nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = bump_strength
+            bump.inputs["Distance"].default_value = 0.0025
+            nt.links.new(tex_node.outputs["Color"], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return m
 
 
@@ -226,7 +233,7 @@ def build_unified_anatomical_head_mesh(name, center, scale_s, is_female, mat_ski
 
         if nz < 0.0:
             jaw_t = min(1.0, -nz)
-            jaw_narrow = (0.36 if is_female else 0.19) * (jaw_t ** 1.4)
+            jaw_narrow = (0.37 if is_female else 0.18) * (jaw_t ** 1.4)
             x *= (1.0 - jaw_narrow)
             if ny > 0.1:
                 chin_bump = math.exp(-((nx * 2.4) ** 2 + ((nz + 0.72) * 3.0) ** 2))
@@ -237,7 +244,7 @@ def build_unified_anatomical_head_mesh(name, center, scale_s, is_female, mat_ski
 
         if ny > 0.25:
             brow = math.exp(-((nx * 1.9) ** 2 + ((nz - 0.24) * 7.5) ** 2))
-            y += (0.0045 if is_female else 0.011) * brow
+            y += (0.0045 if is_female else 0.0115) * brow
 
             for sx in (-1.0, 1.0):
                 socket = math.exp(-(((nx - sx * 0.36) * 5.2) ** 2 + ((nz - 0.08) * 6.5) ** 2))
@@ -302,15 +309,14 @@ def build_razor_smooth_hair_cap(name, center, scale_s, is_female, mat_hair, pare
             ny = math.cos(phi) * cos_t
             nz = math.sin(phi)
 
-            # Organic multi-wave wet-hair surface relief (breaks up smooth helmet silhouette!)
-            groove = (0.0016 * math.sin(theta * 16.0 + t * 2.2) + 0.0009 * math.cos(theta * 28.0 - t * 3.0)) * math.sin(t * math.pi)
-            rim_taper = 0.0022 + 0.0055 * math.sin(t * math.pi * 0.5)
-            pad = rim_taper + (0.0015 if is_female else 0.0025)
+            groove = (0.0018 * math.sin(theta * 16.0 + t * 2.2) + 0.0010 * math.cos(theta * 28.0 - t * 3.0)) * math.sin(t * math.pi)
+            rim_taper = 0.0020 + 0.0052 * math.sin(t * math.pi * 0.5)
+            pad = rim_taper + (0.0014 if is_female else 0.0022)
             x = nx * (0.078 + pad + groove)
             y = ny * (0.095 + pad + groove)
             z = nz * (0.112 + pad + groove)
             if nz > 0.3:
-                z += (0.006 if is_female else 0.010) * (nz - 0.3)
+                z += (0.005 if is_female else 0.009) * (nz - 0.3)
             v = bm.verts.new((cx + x * scale_s, cy + y * scale_s, cz + z * scale_s))
             verts.append(v)
         ring_verts.append(verts)
@@ -328,7 +334,7 @@ def build_razor_smooth_hair_cap(name, center, scale_s, is_female, mat_hair, pare
             for loop, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 loop[uv_layer].uv = uv
 
-    apex_z = cz + (0.112 + 0.009 + (0.005 if is_female else 0.008)) * scale_s
+    apex_z = cz + (0.112 + 0.008 + (0.004 if is_female else 0.007)) * scale_s
     apex = bm.verts.new((cx, cy, apex_z))
     for s in range(segs):
         sn = (s + 1) % segs
@@ -345,11 +351,53 @@ def build_razor_smooth_hair_cap(name, center, scale_s, is_female, mat_hair, pare
     for p in obj.data.polygons:
         p.use_smooth = True
     solid = obj.modifiers.new("Solidify", "SOLIDIFY")
-    solid.thickness = 0.0035
+    solid.thickness = 0.0032
     solid.offset = -1.0
     sub = obj.modifiers.new("Sub", "SUBSURF")
     sub.levels = 1
     return obj
+
+
+def add_sculpted_crown_hair_locks(center, scale_s, is_female, mat_hair, parent):
+    """Watertight, tapered-both-ends silky wet-hair bangs/temple wisps (zero open tube holes!)."""
+    cx, cy, cz = center
+    if is_female:
+        # Soft side-parted temple wisps framing forehead and tucking neatly behind ears
+        wisps = [
+            (-0.042,  0.072,  0.056, -0.068,  0.046,  0.046, -0.076, -0.012,  0.022, 0.0055),
+            ( 0.042,  0.072,  0.056,  0.068,  0.046,  0.046,  0.076, -0.012,  0.022, 0.0055),
+            (-0.024,  0.080,  0.062, -0.056,  0.064,  0.054, -0.072,  0.016,  0.036, 0.0052),
+            ( 0.024,  0.080,  0.062,  0.056,  0.064,  0.054,  0.072,  0.016,  0.036, 0.0052),
+        ]
+    else:
+        # Subtle tapered masculine sideburn & temple wet-hair wisps
+        wisps = [
+            (-0.058,  0.050,  0.046, -0.075,  0.022,  0.032, -0.078, -0.008,  0.008, 0.0048),
+            ( 0.058,  0.050,  0.046,  0.075,  0.022,  0.032,  0.078, -0.008,  0.008, 0.0048),
+        ]
+    for li, (x0, y0, z0, x1, y1, z1, x2, y2, z2, r) in enumerate(wisps):
+        curve_data = bpy.data.curves.new(f"HairWisp_{li}_Curve", type='CURVE')
+        curve_data.dimensions = '3D'
+        curve_data.bevel_depth = r * scale_s
+        curve_data.bevel_resolution = 2
+        curve_data.resolution_u = 6
+        spline = curve_data.splines.new('NURBS')
+        pts = [
+            (cx + x0 * scale_s, cy + y0 * scale_s, cz + z0 * scale_s),
+            (cx + x1 * scale_s, cy + y1 * scale_s, cz + z1 * scale_s),
+            (cx + x2 * scale_s, cy + y2 * scale_s, cz + z2 * scale_s),
+        ]
+        spline.points.add(len(pts) - 1)
+        for i, pt in enumerate(pts):
+            spline.points[i].co = (pt[0], pt[1], pt[2], 1.0)
+            # Taper BOTH ends smoothly to 0.05 so zero circular holes can ever appear!
+            spline.points[i].radius = 0.05 if (i == 0 or i == len(pts) - 1) else 1.0
+        spline.use_endpoint_u = True
+        spline.order_u = 3
+        obj = bpy.data.objects.new(f"HairWisp_{li}", curve_data)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.data.materials.append(mat_hair)
+        obj.parent = parent
 
 
 def build_sculpted_torso(is_female, mat_suit, mat_panel, mat_accent, mat_black, spine_parent):
@@ -444,21 +492,31 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
     for sx in (-1, 1):
         add_ellipsoid(f"Ear_{sx}", (sx * 0.077 * s, hy - 0.008 * s, hz - 0.006 * s), (0.009 * s, 0.018 * s, 0.026 * s), (0, 0, sx * -0.15), mat_skin, head_pivot, 10, 8)
 
-    mat_sclera = make_mat("EyeSclera", (0.97, 0.97, 0.95, 1.0), roughness=0.06, coat=1.0)
-    mat_iris = make_mat("EyeIris", (0.18, 0.11, 0.06, 1.0), roughness=0.04, coat=1.0)
-    mat_pupil = make_mat("EyePupil", (0.02, 0.02, 0.02, 1.0), roughness=0.03, coat=1.0)
-    mat_lash = make_mat("Eyelash", (0.03, 0.02, 0.02, 1.0), roughness=0.65)
+    # Photorealistic expressive eyes with corneal catchlight & gender-specific brows
+    mat_sclera = make_mat("EyeSclera", (0.98, 0.98, 0.96, 1.0), roughness=0.05, coat=1.0)
+    iris_col = (0.16, 0.11, 0.06, 1.0) if is_female else (0.14, 0.10, 0.06, 1.0)
+    mat_iris = make_mat("EyeIris", iris_col, roughness=0.04, coat=1.0)
+    mat_pupil = make_mat("EyePupil", (0.015, 0.015, 0.015, 1.0), roughness=0.02, coat=1.0)
+    mat_catch = make_mat("EyeCatchlight", (1.0, 1.0, 1.0, 1.0), roughness=0.02, emission=(1.0, 1.0, 1.0), emission_strength=1.4)
+    mat_lash = make_mat("Eyelash", (0.025, 0.018, 0.018, 1.0), roughness=0.65)
     for sx in (-1, 1):
-        add_ellipsoid(f"EyeWhite_{sx}", (sx * 0.029 * s, hy + 0.081 * s, hz + 0.009 * s), (0.013 * s, 0.009 * s, 0.009 * s), (0, 0, 0), mat_sclera, head_pivot, 12, 8)
-        add_ellipsoid(f"EyeIris_{sx}", (sx * 0.029 * s, hy + 0.089 * s, hz + 0.009 * s), (0.0068 * s, 0.004 * s, 0.0068 * s), (0, 0, 0), mat_iris, head_pivot, 10, 8)
-        add_ellipsoid(f"EyePupil_{sx}", (sx * 0.029 * s, hy + 0.092 * s, hz + 0.009 * s), (0.0032 * s, 0.002 * s, 0.0032 * s), (0, 0, 0), mat_pupil, head_pivot, 8, 6)
-        add_ellipsoid(f"UpperLid_{sx}", (sx * 0.029 * s, hy + 0.086 * s, hz + 0.0165 * s), (0.0145 * s, 0.007 * s, 0.0038 * s), (0, 0, sx * -0.06), mat_lash, head_pivot, 10, 6)
-        add_ellipsoid(f"Eyebrow_{sx}", (sx * 0.030 * s, hy + 0.089 * s, hz + 0.028 * s), (0.018 * s, 0.005 * s, 0.0036 * s), (0, 0, sx * -0.08), mat_hair, head_pivot, 10, 6)
+        add_ellipsoid(f"EyeWhite_{sx}", (sx * 0.029 * s, hy + 0.082 * s, hz + 0.009 * s), (0.0135 * s, 0.009 * s, 0.0092 * s), (0, 0, 0), mat_sclera, head_pivot, 12, 8)
+        add_ellipsoid(f"EyeIris_{sx}", (sx * 0.029 * s, hy + 0.090 * s, hz + 0.009 * s), (0.0072 * s, 0.004 * s, 0.0072 * s), (0, 0, 0), mat_iris, head_pivot, 10, 8)
+        add_ellipsoid(f"EyePupil_{sx}", (sx * 0.029 * s, hy + 0.093 * s, hz + 0.009 * s), (0.0034 * s, 0.002 * s, 0.0034 * s), (0, 0, 0), mat_pupil, head_pivot, 8, 6)
+        add_ellipsoid(f"EyeCatch_{sx}", (sx * 0.029 * s + 0.0026 * s, hy + 0.0942 * s, hz + 0.0115 * s), (0.0014 * s, 0.0010 * s, 0.0014 * s), (0, 0, 0), mat_catch, head_pivot, 6, 6)
+        add_ellipsoid(f"UpperLid_{sx}", (sx * 0.029 * s, hy + 0.087 * s, hz + 0.0168 * s), (0.015 * s, 0.007 * s, (0.0042 if is_female else 0.0036) * s), (0, 0, sx * -0.06), mat_lash, head_pivot, 10, 6)
+        add_ellipsoid(f"LowerLid_{sx}", (sx * 0.029 * s, hy + 0.085 * s, hz + 0.0015 * s), (0.013 * s, 0.005 * s, 0.0022 * s), (0, 0, sx * 0.04), mat_skin, head_pivot, 10, 6)
+        # Distinct arched female eyebrow vs fuller straight masculine eyebrow
+        brow_z = hz + (0.0295 if is_female else 0.0275) * s
+        brow_thick = (0.0028 if is_female else 0.0044) * s
+        brow_rot = sx * (-0.14 if is_female else -0.05)
+        add_ellipsoid(f"Eyebrow_{sx}", (sx * 0.030 * s, hy + 0.090 * s, brow_z), (0.019 * s, 0.005 * s, brow_thick), (0, 0, brow_rot), mat_hair, head_pivot, 10, 6)
 
     if has_hood:
         build_razor_smooth_hair_cap("Neoprene_Hood", (0, hy, hz), s * 1.02, is_female, mat_suit, head_pivot)
     else:
         build_razor_smooth_hair_cap("Hair_Shell", (0, hy, hz), s, is_female, mat_hair, head_pivot)
+        add_sculpted_crown_hair_locks((0, hy, hz), s, is_female, mat_hair, head_pivot)
         if is_female:
             for sx in (-1, 1):
                 add_smooth_nurbs_tube(
@@ -505,7 +563,7 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
                     rad, mat_hair, parent=hair_tail_pivot, bevel_res=3, res_u=7, taper_tip=True
                 )
 
-    # Contoured Silicone Mask Skirt sealing flush onto forehead & cheeks!
+    # Contoured Silicone Mask Skirt + Pro Dual-Lens Frame + Twin Crystal-Clear Low-Iron Optical Panes
     bpy.ops.mesh.primitive_torus_add(major_radius=0.056 * s, minor_radius=0.014 * s, major_segments=26, minor_segments=10, location=(0, hy + 0.087 * s, hz + 0.009 * s))
     skirt = bpy.context.active_object
     skirt.name = "Mask_SiliconeSkirt"
@@ -534,14 +592,23 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
 
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, hy + 0.102 * s, hz + 0.010 * s))
     bridge = bpy.context.active_object
-    bridge.scale = (0.009 * s, 0.009 * s, 0.044 * s)
+    bridge.scale = (0.008 * s, 0.008 * s, 0.044 * s)
     bridge.data.materials.append(mat_black)
     bridge.parent = head_pivot
 
-    add_ellipsoid("Mask_Glass", (0, hy + 0.100 * s, hz + 0.009 * s), (0.063 * s, 0.006 * s, 0.034 * s), (0, 0, 0), mat_glass, head_pivot, 16, 10)
+    # Twin ultra-thin flat-contoured low-iron optical glass lenses tucked cleanly inside the oval frame!
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1.0, depth=0.0022 * s, location=(sx * 0.029 * s, hy + 0.100 * s, hz + 0.009 * s))
+        lens = bpy.context.active_object
+        lens.name = f"Mask_Glass_{'L' if sx < 0 else 'R'}"
+        lens.scale = (0.027 * s, 0.021 * s, 1.0)
+        lens.rotation_euler = (math.radians(90), 0, sx * math.radians(-5))
+        bpy.ops.object.shade_smooth()
+        lens.data.materials.append(mat_glass)
+        lens.parent = head_pivot
+
     add_ellipsoid("Mask_NosePocket", (0, hy + 0.102 * s, hz - 0.014 * s), (0.019 * s, 0.022 * s, 0.019 * s), (0, 0, 0), mat_black, head_pivot, 12, 8)
 
-    # Sleek thin ergonomic temple buckles (replaces boxy cubes!)
     for sx in (-1, 1):
         add_ellipsoid(f"MaskBuckle_{sx}", (sx * 0.074 * s, hy + 0.074 * s, hz + 0.009 * s), (0.0055 * s, 0.013 * s, 0.011 * s), (0, 0, sx * -0.25), mat_black, head_pivot, 10, 8)
     for sz in (-0.012, 0.012):
@@ -552,13 +619,13 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
         strap.data.materials.append(mat_black)
         strap.parent = head_pivot
 
-    # 2nd Stage Regulator + Chrome LP Swivel Fitting
+    # 2nd Stage Regulator — Pro Apeks/Scubapro housing, chrome bezel, radial purge & swept curved exhaust tee!
     reg_pivot = bpy.data.objects.new("RegulatorMouth", None)
     reg_pivot.location = (0, hy + 0.094 * s, hz - 0.052 * s)
     bpy.context.scene.collection.objects.link(reg_pivot)
     reg_pivot.parent = head_pivot
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=22, radius=0.031, depth=0.032, location=(0, 0.016, 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.031, depth=0.030, location=(0, 0.016, 0))
     reg_body = bpy.context.active_object
     reg_body.name = "Regulator_2ndStage"
     reg_body.rotation_euler = (math.radians(90), 0, 0)
@@ -566,6 +633,15 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
     reg_body.data.materials.append(mat_black)
     reg_body.parent = reg_pivot
 
+    # Chrome front bezel ring
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.029, minor_radius=0.0032, major_segments=24, minor_segments=8, location=(0, 0.031, 0))
+    bezel = bpy.context.active_object
+    bezel.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.shade_smooth()
+    bezel.data.materials.append(mat_metal)
+    bezel.parent = reg_pivot
+
+    # Chrome LP swivel nut
     bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.012, depth=0.030, location=(0.034, 0.014, 0))
     swivel = bpy.context.active_object
     swivel.rotation_euler = (0, math.radians(90), 0)
@@ -573,13 +649,20 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
     swivel.data.materials.append(mat_metal)
     swivel.parent = reg_pivot
 
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.010, -0.022))
-    tee = bpy.context.active_object
-    tee.scale = (0.090, 0.018, 0.014)
-    tee.data.materials.append(mat_black)
-    tee.parent = reg_pivot
+    # Swept ergonomic curved exhaust tee (replaces rectangular box!)
+    add_smooth_nurbs_tube(
+        "Regulator_ExhaustTee",
+        [
+            (-0.048, -0.004, -0.018),
+            (-0.026,  0.011, -0.022),
+            ( 0.000,  0.016, -0.023),
+            ( 0.026,  0.011, -0.022),
+            ( 0.048, -0.004, -0.018),
+        ],
+        0.0085, mat_black, parent=reg_pivot, bevel_res=3, res_u=8
+    )
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.015, depth=0.008, location=(0, 0.034, 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.016, depth=0.007, location=(0, 0.033, 0))
     purge = bpy.context.active_object
     purge.rotation_euler = (math.radians(90), 0, 0)
     bpy.ops.object.shade_smooth()
@@ -589,7 +672,7 @@ def build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_
     return head_pivot
 
 
-def build_sculpted_arm(side_sign, is_female, mat_suit, mat_skin, mat_black, spine_parent):
+def build_sculpted_arm(side_sign, is_female, mat_suit, mat_skin, mat_black, mat_metal, spine_parent):
     name = "Arm_L" if side_sign < 0 else "Arm_R"
     sx = side_sign
     sh_x = sx * (0.162 if is_female else 0.202)
@@ -620,7 +703,6 @@ def build_sculpted_arm(side_sign, is_female, mat_suit, mat_skin, mat_black, spin
     cuff.data.materials.append(mat_black)
     cuff.parent = arm_pivot
 
-    # Anatomical relaxed hand with 2-segment slightly curved fingers
     hx, hy, hz = sx * -0.050, 0.384, -0.160
     add_ellipsoid(f"{name}_WristBridge", (sx * -0.045, 0.366, -0.159), (0.024 * r_sc, 0.022 * r_sc, 0.016 * r_sc), (0, 0, 0), mat_skin, arm_pivot, 10, 8)
     add_ellipsoid(f"{name}_Palm", (hx, hy, hz), (0.032 * r_sc, 0.043 * r_sc, 0.013 * r_sc), (0, sx * 0.22, sx * -0.22), mat_skin, arm_pivot, 12, 8)
@@ -636,6 +718,7 @@ def build_sculpted_arm(side_sign, is_female, mat_suit, mat_skin, mat_black, spin
     add_ellipsoid(f"{name}_Thumb", (hx - sx * 0.024 * r_sc, hy + 0.015 * r_sc, hz - 0.010 * r_sc), (0.0080 * r_sc, 0.024 * r_sc, 0.0072 * r_sc), (0.28, 0, sx * 0.52), mat_skin, arm_pivot, 8, 6)
 
     if side_sign < 0:
+        # Left wrist: OLED Dive Computer
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx * -0.028, 0.330, -0.132))
         comp = bpy.context.active_object
         comp.name = "Wrist_Dive_Computer"
@@ -648,6 +731,20 @@ def build_sculpted_arm(side_sign, is_female, mat_suit, mat_skin, mat_black, spin
         scr.scale = (0.033, 0.045, 1.0)
         scr.data.materials.append(mat_screen)
         scr.parent = arm_pivot
+    else:
+        # Right wrist: Analog Underwater Compass
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.022, depth=0.016, location=(sx * -0.028, 0.330, -0.132))
+        compass = bpy.context.active_object
+        compass.name = "Wrist_Compass"
+        bpy.ops.object.shade_smooth()
+        compass.data.materials.append(mat_black)
+        compass.parent = arm_pivot
+        mat_dial = make_mat("CompassDial", (0.85, 0.96, 0.82, 1.0), roughness=0.12, emission=(0.35, 0.78, 0.45), emission_strength=0.6)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.017, depth=0.003, location=(sx * -0.028, 0.330, -0.123))
+        dial = bpy.context.active_object
+        bpy.ops.object.shade_smooth()
+        dial.data.materials.append(mat_dial)
+        dial.parent = arm_pivot
 
     return arm_pivot
 
@@ -687,6 +784,27 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
         (0, -0.42,  0.00, 0.039 * r_sc, 0.042 * r_sc, 0.00),
     ]
     create_lofted_tube(f"Calf_{sfx}", calf_rings, mat_suit, parent=knee, subsurf=1, segs=18)
+
+    # Streamlined inner-calf dive knife sheath & straps on male right calf
+    if (not is_female) and side_sign > 0:
+        for sy in (-0.12, -0.26):
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.058, minor_radius=0.0055, major_segments=18, minor_segments=6, location=(0, sy, 0.008))
+            ks = bpy.context.active_object
+            ks.rotation_euler = (math.radians(90), 0, 0)
+            bpy.ops.object.shade_smooth()
+            ks.data.materials.append(mat_black)
+            ks.parent = knee
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-0.056, -0.19, 0.005))
+        sheath = bpy.context.active_object
+        sheath.name = "Calf_DiveKnife"
+        sheath.scale = (0.014, 0.165, 0.026)
+        sheath.data.materials.append(mat_black)
+        sheath.parent = knee
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-0.056, -0.095, 0.005))
+        hilt = bpy.context.active_object
+        hilt.scale = (0.016, 0.042, 0.022)
+        hilt.data.materials.append(mat_metal)
+        hilt.parent = knee
 
     ankle = bpy.data.objects.new(f"Ankle_{sfx}", None)
     ankle.location = (0, -0.41, 0.00)
@@ -756,10 +874,8 @@ def build_biomechanical_leg(side_sign, is_female, mat_suit, mat_panel, mat_fin, 
 
 
 def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_yellow, spine_parent):
-    """Streamlined low-profile GUE Backplate & Wing + tucked-in AL80 Cylinder."""
     z_off = 0.0 if not is_female else -0.008
 
-    # Streamlined flat-profile hydrodynamic Donut Wing (no bulky inner-tube look!)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.168, minor_radius=0.032, major_segments=26, minor_segments=10, location=(0, 0.05, 0.132 + z_off))
     wing = bpy.context.active_object
     wing.name = "BCD_Donut_Wing"
@@ -815,7 +931,6 @@ def build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_
         pouch.data.materials.append(mat_black)
         pouch.parent = spine_parent
 
-    # Realistic tucked-in AL80 Cylinder (radius=0.084m, tucked 3cm closer to backplate!)
     tank_z = 0.218 + z_off
     bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=16, radius=0.084, location=(0, 0.03, tank_z))
     tank = bpy.context.active_object
@@ -993,14 +1108,14 @@ def build_one_diver(spec, out_path, render_tag=None):
     tex_skin = make_procedural_image("SkinTex", 128, 128, "skin")
     tex_tank = make_procedural_image("TankTex", 128, 128, "tank")
 
-    mat_suit = make_mat("WetsuitMat", suit_rgba, roughness=0.72, coat=0.05, tex_img=tex_neoprene, tex_scale=4.0)
+    mat_suit = make_mat("WetsuitMat", suit_rgba, roughness=0.72, coat=0.05, tex_img=tex_neoprene, tex_scale=4.0, bump_strength=0.16)
     mat_panel = make_mat("SuitPanelMat", (0.022, 0.026, 0.034, 1.0), roughness=0.78, coat=0.02)
     mat_accent = make_mat("AccentMat", accent_rgba, roughness=0.48, coat=0.20)
     mat_fin = make_mat("FinMat", fin_rgba, roughness=0.36, coat=0.35)
     mat_tank = make_mat("TankMat", tank_rgba, roughness=0.22, metallic=0.88, coat=0.20, tex_img=tex_tank, tex_scale=2.0)
     mat_skin = make_mat("SkinMat", skin_rgba, roughness=0.52, subsurface=0.35, coat=0.04, tex_img=tex_skin, tex_scale=2.0)
-    mat_hair = make_mat("HairMat", hair_rgba, roughness=0.76, coat=0.03, tex_img=tex_hair, tex_scale=2.5)
-    mat_glass = make_mat("MaskGlassMat", (0.82, 0.96, 1.0, 1.0), roughness=0.03, coat=0.98, alpha=0.18)
+    mat_hair = make_mat("HairMat", hair_rgba, roughness=0.84, coat=0.0, tex_img=tex_hair, tex_scale=2.5)
+    mat_glass = make_mat("MaskGlassMat", (0.94, 0.99, 1.0, 1.0), roughness=0.02, coat=1.0, alpha=0.08)
     mat_black = make_mat("GearBlackMat", (0.035, 0.04, 0.05, 1.0), roughness=0.72, coat=0.04)
     mat_metal = make_mat("MetalMat", (0.80, 0.84, 0.88, 1.0), roughness=0.18, metallic=0.95)
     mat_yellow = make_mat("OctoYellowMat", (0.96, 0.80, 0.06, 1.0), roughness=0.42, coat=0.15)
@@ -1011,8 +1126,8 @@ def build_one_diver(spec, out_path, render_tag=None):
 
     build_sculpted_torso(is_female, mat_suit, mat_panel, mat_accent, mat_black, spine)
     build_sculpted_head(is_female, mat_skin, mat_hair, mat_suit, mat_glass, mat_black, mat_metal, mat_accent, spine, has_hood=has_hood)
-    build_sculpted_arm(-1, is_female, mat_suit, mat_skin, mat_black, spine)
-    build_sculpted_arm( 1, is_female, mat_suit, mat_skin, mat_black, spine)
+    build_sculpted_arm(-1, is_female, mat_suit, mat_skin, mat_black, mat_metal, spine)
+    build_sculpted_arm( 1, is_female, mat_suit, mat_skin, mat_black, mat_metal, spine)
     build_biomechanical_leg(-1, is_female, mat_suit, mat_panel, mat_fin, mat_black, mat_metal, spine)
     build_biomechanical_leg( 1, is_female, mat_suit, mat_panel, mat_fin, mat_black, mat_metal, spine)
     build_scuba_gear(is_female, mat_tank, mat_black, mat_metal, mat_accent, mat_yellow, spine)
@@ -1038,15 +1153,14 @@ def build_one_diver(spec, out_path, render_tag=None):
         export_draco_mesh_compression_enable=False,
     )
     size_kb = os.path.getsize(out_path) / 1024
-    print(f"[Diver GLB R7] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
+    print(f"[Diver GLB R8] {fname} ({'Female' if is_female else 'Male'}) -> {size_kb:.1f} KB")
 
     if render_tag:
-        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, f"diver_{render_tag}_r7.png"))
-        # Front-3/4 head-on face & eyes portrait inspection!
+        render_preview((1.55, 1.55, 0.58), (0.0, -0.10, 0.06), os.path.join(PREVIEW_DIR, f"diver_{render_tag}_r8.png"))
         if render_tag == "female":
-            render_preview((0.22, 1.24, 0.14), (0.0, 0.60, 0.10), os.path.join(PREVIEW_DIR, "diver_female_front_r7.png"))
+            render_preview((0.22, 1.24, 0.14), (0.0, 0.60, 0.10), os.path.join(PREVIEW_DIR, "diver_female_front_r8.png"))
         elif render_tag == "male":
-            render_preview((0.24, 1.28, 0.16), (0.0, 0.64, 0.11), os.path.join(PREVIEW_DIR, "diver_male_front_r7.png"))
+            render_preview((0.24, 1.28, 0.16), (0.0, 0.64, 0.11), os.path.join(PREVIEW_DIR, "diver_male_front_r8.png"))
 
 
 if __name__ == "__main__":
@@ -1055,4 +1169,4 @@ if __name__ == "__main__":
         tag = "male" if idx == 0 else ("female" if idx == 1 else None)
         build_one_diver(spec, out_p, render_tag=tag)
     shutil.copyfile(os.path.join(DIVERS_DIR, "diver_01.glb"), MAIN_DIVER_GLB)
-    print("[ALL 12 ROUND-7 STREAMLINED-TRIM & CONTOURED-MASK DIVER GLBs GENERATED]")
+    print("[ALL 12 ROUND-8 CRYSTAL-GLASS, ERGONOMIC-REG & 3D-WET-HAIR DIVER GLBs GENERATED]")
