@@ -2088,6 +2088,7 @@ export const App: React.FC = () => {
           gyroEnabled={gyroEnabled}
           batterySaver={batterySaver}
           thirdPerson={thirdPerson}
+          diverGender={profile.gender}
           wetsuitColorHex={progression.wetsuitColorHex}
           finColorHex={progression.finColorHex}
           equippedGear={progression.equippedGear || progression.unlockedGear || []}

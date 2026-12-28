@@ -12,6 +12,7 @@ import {
   DsmbColor,
   EntryMethod,
   FlashlightMode,
+  Gender,
   PhotoFilterMode,
   PhysicsState,
   SpawnedSpeciesInstance,
@@ -19,6 +20,7 @@ import {
 } from '../types/dive';
 import { loadBlenderAssetOrFallback } from './blenderAssetLoader';
 import { createInlinedDiverInstance, DiverInstanceHandle } from './diverModelLoader';
+import { animateDiverBiomechanics } from './diverAnimationEngine';
 import {
   configureTextureQuality,
   instantiateNormalizedGlb,
@@ -91,6 +93,7 @@ interface DiveSceneCanvasProps {
   gyroEnabled: boolean;
   batterySaver?: boolean;
   thirdPerson?: boolean;
+  diverGender?: Gender;
   wetsuitColorHex?: string;
   finColorHex?: string;
   equippedGear?: string[];
@@ -1479,6 +1482,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   gyroEnabled,
   batterySaver = false,
   thirdPerson = false,
+  diverGender = 'male',
   wetsuitColorHex = '#0f172a',
   finColorHex = '#facc15',
   equippedGear = [],
@@ -2063,15 +2067,22 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           if ((child as THREE.Mesh).isMesh) {
             const m = (child as THREE.Mesh).material;
             if (m instanceof THREE.MeshStandardMaterial) {
-              m.roughness = Math.min(m.roughness, 0.45);
-              if (m.name === 'WetsuitMat') {
+              if (m.name.includes('MaskGlassMat')) {
+                m.transparent = true;
+                m.opacity = 0.28;
+                m.roughness = 0.05;
+                m.depthWrite = false;
+              } else if (m.name === 'WetsuitMat') {
+                m.roughness = Math.min(m.roughness, 0.45);
                 m.normalMap = neoprenePbr.normalMap;
                 m.normalScale.set(0.65, 0.65);
                 m.roughnessMap = neoprenePbr.roughnessMap;
                 applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
               } else if (m.name === 'FinMat') {
+                m.roughness = Math.min(m.roughness, 0.36);
                 applyFinFlexShader(m, uwUniforms);
               } else {
+                m.roughness = Math.min(m.roughness, 0.52);
                 applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
               }
             }
@@ -2438,7 +2449,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     scene.add(diverContactShadow);
 
     let playerDiverHandle: DiverInstanceHandle | null = null;
-    createInlinedDiverInstance(88, 0)
+    createInlinedDiverInstance(0, 0, {
+      gender: diverGender,
+      suitColorHex: wetsuitColorHex,
+      finColorHex,
+    })
       .then((h: DiverInstanceHandle) => {
         if (cancelled) return;
         h.group.visible = false;
@@ -2446,17 +2461,24 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           if ((child as THREE.Mesh).isMesh) {
             const m = (child as THREE.Mesh).material;
             if (m instanceof THREE.MeshStandardMaterial) {
-              m.roughness = Math.min(m.roughness, 0.45);
-              if (m.name === 'WetsuitMat') {
+              if (m.name.includes('MaskGlassMat')) {
+                m.transparent = true;
+                m.opacity = 0.28;
+                m.roughness = 0.05;
+                m.depthWrite = false;
+              } else if (m.name === 'WetsuitMat') {
+                m.roughness = Math.min(m.roughness, 0.45);
                 // Proposal 2: Wetsuit seam & diamond-knit neoprene normal/roughness detail
                 m.normalMap = neoprenePbr.normalMap;
                 m.normalScale.set(0.65, 0.65);
                 m.roughnessMap = neoprenePbr.roughnessMap;
                 applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
               } else if (m.name === 'FinMat') {
+                m.roughness = Math.min(m.roughness, 0.36);
                 // Proposal 5: Fin blade whip/wave vertex flex
                 applyFinFlexShader(m, uwUniforms);
               } else {
+                m.roughness = Math.min(m.roughness, 0.52);
                 applyBeerLambertUnderwaterShader(m, uwUniforms, 0.24);
               }
             }
@@ -2983,36 +3005,17 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             : 0;
         playerDiverHandle.group.rotation.z = trimTiltRef.current * 0.34 + bankRoll + finHipSway;
 
-        // Fixed Knee Rotation Axis (X-axis up/down bend + Z-axis frog sweep; prevents leg tearing)
-        const kickSpeed = ctrl.moveForward || ctrl.moveBackward ? 7.5 : 3.2;
-        const kickAmp = ctrl.moveForward || ctrl.moveBackward
-          ? (ctrl.kickStyle === 'flutter' ? 0.44 : 0.34)
-          : 0.14;
-        const cyc = t * kickSpeed;
-        if (ctrl.kickStyle === 'frog') {
-          const bend = -0.35 - Math.sin(cyc) * kickAmp;
-          const sweep = Math.cos(cyc) * kickAmp * 0.85;
-          if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.set(bend, 0, -sweep);
-          if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.set(bend, 0, sweep);
-        } else {
-          if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.rotation.set(-0.18 + Math.sin(cyc) * kickAmp, 0, 0);
-          if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.rotation.set(-0.18 - Math.sin(cyc) * kickAmp, 0, 0);
-        }
-
-        // Proposal 2: Drysuit leg gas puffing visual cue when trapped air is high
-        const legPuff = trimTiltRef.current > 0.75 ? 1.16 : 1.0;
-        if (playerDiverHandle.kneeL) playerDiverHandle.kneeL.scale.set(legPuff, 1.0, legPuff);
-        if (playerDiverHandle.kneeR) playerDiverHandle.kneeR.scale.set(legPuff, 1.0, legPuff);
-
-        // Step 15 & 16: Breathing chest expansion + Torch-hold Arm IK
-        if (playerDiverHandle.spine) {
-          const chestExp = 1.0 + Math.sin(phys.breathPhaseRad) * 0.035;
-          playerDiverHandle.spine.scale.set(chestExp, 1.0, chestExp);
-        }
-        if (playerDiverHandle.armR) {
-          const targetArmPitch = ctrl.flashlightMode !== 'off' ? -0.45 : 0.0;
-          playerDiverHandle.armR.rotation.x += (targetArmPitch - playerDiverHandle.armR.rotation.x) * 0.14;
-        }
+        // v5.8.0: Full Biomechanical GUE/PADI 4-Phase Frog Kick + Hip-Driven Flutter Kick + Living Upper Body
+        animateDiverBiomechanics(playerDiverHandle, {
+          t,
+          phaseOffset: 0,
+          kickStyle: ctrl.kickStyle,
+          isMoving: ctrl.moveForward || ctrl.moveBackward,
+          breathPhaseRad: phys.breathPhaseRad,
+          flashlightOn: ctrl.flashlightMode !== 'off',
+          turnDir: ctrl.turnLeft ? 1 : ctrl.turnRight ? -1 : 0,
+          drysuitLegGasHigh: trimTiltRef.current > 0.75,
+        });
 
         // Keep diver locked at exact center of viewport on orbit sphere
         const orbitDist = 4.6;
@@ -3398,27 +3401,14 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
 
         const activeKick = idx === 0 ? ctrl.kickStyle : b.kickStyle;
         if (b.kneeL && b.kneeR) {
-          if (activeKick === 'frog') {
-            const cycle = t * 2.4 + b.phase;
-            const bend = -0.34 - Math.sin(cycle) * 0.26;
-            const sweep = Math.cos(cycle) * 0.28;
-            b.kneeL.rotation.set(bend, 0, -sweep);
-            b.kneeR.rotation.set(bend, 0, sweep);
-            if (b.finL && b.finR) {
-              b.finL.rotation.set(0, 0, 0);
-              b.finR.rotation.set(0, 0, 0);
-            }
-            b.group.rotation.z = 0;
-          } else {
-            const cycle = t * 6.2 + b.phase;
-            b.kneeL.rotation.set(-0.14 + Math.sin(cycle) * 0.36, 0, 0);
-            b.kneeR.rotation.set(-0.14 - Math.sin(cycle) * 0.36, 0, 0);
-            if (b.finL && b.finR) {
-              b.finL.rotation.set(0, 0, 0);
-              b.finR.rotation.set(0, 0, 0);
-            }
-            b.group.rotation.z = Math.sin(cycle) * 0.04;
-          }
+          animateDiverBiomechanics(b, {
+            t,
+            phaseOffset: b.phase,
+            kickStyle: activeKick,
+            isMoving: true,
+            flashlightOn: phys.isNightDive,
+          });
+          b.group.rotation.z = activeKick === 'flutter' ? Math.sin(t * 4.8 + b.phase) * 0.035 : 0;
         } else if (b.mixer) {
           b.mixer.update(0.016 * (activeKick === 'flutter' ? 0.85 : 0.48));
         }
@@ -3483,15 +3473,12 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         entry.handle.group.rotation.y = entry.currentYaw;
         entry.handle.group.rotation.x = -0.05;
         if (entry.handle.kneeL && entry.handle.kneeR) {
-          if (entry.kickStyle === 'frog') {
-            const cyc = t * 2.5 + entry.phase;
-            entry.handle.kneeL.rotation.set(-0.48 - Math.sin(cyc) * 0.36, 0, -Math.cos(cyc) * 0.52);
-            entry.handle.kneeR.rotation.set(-0.48 - Math.sin(cyc) * 0.36, 0, Math.cos(cyc) * 0.52);
-          } else {
-            const cyc = t * 6.8 + entry.phase;
-            entry.handle.kneeL.rotation.set(-0.28 + Math.sin(cyc) * 0.58, 0, 0);
-            entry.handle.kneeR.rotation.set(-0.28 - Math.sin(cyc) * 0.58, 0, 0);
-          }
+          animateDiverBiomechanics(entry.handle, {
+            t,
+            phaseOffset: entry.phase,
+            kickStyle: entry.kickStyle,
+            isMoving: true,
+          });
         }
       });
 

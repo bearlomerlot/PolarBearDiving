@@ -1,33 +1,33 @@
 {
-  "version": "5.7.0",
-  "buildId": "2026.12.28.1016",
-  "updatedAt": "2026-12-28T01:16:32.693Z",
+  "version": "5.8.0",
+  "buildId": "2026.12.28.1030",
+  "updatedAt": "2026-12-28T01:30:40.359Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.7.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v5.8.0/PolarBearDiving.apk",
   "changelog": [
-    "v5.7.0 水中百科圖片全面校對與響應式升級：新增 12 組專類物種攝影（鯊魚、鯨豚、小丑魚、獅子魚、海葵、章魚、海草巨藻、硨磲貝、海星海膽、海參、寶螺法螺、管蟲）解決照片錯配並改為全寬 16:9 適應螢幕比例",
-    "水下裝備商店產品圖上線：為 4 款鏡頭與 6 大裝備分類（電腦錶、蛙鞋、防寒衣、照明、安全導航、調節器）補齊高質感 AI 與 3D 棚拍產品縮圖"
+    "v5.8.0 擬真男女潛水員進化 Round 1 & 自然蛙踢引擎：全新重建 12 組男女解剖學骨架潛水員（男性倒三角寬肩短髮／女性纖腰曲線與動態馬尾、透視雙鏡片面鏡與五官、彈簧帶噴射蛙鞋與腕戴電腦錶），並與個人檔案性別連動",
+    "全新 GUE/PADI 四階段生物力學蛙踢引擎（收腿內翻 → 外展推進 → 夾水收腳 → 流線滑行停頓），徹底取代生硬正弦波踢水，同步升級臀部驅動自然自由踢"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v5.7.0 水中百科圖片全面校對與響應式升級：新增 12 組專類物種攝影（鯊魚、鯨豚、小丑魚、獅子魚、海葵、章魚、海草巨藻、硨磲貝、海星海膽、海參、寶螺法螺、管蟲）解決照片錯配並改為全寬 16:9 適應螢幕比例",
-      "水下裝備商店產品圖上線：為 4 款鏡頭與 6 大裝備分類（電腦錶、蛙鞋、防寒衣、照明、安全導航、調節器）補齊高質感 AI 與 3D 棚拍產品縮圖"
+      "v5.8.0 擬真男女潛水員進化 Round 1 & 自然蛙踢引擎：全新重建 12 組男女解剖學骨架潛水員（男性倒三角寬肩短髮／女性纖腰曲線與動態馬尾、透視雙鏡片面鏡與五官、彈簧帶噴射蛙鞋與腕戴電腦錶），並與個人檔案性別連動",
+      "全新 GUE/PADI 四階段生物力學蛙踢引擎（收腿內翻 → 外展推進 → 夾水收腳 → 流線滑行停頓），徹底取代生硬正弦波踢水，同步升級臀部驅動自然自由踢"
     ],
     "zh-CN": [
-      "v5.7.0 水下百科图片全面校对与响应式升级：新增 12 组专类物种摄影（鲨鱼、鲸豚、小丑鱼、狮子鱼、海葵、章鱼、海草巨藻、砗磲贝、海星海胆、海参、宝螺法螺、管虫）解决照片错配并改为全宽 16:9 适应屏幕比例",
-      "水下装备商店产品图上线：为 4 款镜头与 6 大装备分类补齐高质感 AI 与 3D 棚拍产品缩图"
+      "v5.8.0 拟真男女潜水员进化 Round 1 & 自然蛙踢引擎：全新重建 12 组男女解剖学骨架潜水员（男性倒三角宽肩短发／女性纤腰曲线与动态马尾、透视双镜片面镜与五官、弹簧带喷射蛙鞋与腕戴电脑表），并与个人档案性别联动",
+      "全新 GUE/PADI 四阶段生物力学蛙踢引擎（收腿内翻 → 外展推进 → 夹水收脚 → 流线滑行停顿），彻底取代生硬正弦波踢水，同步升级臀部驱动自然自由踢"
     ],
     "ja": [
-      "v5.7.0 海洋百科事典の写真総点検＆画面最適化：サメ・クマノミ・ミノカサゴ・イソギンチャク・タコ・シャコガイ・ヒトデ・ウニ・ナマコ・タカラガイ・イバラカンザシ等12種の新規写真を追加し16:9レスポンシブ表示へ刷新",
-      "ショップ器材写真を追加：全4種のレンズと6大器材カテゴリにAI＆3Dスタジオ製品写真を搭載"
+      "v5.8.0 リアル男女ダイバー進化 Round 1＆自然フロッグキック：男女の体型差（男性の逆三角形・女性のくびれと揺れるポニーテール）と透過マスク下の顔立ちを備えた12体の新解剖学モデルへ刷新しプロフィール性別と連動",
+      "GUE/PADI準拠の4フェーズ生体力学フロッグキック（引き付け→外回し推進→挟み込み→滑走グライド）を実装し自然な泳ぎを実現"
     ],
     "en": [
-      "v5.7.0 Encyclopedia Photo Audit & Responsive Framing: added 12 dedicated species photo archetypes (sharks, whales, clownfish, lionfish, anemones, octopus, kelp, giant clams, starfish/urchins, sea cucumbers, cowries, tube worms) with accurate taxonomy mapping and 16:9 responsive detail banners",
-      "Gear & Lens Shop Product Photos: added high-res AI & 3D studio product thumbnails for all 4 camera lenses and all 6 gear categories"
+      "v5.8.0 Photorealistic Male & Female Divers Round 1 + Natural Frog Kick Engine: rebuilt all 12 anatomical diver models with distinct male/female proportions, flowing female ponytail, visible face/eyes behind clear dual-lens mask, and profile gender sync",
+      "New biomechanical GUE/PADI 4-phase asymmetric Frog Kick (Load/Cock -> Power Sweep -> Squeeze Snap -> Streamlined Glide Pause) + hip-driven phase-lagged Flutter Kick"
     ],
     "fr": [
-      "v5.7.0 Audit photos de l’Encyclopédie & cadrage 16:9 : 12 nouvelles catégories photo vérifiées (requins, poissons-clowns, rascasses, anémones, poulpes, bénitiers, étoiles de mer/oursins, holothuries, porcelaines, vers spirographes) et bannière adaptative",
-      "Boutique avec photos produits : vignettes studio IA & 3D pour les 4 objectifs et les 6 catégories d’équipement"
+      "v5.8.0 Plongeurs Homme/Femme Round 1 & Frog Kick Naturel : 12 nouveaux modèles anatomiques différenciés homme/femme (visage visible sous masque transparent, queue-de-cheval animée) synchronisés avec le profil",
+      "Nouveau moteur biomécanique de Frog Kick GUE/PADI en 4 phases (armement, poussée, serrage, glisse hydrodynamique) et battement fluide depuis les hanches"
     ]
   }
 }
