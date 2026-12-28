@@ -156,7 +156,7 @@ if (wfCheck.status === 0 && (wfCheck.stdout || '').trim().length > 0) {
 run('git', ['add', '-A']);
 const diffClean = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: root, env });
 if (diffClean.status !== 0) {
-  run('git', ['commit', '-m', `Release ${tag}: drysuit BCD coupling, heavier ballast, fish head alignment, real bathymetry, 127 encyclopedia photos & diver seals/valves`]);
+  run('git', ['commit', '-m', `Release ${tag}: AAA photorealistic Blender 5.3 diver overhaul (12 variants, 8 PBR/dial textures, zero duplicate Three.js gear)`]);
 } else {
   console.log('  [INFO] No new staged changes to commit.');
 }
@@ -184,7 +184,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes v12.2.0–v12.6.0 (5-Cycle Continuous Optimization): (1) Drysuit chest inflate/deflate coupled directly into BCD air/gauge + realistic heavier drysuit ballast (6.8 kg suit lift, 11.0 kg cold preset); (2) Full GLTF bone/vertex head-axis audit fixing 180° backwards angelfish/lionfish, 90° sideways butterfly/manta/hammerhead/reef shark, plus schooling loop & passing-school velocity yaw; (3) Curated real-world bathymetry profiles & 3D terrain sculpting for 14 iconic dive sites; (4) 127 API-verified Wikipedia/Wikimedia real species photos in Encyclopedia with instant offline fallback; (5) Drysuit latex neck/wrist seals, animated Si-Tech chest & shoulder dump valves with localized bubble trails, wetsuit reflective shoulder piping, and iridescent mask-lens optics.`,
+    `AAA Photorealistic Scuba Diver Overhaul (v12.7.0 / Blender 5.3 v13c): Rebuilt all 12 male & female diver GLBs matching reference turnarounds with 8 embedded procedural PBR/dial textures, layered wet hair & valve-clearing female ponytails, angular dual-lens mask, contoured Cordura BCD vest, 22-ridge corrugated LPI hose, tucked yellow octo/torch, thigh holster, calf knife, black dive gloves, 3-segment knee pads & split-channel vented fins. Removed 375 lines of duplicate crude Three.js primitives in DiveSceneCanvas.`,
   ]);
 }
 

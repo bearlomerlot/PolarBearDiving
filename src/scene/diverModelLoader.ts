@@ -101,7 +101,7 @@ export async function createInlinedDiverInstance(
               name: cloned.name,
               color: '#bae6fd',
               transparent: true,
-              opacity: 0.18,
+              opacity: 0.16,
               roughness: 0.015,
               metalness: 0.08,
               ior: 1.54,
@@ -114,14 +114,21 @@ export async function createInlinedDiverInstance(
               depthWrite: false,
             });
           } else if (cloned.name.includes('WetsuitMat')) {
-            cloned.roughness = 0.60;
-            cloned.metalness = 0.05;
-            cloned.envMapIntensity = 1.15;
+            cloned.roughness = 0.68;
+            cloned.metalness = 0.04;
+            cloned.envMapIntensity = 1.1;
+          } else if (/(SuitPanelMat|ArmorPadMat|GloveMat)/i.test(cloned.name)) {
+            cloned.roughness = 0.68;
+            cloned.metalness = 0.04;
+            cloned.envMapIntensity = 1.05;
+          } else if (cloned.name.includes('CorduraMat')) {
+            cloned.roughness = 0.84;
+            cloned.metalness = 0.03;
           } else if (cloned.name.includes('SkinMat')) {
-            cloned.roughness = 0.36;
+            cloned.roughness = 0.40;
             cloned.metalness = 0.0;
           } else if (cloned.name.includes('HairMat')) {
-            cloned.roughness = 0.80;
+            cloned.roughness = 0.74;
           } else if (/(BCD|Wing|Harness|Strap)/i.test(cloned.name)) {
             cloned.roughness = 0.86;
             cloned.metalness = 0.04;
@@ -129,9 +136,12 @@ export async function createInlinedDiverInstance(
             cloned.roughness = 0.56;
             cloned.metalness = 0.02;
           } else if (/(Tank|Valve|Metal|Chrome|Buckle)/i.test(cloned.name)) {
-            cloned.metalness = 0.88;
-            cloned.roughness = 0.20;
-            cloned.envMapIntensity = 1.25;
+            cloned.metalness = cloned.name.includes('Tank') ? 0.82 : 0.90;
+            cloned.roughness = cloned.name.includes('Tank') ? 0.34 : 0.22;
+            cloned.envMapIntensity = cloned.name.includes('Tank') ? 1.1 : 1.25;
+          } else if (/(SPGDialFace|ComputerScreen|CompassDial|TorchLensMat)/i.test(cloned.name)) {
+            cloned.roughness = 0.14;
+            cloned.metalness = 0.05;
           }
           return cloned;
         });

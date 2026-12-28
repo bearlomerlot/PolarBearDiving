@@ -2382,447 +2382,72 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const _midRimCol = new THREE.Color('#0ea5e9');
     const _deepRimCol = new THREE.Color('#1e40af');
 
-    // Shared GUE/DIR Kit + Photorealistic Wet Material Enhancer (used for BOTH player & buddy divers!)
+    // AAA Blender v13 Shader Enhancer & Native Node Binder (zero duplicate bolted-on Three.js primitives!)
     const enhanceDiverVisuals = (
       h: DiverInstanceHandle,
       finLoadU: { value: number },
       suitPbr?: PbrTextureSet
     ) => {
       const activeSuitPbr = suitPbr ?? neoprenePbr;
+      let spgDialMat: THREE.MeshStandardMaterial | undefined;
+      let compFaceMat: THREE.MeshStandardMaterial | undefined;
+      let torchLensMat: THREE.MeshStandardMaterial | undefined;
+
       h.group.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const m = (child as THREE.Mesh).material;
           if (m instanceof THREE.MeshStandardMaterial) {
             if (m.name.includes('MaskGlassMat')) {
               m.transparent = true;
-              m.opacity = 0.14;
-              m.roughness = 0.02;
+              m.opacity = 0.16;
+              m.roughness = 0.015;
               m.depthWrite = false;
             } else if (m.name.includes('WetsuitMat')) {
-              m.color.set('#ffffff');
-              m.map = activeSuitPbr.map;
-              m.roughness = 0.60;
+              // Keep custom shop patterns when supplied, while preserving Beer-Lambert + wet-neoprene dual-lobe sheen
+              if (suitPbr) {
+                m.color.set('#ffffff');
+                m.map = activeSuitPbr.map;
+                m.normalMap = activeSuitPbr.normalMap;
+                m.normalScale.set(0.68, 0.68);
+                m.roughnessMap = activeSuitPbr.roughnessMap;
+              }
+              m.roughness = 0.66;
               m.metalness = 0.04;
-              m.normalMap = activeSuitPbr.normalMap;
-              m.normalScale.set(0.75, 0.75);
-              m.roughnessMap = activeSuitPbr.roughnessMap;
-              // Update 17/20 + Cycle 3: Enable live rippling underwater sun caustics & wet neoprene dual-lobe sheen
-              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.34, 0.24, 0.34);
+              applyBeerLambertUnderwaterShader(m, uwUniforms, 0.34, 0.22, 0.32);
             } else if (m.name === 'SkinMat') {
-              m.roughness = 0.36;
+              m.roughness = 0.40;
               applyBeerLambertUnderwaterShader(m, uwUniforms, 0.28, 0.18, 0.28, true);
-            } else if (m.name === 'FinMat') {
-              m.roughness = Math.min(m.roughness, 0.28);
+            } else if (m.name === 'FinMat' || m.name === 'FinAccentMat') {
+              m.roughness = Math.min(m.roughness, 0.34);
               m.metalness = Math.max(m.metalness, 0.06);
               applyFinFlexShader(m, uwUniforms, finLoadU);
+            } else if (m.name.includes('SPGDialFace')) {
+              spgDialMat = m;
+              m.emissive.set('#38bdf8');
+              m.emissiveIntensity = 0.24;
+            } else if (m.name.includes('ComputerScreen')) {
+              compFaceMat = m;
+              m.emissiveIntensity = 0.85;
+            } else if (m.name.includes('TorchLensMat')) {
+              torchLensMat = m;
+              m.emissive.set('#fde047');
+              m.emissiveIntensity = 0.14;
             } else {
-              m.roughness = Math.min(m.roughness, 0.46);
+              m.roughness = Math.max(0.20, Math.min(m.roughness, 0.84));
               applyBeerLambertUnderwaterShader(m, uwUniforms, 0.26, 0.0, 0.16);
             }
           }
         }
       });
-      // Bone-parented wrist OLED dive computer with silicone strap & titanium bezel
-      if (h.armL) {
-        const compGrp = new THREE.Group();
-        const wristStrap = new THREE.Mesh(
-          new THREE.TorusGeometry(0.032, 0.006, 8, 16),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.62, metalness: 0.04 })
-        );
-        wristStrap.rotation.y = Math.PI / 2;
-        wristStrap.position.set(0, -0.022, 0);
-        const compCase = new THREE.Mesh(
-          new THREE.BoxGeometry(0.038, 0.012, 0.046),
-          new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.28 })
-        );
-        const compFaceMat = new THREE.MeshStandardMaterial({
-          color: '#0891b2',
-          emissive: '#22d3ee',
-          emissiveIntensity: 0.86,
-          roughness: 0.14,
-          metalness: 0.15,
-        });
-        const compFace = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.028, 0.034),
-          compFaceMat
-        );
-        compFace.rotation.x = -Math.PI / 2;
-        compFace.position.set(0, 0.0066, 0);
-        compGrp.add(wristStrap, compCase, compFace);
-        compGrp.position.set(0.0, -0.02, 0.24);
-        h.armL.add(compGrp);
-        h.group.userData.compFaceMat = compFaceMat;
-      }
-      // Bone-parented sleek anodized handheld dive torch with Goodman bracket & knurled bezel
-      const torchLensMat = new THREE.MeshStandardMaterial({
-        color: '#fef08a',
-        emissive: '#fbbf24',
-        emissiveIntensity: 0.08,
-        roughness: 0.12,
-      });
-      if (h.armR) {
-        const torchGrp = new THREE.Group();
-        const torchBody = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.012, 0.014, 0.10, 12),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.82, roughness: 0.24 })
-        );
-        torchBody.rotation.x = Math.PI / 2;
-        const torchBezel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0145, 0.0145, 0.014, 12),
-          new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.90, roughness: 0.20 })
-        );
-        torchBezel.rotation.x = Math.PI / 2;
-        torchBezel.position.set(0, 0, -0.048);
-        const goodmanBracket = new THREE.Mesh(
-          new THREE.BoxGeometry(0.032, 0.006, 0.048),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.65, roughness: 0.35 })
-        );
-        goodmanBracket.position.set(0, -0.015, 0.004);
-        const torchLens = new THREE.Mesh(new THREE.CircleGeometry(0.0115, 12), torchLensMat);
-        torchLens.rotation.y = Math.PI;
-        torchLens.position.set(0, 0, -0.056);
-        torchGrp.add(torchBody, torchBezel, goodmanBracket, torchLens);
-        torchGrp.position.set(0.0, -0.02, 0.28);
-        h.armR.add(torchGrp);
-      }
-      // Bone-parented Submersible Pressure Gauge (SPG) clipped flush to left hip D-ring on Spine
-      if (h.spine) {
-        const spgGrp = new THREE.Group();
-        const spgBoot = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.027, 0.027, 0.011, 14),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.64, metalness: 0.05 })
-        );
-        const spgBezel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.024, 0.024, 0.012, 14),
-          new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.22 })
-        );
-        spgBezel.position.y = 0.001;
-        const spgDialMat = new THREE.MeshStandardMaterial({
-          color: '#ecfeff',
-          emissive: '#38bdf8',
-          emissiveIntensity: 0.34,
-          roughness: 0.18,
-        });
-        const spgDial = new THREE.Mesh(
-          new THREE.CircleGeometry(0.020, 14),
-          spgDialMat
-        );
-        spgDial.rotation.x = -Math.PI / 2;
-        spgDial.position.y = 0.0078;
-        spgGrp.add(spgBoot, spgBezel, spgDial);
-        spgGrp.position.set(-0.16, -0.04, 0.14);
-        spgGrp.rotation.set(0.45, 0.25, -0.35);
-        h.spine.add(spgGrp);
-        h.group.userData.spgDialMat = spgDialMat;
 
-        // DIN Tank Valve & 1st-Stage Regulator Turret (Update 3/20)
-        const chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
-        const rubberMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.05 });
-        const valveGrp = new THREE.Group();
-        const valveNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.042, 10), chromeMat);
-        const handWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 10), rubberMat);
-        handWheel.rotation.z = Math.PI / 2;
-        handWheel.position.set(0.028, 0.01, 0);
-        const firstStage = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.032, 10), chromeMat);
-        firstStage.position.set(0, 0.014, -0.016);
-        valveGrp.add(valveNeck, handWheel, firstStage);
-        valveGrp.position.set(0, 0.16, 0.17);
-        h.spine.add(valveGrp);
-
-        // Snug Left-Shoulder Corrugated BCD Inflator Hose & LPI Mouthpiece (Update 3/20)
-        const lpiCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.10, 0.15, 0.14),
-          new THREE.Vector3(-0.135, 0.165, 0.02),
-          new THREE.Vector3(-0.145, 0.11, -0.09),
-          new THREE.Vector3(-0.135, 0.03, -0.145),
-        ]);
-        const lpiHose = new THREE.Mesh(new THREE.TubeGeometry(lpiCurve, 16, 0.0115, 8, false), rubberMat);
-        const lpiHead = new THREE.Mesh(
-          new THREE.BoxGeometry(0.018, 0.044, 0.018),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.56, metalness: 0.18 })
-        );
-        lpiHead.position.set(-0.135, 0.015, -0.148);
-        h.spine.add(lpiHose, lpiHead);
-        h.group.userData.lpiHeadNode = lpiHead;
-
-        // Update 11/20: Back-Zip Spine Neoprene Flap, Neck Collar Seal & Trailing Zipper Pull Lanyard
-        const neoDetailMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.70, metalness: 0.04 });
-        const backZipFlap = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.24, 0.008), neoDetailMat);
-        backZipFlap.position.set(0, 0.02, 0.095);
-        const neckSeal = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 18), neoDetailMat);
-        neckSeal.rotation.x = Math.PI / 2;
-        neckSeal.position.set(0, 0.145, -0.008);
-        const zipLanyard = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.11, 6), rubberMat);
-        zipLanyard.position.set(0, -0.06, 0.102);
-        const zipTHandle = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.007, 0.007), rubberMat);
-        zipTHandle.position.set(0, -0.116, 0.102);
-        h.spine.add(backZipFlap, neckSeal, zipLanyard, zipTHandle);
-
-        // Update 13/20: Sculpted Donut Wing Bladder, Tank Bottom Boot & Hydro-Inspection Neck Collar
-        const wingBladderMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.86, metalness: 0.05 });
-        const wingBladder = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.032, 10, 20), wingBladderMat);
-        wingBladder.scale.set(1.05, 1.38, 0.52);
-        wingBladder.position.set(0, 0.0, 0.115);
-        const tankBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.090, 0.068, 16), rubberMat);
-        tankBoot.position.set(0, -0.22, 0.16);
-        const hydroCollar = new THREE.Mesh(
-          new THREE.TorusGeometry(0.032, 0.0045, 6, 14),
-          new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.36, metalness: 0.25 })
-        );
-        hydroCollar.rotation.x = Math.PI / 2;
-        hydroCollar.position.set(0, 0.14, 0.16);
-        h.spine.add(wingBladder, tankBoot, hydroCollar);
-        h.group.userData.wingBladderMesh = wingBladder;
-
-        // Update 14/20: Brushed 316L Stainless Backplate Spine, Wing-Bolt Studs, High-Vis Tank Shoulder Band & DIR Crotch-Strap D-Ring
-        const backplate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.29, 0.010), chromeMat);
-        backplate.position.set(0, 0.01, 0.098);
-        const boltTop = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.016, 8), chromeMat);
-        boltTop.rotation.x = Math.PI / 2;
-        boltTop.position.set(0, 0.08, 0.106);
-        const boltBot = boltTop.clone();
-        boltBot.position.set(0, -0.06, 0.106);
-        const tankShoulderBand = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.086, 0.087, 0.034, 16),
-          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.18 })
-        );
-        tankShoulderBand.position.set(0, 0.095, 0.16);
-        const crotchDRing = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0028, 6, 14), chromeMat);
-        crotchDRing.position.set(0, -0.145, -0.115);
-        h.spine.add(backplate, boltTop, boltBot, tankShoulderBand, crotchDRing);
-
-        // Waist Quick-Release Weight Belt Buckle & Twin Cordura Trim Pockets (Update 3/20)
-        const waistBuckle = new THREE.Mesh(
-          new THREE.BoxGeometry(0.054, 0.036, 0.010),
-          chromeMat
-        );
-        waistBuckle.position.set(0, -0.10, -0.13);
-        const corduraMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.86, metalness: 0.04 });
-        const pocketGeo = new THREE.BoxGeometry(0.042, 0.068, 0.088);
-        const pocketL = new THREE.Mesh(pocketGeo, corduraMat);
-        pocketL.position.set(-0.145, -0.08, 0.03);
-        const pocketR = new THREE.Mesh(pocketGeo, corduraMat);
-        pocketR.position.set(0.145, -0.08, 0.03);
-        h.spine.add(waistBuckle, pocketL, pocketR);
-      }
-      // Bone-parented compact regulator second-stage purge cap locked to RegulatorMouth
-      if (h.regMouth) {
-        const regGrp = new THREE.Group();
-        const regCap = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.022, 0.024, 0.014, 12),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.48, metalness: 0.18 })
-        );
-        regCap.rotation.x = Math.PI / 2;
-        const purgeRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.012, 0.0022, 6, 14),
-          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35, metalness: 0.25 })
-        );
-        purgeRing.position.set(0, 0, -0.008);
-        regGrp.add(regCap, purgeRing);
-        // Update 12/20: Regulator Exhaust Tee Whiskers & Chrome 360° Hose Swivel Collar
-        const exhaustTee = new THREE.Mesh(
-          new THREE.BoxGeometry(0.056, 0.014, 0.016),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.56, metalness: 0.12 })
-        );
-        exhaustTee.position.set(0, -0.006, -0.004);
-        const swivelCollar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.007, 0.007, 0.018, 8),
-          new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 })
-        );
-        swivelCollar.rotation.z = Math.PI / 2;
-        swivelCollar.position.set(0.026, -0.002, -0.002);
-        regGrp.add(exhaustTee, swivelCollar);
-        h.regMouth.add(regGrp);
-      }
-      // Update 12/20: Glideskin Wetsuit Wrist Cuff Seals on Both Forearms
-      const wristCuffMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.50, metalness: 0.04 });
-      [h.armL, h.armR].forEach((armBone) => {
-        if (!armBone) return;
-        const wristCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.036, 12), wristCuffMat);
-        wristCuff.rotation.x = Math.PI / 2;
-        wristCuff.position.set(0, -0.004, 0.225);
-        armBone.add(wristCuff);
-      });
-      // Cycle 1 (v11.9.0): Removed rigid dark fin side-rail/vent bars (did not bend with applyFinFlexShader, causing erroneous black lines on blades)
-      // Bone-parented primary LP hose, HP SPG hose & right-chest yellow octopus (Update 4/20)
-      if (h.spine) {
-        const hoseMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.05 });
-        const lpCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.02, 0.17, 0.15),
-          new THREE.Vector3(0.13, 0.16, 0.04),
-          new THREE.Vector3(0.11, 0.11, -0.09),
-          new THREE.Vector3(0.06, 0.07, -0.18),
-        ]);
-        const lpHose = new THREE.Mesh(new THREE.TubeGeometry(lpCurve, 16, 0.0068, 7, false), hoseMat);
-        const hpCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.02, 0.16, 0.15),
-          new THREE.Vector3(-0.14, 0.11, 0.17),
-          new THREE.Vector3(-0.16, 0.03, 0.16),
-          new THREE.Vector3(-0.16, -0.04, 0.14),
-        ]);
-        const hpHose = new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 14, 0.0056, 7, false), hoseMat);
-        const octoGrp = new THREE.Group();
-        const octoBody = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.024, 0.024, 0.015, 12),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.50, metalness: 0.18 })
-        );
-        octoBody.rotation.x = Math.PI / 2;
-        const octoCover = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.019, 0.019, 0.005, 12),
-          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.22 })
-        );
-        octoCover.rotation.x = Math.PI / 2;
-        octoCover.position.set(0, 0, -0.009);
-        octoGrp.add(octoBody, octoCover);
-        octoGrp.position.set(0.10, 0.04, -0.14);
-        h.spine.add(lpHose, hpHose, octoGrp);
-      }
-      // Bone-parented matte silicone rear mask strap (Update 4/20) + low-volume mask frame rim & nose pocket (Update 8/20)
-      if (h.head) {
-        const siliconeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.04 });
-        const maskStrap = new THREE.Mesh(
-          new THREE.TorusGeometry(0.095, 0.009, 6, 16, Math.PI * 1.15),
-          siliconeMat
-        );
-        maskStrap.position.set(0, 0.01, 0.01);
-        maskStrap.rotation.set(Math.PI / 2, 0, -Math.PI * 0.075);
-        const maskFrameRim = new THREE.Mesh(
-          new THREE.TorusGeometry(0.052, 0.0065, 6, 18),
-          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.28 })
-        );
-        maskFrameRim.scale.set(1.22, 0.68, 0.65);
-        maskFrameRim.position.set(0, 0.018, -0.088);
-        const nosePocket = new THREE.Mesh(
-          new THREE.ConeGeometry(0.016, 0.028, 8),
-          siliconeMat
-        );
-        nosePocket.rotation.x = -Math.PI * 0.35;
-        nosePocket.position.set(0, -0.004, -0.098);
-        h.head.add(maskStrap, maskFrameRim, nosePocket);
-      }
-      // Update 5/20: GUE/DIR Tank Cam-Bands, Stainless Cam Buckles & Harness D-Rings on Spine
-      if (h.spine) {
-        const camBandMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.88, metalness: 0.04 });
-        const buckleMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
-        [0.06, -0.08].forEach((bandY) => {
-          const band = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0085, 6, 20), camBandMat);
-          band.rotation.x = Math.PI / 2;
-          band.position.set(0, bandY, 0.16);
-          const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.022, 0.010), buckleMat);
-          buckle.position.set(0, bandY, 0.245);
-          h.spine!.add(band, buckle);
-        });
-        const dRingGeo = new THREE.TorusGeometry(0.016, 0.0028, 6, 14);
-        const dChestL = new THREE.Mesh(dRingGeo, buckleMat);
-        dChestL.position.set(-0.105, 0.075, -0.132);
-        const dChestR = new THREE.Mesh(dRingGeo, buckleMat);
-        dChestR.position.set(0.105, 0.075, -0.132);
-        const dWaistL = new THREE.Mesh(dRingGeo, buckleMat);
-        dWaistL.position.set(-0.155, -0.075, -0.045);
-        dWaistL.rotation.y = Math.PI / 2;
-        h.spine.add(dChestL, dChestR, dWaistL);
-
-        // Update 7/20: Right-Shoulder BCD Over-Pressure Dump Cord + Toggle Ball & Rear-Left Compact Rolled Orange DSMB + Spool
-        const dumpGrp = new THREE.Group();
-        const dumpCord = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0022, 0.0022, 0.075, 6),
-          new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 })
-        );
-        const dumpBall = new THREE.Mesh(
-          new THREE.SphereGeometry(0.011, 10, 8),
-          new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.42, metalness: 0.08 })
-        );
-        dumpBall.position.y = -0.042;
-        dumpGrp.add(dumpCord, dumpBall);
-        dumpGrp.position.set(0.13, 0.06, -0.125);
-        const dsmbRoll = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.022, 0.022, 0.13, 10),
-          new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.56, metalness: 0.04 })
-        );
-        dsmbRoll.rotation.z = Math.PI / 2.2;
-        dsmbRoll.position.set(-0.14, -0.10, 0.165);
-        const fingerSpool = new THREE.Mesh(
-          new THREE.TorusGeometry(0.020, 0.007, 6, 14),
-          new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.24 })
-        );
-        fingerSpool.rotation.x = Math.PI / 2.4;
-        fingerSpool.position.set(-0.185, -0.10, 0.162);
-        h.spine.add(dumpGrp, dsmbRoll, fingerSpool);
-      }
-      // Update 6/20: Stainless Steel Fin Spring Straps, Heel Pull Tabs & Neoprene Bootie Cuffs
-      const bootieMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.04 });
-      const springMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 });
-      const tabMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.62, metalness: 0.08 });
-      [h.ankleL, h.ankleR].forEach((ankleBone) => {
-        if (!ankleBone) return;
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.042, 12), bootieMat);
-        cuff.position.set(0, 0.036, 0);
-        const springStrap = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0055, 6, 16, Math.PI * 1.12), springMat);
-        springStrap.rotation.set(Math.PI / 2, 0, Math.PI * 0.94);
-        springStrap.position.set(0, -0.012, 0.026);
-        const heelTab = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.010), tabMat);
-        heelTab.position.set(0, -0.012, 0.076);
-        ankleBone.add(cuff, springStrap, heelTab);
-      });
-      // Update 7/20: Right-Wrist Oil-Filled Dive Compass Pod
-      if (h.armR) {
-        const compassGrp = new THREE.Group();
-        const compassBezel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.022, 0.023, 0.012, 14),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45, metalness: 0.35 })
-        );
-        const compassDial = new THREE.Mesh(
-          new THREE.CircleGeometry(0.0175, 14),
-          new THREE.MeshStandardMaterial({ color: '#cffafe', emissive: '#67e8f9', emissiveIntensity: 0.35, roughness: 0.16 })
-        );
-        compassDial.rotation.x = -Math.PI / 2;
-        compassDial.position.y = 0.0066;
-        const northNeedle = new THREE.Mesh(
-          new THREE.BoxGeometry(0.004, 0.002, 0.015),
-          new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.25 })
-        );
-        northNeedle.position.set(0, 0.0076, -0.004);
-        compassGrp.add(compassBezel, compassDial, northNeedle);
-        compassGrp.position.set(0.0, 0.02, 0.21);
-        h.armR.add(compassGrp);
-      }
-      // Update 8/20: Matte Kevlar Neoprene Knee Pads & Inner-Calf Titanium Line-Cutter Sheath
-      const kevlarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.88, metalness: 0.04 });
-      [h.kneeL, h.kneeR].forEach((kneeBone) => {
-        if (!kneeBone) return;
-        const kneePad = new THREE.Mesh(
-          new THREE.SphereGeometry(0.056, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-          kevlarMat
-        );
-        kneePad.scale.set(0.86, 1.35, 0.42);
-        kneePad.rotation.x = -Math.PI / 2;
-        kneePad.position.set(0, -0.02, -0.052);
-        kneeBone.add(kneePad);
-      });
-      if (h.kneeL) {
-        const sheathGrp = new THREE.Group();
-        const sheathBody = new THREE.Mesh(
-          new THREE.BoxGeometry(0.014, 0.105, 0.026),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.58, metalness: 0.18 })
-        );
-        const tiPommel = new THREE.Mesh(
-          new THREE.BoxGeometry(0.012, 0.026, 0.022),
-          new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.22 })
-        );
-        tiPommel.position.y = 0.062;
-        const calfStrapTop = new THREE.Mesh(
-          new THREE.TorusGeometry(0.048, 0.004, 6, 14),
-          new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 })
-        );
-        calfStrapTop.rotation.x = Math.PI / 2;
-        calfStrapTop.position.set(-0.046, 0.028, 0);
-        const calfStrapBot = calfStrapTop.clone();
-        calfStrapBot.position.y = -0.028;
-        sheathGrp.add(sheathBody, tiPommel, calfStrapTop, calfStrapBot);
-        sheathGrp.position.set(0.052, -0.14, 0.0);
-        h.kneeL.add(sheathGrp);
-      }
-      h.group.userData.torchLensMat = torchLensMat;
+      // Bind live runtime animation & telemetry hooks directly to sculpted AAA Blender nodes
+      const bcdWingNode = h.group.getObjectByName('BCD_Donut_Wing');
+      if (bcdWingNode) h.group.userData.wingBladderMesh = bcdWingNode;
+      const lpiNode = h.group.getObjectByName('LPI_Head');
+      if (lpiNode) h.group.userData.lpiHeadNode = lpiNode;
+      if (spgDialMat) h.group.userData.spgDialMat = spgDialMat;
+      if (compFaceMat) h.group.userData.compFaceMat = compFaceMat;
+      if (torchLensMat) h.group.userData.torchLensMat = torchLensMat;
     };
 
     // 3D Buddy Divers loaded from Base64-inlined diver.glb (assigned Frog or Flutter kick)
@@ -2855,7 +2480,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (cancelled) return;
         const finLoadU = { value: 0 };
         const bSpec = buddyPatternPalette[i % buddyPatternPalette.length];
-        enhanceDiverVisuals(handle, finLoadU, getSuitPatternPbr(bSpec.pattern, bSpec.hex));
+        enhanceDiverVisuals(
+          handle,
+          finLoadU,
+          bSpec.pattern === 'pro-panel' ? undefined : getSuitPatternPbr(bSpec.pattern, bSpec.hex)
+        );
         // Start buddy nearby in the water so they are visible, then wander freely
         handle.group.position.set(
           offsetX,
@@ -3227,7 +2856,11 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
       .then((h: DiverInstanceHandle) => {
         if (cancelled) return;
         h.group.visible = false;
-        enhanceDiverVisuals(h, playerFinLoadUniform, getSuitPatternPbr(wetsuitPattern, wetsuitColorHex));
+        enhanceDiverVisuals(
+          h,
+          playerFinLoadUniform,
+          wetsuitPattern === 'pro-panel' ? undefined : getSuitPatternPbr(wetsuitPattern, wetsuitColorHex)
+        );
 
         // Bone-parented shop gear attached flush to diver Spine/tank valve
         const eq = equippedGearSetRef.current;
