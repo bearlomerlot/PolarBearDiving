@@ -69,6 +69,8 @@ export interface DiverAnimParams {
   allowComputerGlance?: boolean;
   activeSignalId?: string | null;
   activeSignalAgeSec?: number;
+  isAdjustingBcd?: boolean;
+  equalizeAgeSec?: number;
 }
 
 export interface DiverAnimTelemetry {
@@ -122,7 +124,16 @@ export function animateDiverBiomechanics(
     allowComputerGlance = false,
     activeSignalId = null,
     activeSignalAgeSec = 99,
+    isAdjustingBcd = false,
+    equalizeAgeSec = 99,
   } = params;
+
+  // Update 18/20: LPI inflator-hold reach & Valsalva ear-equalization gesture envelopes
+  const bcdReachBlend = isAdjustingBcd && !dpvEnabled ? 0.92 : 0;
+  const eqBlend =
+    equalizeAgeSec >= 0 && equalizeAgeSec <= 1.2
+      ? smoothstep(0.0, 0.22, equalizeAgeSec) * (1.0 - smoothstep(0.82, 1.2, equalizeAgeSec))
+      : 0;
 
   const lowAirStress = tankPressureBar < 60 ? clamp01((60 - tankPressureBar) / 35) : 0;
   const breathAmpMult = 1.0 + lowAirStress * 0.48;
@@ -440,6 +451,7 @@ export function animateDiverBiomechanics(
     const breathPitch = Math.sin(breathPhaseRad) * 0.024 * breathAmpMult;
     handle.spine.scale.set(chestExp, 1.0, chestExp);
     handle.spine.rotation.x = strokePitchMicro + breathPitch;
+    handle.spine.rotation.y = pelvicRollRad * 0.45;
     handle.spine.rotation.z = -turn * 0.085 - pelvicRollRad * 0.65;
   }
 
@@ -454,7 +466,7 @@ export function animateDiverBiomechanics(
         ? Math.min(0.22, -verticalVelocityMs * 0.22)
         : 0;
     const breathNod = Math.sin(breathPhaseRad) * 0.018 * breathAmpMult;
-    const targetPitch = -0.14 + backWatch + ascentLookUp + breathNod - glanceGate * 0.20 + spgHeadPitch + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
+    const targetPitch = -0.14 + backWatch + ascentLookUp + breathNod - glanceGate * 0.20 + spgHeadPitch + eqBlend * 0.10 + lookPitchRad * 0.32 + Math.sin(t * 0.65 + phaseOffset * 1.3) * 0.045;
     st.headYawSmooth += (targetYaw - st.headYawSmooth) * Math.min(1, dt * 4.0);
     st.headPitchSmooth += (targetPitch - st.headPitchSmooth) * Math.min(1, dt * 4.0);
     handle.head.rotation.x = st.headPitchSmooth;
@@ -496,10 +508,12 @@ export function animateDiverBiomechanics(
       const spgReachX = spgGlanceGate * -0.34;
       const spgReachZ = spgGlanceGate * 0.22;
       const baseTargetL = armFloat - turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop - glanceGate * 0.38 + spgReachX + surgeTuck;
-      const targetL = isAirSig && sigBlend > 0 ? lerp(baseTargetL, -0.52, sigBlend) : baseTargetL;
+      const sigTargetL = isAirSig && sigBlend > 0 ? lerp(baseTargetL, -0.52, sigBlend) : baseTargetL;
+      const targetL = bcdReachBlend > 0 ? lerp(sigTargetL, -0.62, bcdReachBlend) : sigTargetL;
       const baseZL = -0.04 - genderArmSpread - scullSpread + glanceGate * 0.24 + spgReachZ + Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 - descentTuck;
-      handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.0);
-      handle.armL.rotation.z = isAirSig && sigBlend > 0 ? lerp(baseZL, 0.34, sigBlend) : baseZL;
+      const sigZL = isAirSig && sigBlend > 0 ? lerp(baseZL, 0.34, sigBlend) : baseZL;
+      handle.armL.rotation.x += (targetL - handle.armL.rotation.x) * Math.min(1, dt * 6.5);
+      handle.armL.rotation.z = bcdReachBlend > 0 ? lerp(sigZL, 0.32, bcdReachBlend) : sigZL;
     }
     if (handle.armR) {
       const torchSweep = inLowVis ? 0.22 : 0.16;
@@ -508,10 +522,12 @@ export function animateDiverBiomechanics(
         ? -0.44 + lookPitchRad * 0.42 + exhaleShoulderDrop * 0.5
         : armFloat + turn * 0.04 + (isReversing ? -0.14 * amp : 0) + camHold + exhaleShoulderDrop + surgeTuck;
       const sigPitchR = isAirSig ? -0.45 : isDownSig ? -0.38 : isLookOrDangerSig ? -0.62 : -0.72;
-      const targetArmPitch = sigBlend > 0 ? lerp(baseTargetArmPitch, sigPitchR, sigBlend) : baseTargetArmPitch;
+      const sigTargetR = sigBlend > 0 ? lerp(baseTargetArmPitch, sigPitchR, sigBlend) : baseTargetArmPitch;
+      const targetArmPitch = eqBlend > 0 ? lerp(sigTargetR, -0.82, eqBlend) : sigTargetR;
       const sigYawR = isLookOrDangerSig ? Math.sin(t * 5.0) * 0.24 : 0;
       const baseZR = 0.04 + genderArmSpread + scullSpread - Math.cos(t * 0.8 + phaseOffset) * 0.02 + turn * 0.04 + descentTuck;
-      const targetZR = sigBlend > 0 ? lerp(baseZR, isAirSig ? -0.22 : -0.24, sigBlend) : baseZR;
+      const sigZR = sigBlend > 0 ? lerp(baseZR, isAirSig ? -0.22 : -0.24, sigBlend) : baseZR;
+      const targetZR = eqBlend > 0 ? lerp(sigZR, -0.34, eqBlend) : sigZR;
       handle.armR.rotation.x += (targetArmPitch - handle.armR.rotation.x) * Math.min(1, dt * 7.5);
       handle.armR.rotation.y += ((sigBlend > 0 ? sigYawR : torchScanYaw) - handle.armR.rotation.y) * Math.min(1, dt * 6.0);
       handle.armR.rotation.z = targetZR;

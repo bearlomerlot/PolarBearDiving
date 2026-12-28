@@ -1,33 +1,33 @@
 {
-  "version": "10.8.0",
-  "buildId": "2026.12.28.2051",
-  "updatedAt": "2026-12-28T11:51:49.375Z",
+  "version": "11.8.0",
+  "buildId": "2026.12.28.2100",
+  "updatedAt": "2026-12-28T12:00:46.605Z",
   "webUrl": "https://bearlomerlot.github.io/PolarBearDiving/",
-  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v10.8.0/PolarBearDiving.apk",
+  "apkUrl": "https://github.com/bearlomerlot/PolarBearDiving/releases/download/v11.8.0/PolarBearDiving.apk",
   "changelog": [
-    "v10.8.0（第 5/20–10/20 輪進化里程碑）：全面補齊潛水員真實裝備細節——雙氣瓶束帶與不鏽鋼扣具／3 組 D 型環、不鏽鋼蛙鞋彈簧後跟帶與防滑套鞋領口、右肩排氣拉繩紅球／後腰捲收式橘色象拔＋鋁合金線輪／右手腕指北針、克夫勒護膝／左小腿鈦合金割線刀鞘／低容積面鏡框鼻袋；第三人稱潛水員支援即時手勢動作（OK／殘壓／上下／警戒）並動態連動 SPG 殘壓錶發光色彩（藍→黃→紅脈衝）與 OLED 電腦錶夜潛亮度",
-    "完成全 App 5 語系深度在地化（第 12 項完成）：新增 worldMapI18n.ts 覆蓋全部 51 國與 207+ 潛點之名稱／季節／海域／特色翻譯，新增 shopGearI18n.ts 翻譯全部商店裝備與動態能力標籤，補齊全部 19 個內建 3D 潛點之日／英／法／簡中翻譯與殘留系統提示"
+    "v11.8.0（20/20 輪潛水員擬真終極里程碑圓滿完成！）：完成第 11/20–20/20 輪細節——防寒衣雙針鎖縫車線 PBR 紋理與背拉鍊領封、Glideskin 手腕封口／調節器排氣口鬍鬚與 360° 旋轉接頭、可隨 BCD 氣量即時膨脹的環形氣囊 (Donut Wing) 與氣瓶底靴／水檢頸環、316L 不鏽鋼背板脊椎與雙蝶翼螺絲、蛙鞋側翼導流肋條",
+    "乾衣充排氣閥／腰掛主燈電池罐／流鉤／手寫板與商店裝備即時連動；開啟潛水員肩背動態水波焦散與面鏡高透折射玻璃；新增 LPI 充排氣伸手動作、捏鼻耳壓平衡手勢 (Valsalva)、AI 潛伴即時手勢回覆、LPI 排氣口精準氣泡流與隨深度色溫漸層的電影級三點光影"
   ],
   "changelogByLang": {
     "zh-TW": [
-      "v10.8.0（第 5/20–10/20 輪進化里程碑）：全面補齊潛水員真實裝備細節——雙氣瓶束帶與不鏽鋼扣具／3 組 D 型環、不鏽鋼蛙鞋彈簧後跟帶與防滑套鞋領口、右肩排氣拉繩紅球／後腰捲收式橘色象拔＋鋁合金線輪／右手腕指北針、克夫勒護膝／左小腿鈦合金割線刀鞘／低容積面鏡框鼻袋；第三人稱潛水員支援即時手勢動作（OK／殘壓／上下／警戒）並動態連動 SPG 殘壓錶發光色彩（藍→黃→紅脈衝）與 OLED 電腦錶夜潛亮度",
-      "完成全 App 5 語系深度在地化（第 12 項完成）：新增 worldMapI18n.ts 覆蓋全部 51 國與 207+ 潛點之名稱／季節／海域／特色翻譯，新增 shopGearI18n.ts 翻譯全部商店裝備與動態能力標籤，補齊全部 19 個內建 3D 潛點之日／英／法／簡中翻譯與殘留系統提示"
+      "v11.8.0（20/20 輪潛水員擬真終極里程碑圓滿完成！）：完成第 11/20–20/20 輪細節——防寒衣雙針鎖縫車線 PBR 紋理與背拉鍊領封、Glideskin 手腕封口／調節器排氣口鬍鬚與 360° 旋轉接頭、可隨 BCD 氣量即時膨脹的環形氣囊 (Donut Wing) 與氣瓶底靴／水檢頸環、316L 不鏽鋼背板脊椎與雙蝶翼螺絲、蛙鞋側翼導流肋條",
+      "乾衣充排氣閥／腰掛主燈電池罐／流鉤／手寫板與商店裝備即時連動；開啟潛水員肩背動態水波焦散與面鏡高透折射玻璃；新增 LPI 充排氣伸手動作、捏鼻耳壓平衡手勢 (Valsalva)、AI 潛伴即時手勢回覆、LPI 排氣口精準氣泡流與隨深度色溫漸層的電影級三點光影"
     ],
     "zh-CN": [
-      "v10.8.0（第 5/20–10/20 轮进化里程碑）：全面补齐潜水员真实装备细节——双气瓶束带与不锈钢扣具／3 组 D 型环、不锈钢脚蹼弹簧后跟带与套鞋领口、右肩排气拉绳红球／后腰卷收式橘色象拔＋铝合金线轮／右手腕指北针、凯夫拉护膝／左小腿钛合金割线刀鞘／低容积面镜框鼻袋；第三人称潜水员支持即时手势动作（OK／残压／上下／警戒）并动态联动 SPG 残压表发光色彩（蓝→黄→红脉冲）与 OLED 电脑表夜潜亮度",
-      "完成全 App 5 语系深度本地化（第 12 项完成）：新增 worldMapI18n.ts 覆盖全部 51 国与 207+ 潜点之名称／季节／海域／特色翻译，新增 shopGearI18n.ts 翻译全部商店装备与动态能力标签，补齐全部 19 个内置 3D 潜点之日／英／法／简中翻译与残留系统提示"
+      "v11.8.0（20/20 轮潜水员拟真终极里程碑圆满完成！）：完成第 11/20–20/20 轮细节——防寒衣双针锁缝车线 PBR 纹理与背拉链领封、Glideskin 手腕封口／调节器排气口胡须与 360° 旋转接头、可随 BCD 气量实时膨胀的环形气囊 (Donut Wing) 与气瓶底靴／水检颈环、316L 不锈钢背板脊椎与双蝶翼螺丝、脚蹼侧翼导流肋条",
+      "干衣充排气阀／腰挂主灯电池罐／流钩／手写板与商店装备实时联动；开启潜水员肩背动态水波焦散与面镜高透折射玻璃；新增 LPI 充排气伸手动作、捏鼻耳压平衡手势 (Valsalva)、AI 潜伴即时手势回复、LPI 排气口精准气泡流与随深度色温渐变的电影级三点光影"
     ],
     "ja": [
-      "v10.8.0（5/20〜10/20回目マイルストーン）：ダイバー装備を徹底精修——タンクカムバンド＆Dリング、ステンレス製フィンスプリング＆ブーツカフ、右肩ダンプコード／腰部ロールDSMB＆スプール／右手首コンパス、ケブラー膝パッド／ふくらはぎラインカッター／低容積マスクフレーム。3人称ダイバーがハンドシグナル（OK・残圧・浮上/潜降・注目）にリアルタイム連動し、SPG残圧計発光色（青→黄→赤点滅）とOLED輝度が変化",
-      "全アプリ5言語ローカライズ完了（項目12）：51ヶ国・207+ポイント対応の worldMapI18n.ts、全ショップ機材＆能力バッジ対応の shopGearI18n.ts、全内蔵3Dポイントの日英仏簡中翻訳および通知メッセージを刷新"
+      "v11.8.0（全20回ダイバーリアリズム進化・完結マイルストーン！）：11/20〜20/20回目——ネオプレン双針ステッチPBR＆バックジップ、リストシール＆レギュ排気T字／360°スイベル、浮力連動ドーナツウイング＆タンクブーツ、316Lステンレスバックプレート、フィンサイドレールリブを実装",
+      "ドライスーツバルブ／キャニスター電池／リーフフック／スレートの実装備同期、肩背の水中コースティクス投影、高透明マスクガラス、LPI操作腕動作＆耳抜き（バルサルバ）仕草、AIバディのシグナル応答、深度適応シネマティック3点ライティングを追加"
     ],
     "en": [
-      "v10.8.0 (Updates 5/20–10/20 Milestone): Full bone-parented diver kit upgrade — twin tank cam-bands, stainless buckles & 3 D-rings, steel fin spring straps & bootie cuffs, BCD pull-dump cord, rolled orange DSMB + finger spool, right-wrist compass, Kevlar knee pads, inner-calf titanium line-cutter, low-volume mask frame & nose pocket; interactive 3P hand-signal gestures + live SPG emissive color (cyan→amber→pulsing red) & OLED brightness",
-      "Completed full 5-language localization sweep (Item 12): added worldMapI18n.ts for all 51 countries & 207+ dive sites, shopGearI18n.ts for every gear shop item & stat badge, complete EN/FR/JA/zh-CN translations for all built-in 3D dive sites, and localized remaining app/APK update toasts"
+      "v11.8.0 (20/20 Diver Photorealism Grand Finale!): Completed Rounds 11/20–20/20 — flatlock-stitched neoprene PBR, back-zip spine flap & neck seal, glideskin wrist seals, regulator exhaust whiskers & 360° swivel, live-inflating donut wing bladder, tank boot & hydro collar, 316L stainless backplate, and hydrodynamic fin side-rail ribs",
+      "Synced drysuit valves & equipped shop gear (canister light, reef hook, forearm slate); enabled live caustic ripples on diver shoulders & crisp mask optics; added LPI inflator reach & Valsalva equalization gestures, responsive AI buddy signal replies, exact LPI vent bubbles, and depth-adaptive 3-point lighting"
     ],
     "fr": [
-      "v10.8.0 (Jalon MàJ 5/20–10/20) : Équipement plongeur anatomique complet — sangles de bouteille, boucles inox & 3 anneaux D, ressorts de palmes & bottillons, purge rapide BCD, parachute DSMB enroulé + spool, compas poignet, genouillères Kevlar, coupe-fil titane, cadre de masque ; gestes de signes 3P interactifs + éclairage mano SPG en direct (cyan→ambre→rouge pulsant) et OLED",
-      "Localisation complète en 5 langues terminée (point 12) : worldMapI18n.ts pour les 51 pays et 207+ sites, shopGearI18n.ts pour toute la boutique et les badges de stats, traductions complètes des sites 3D intégrés et alertes de mise à jour APK"
+      "v11.8.0 (Finale 20/20 Réalisme Plongeur !) : MàJ 11/20–20/20 — néoprène PBR à coutures plates, rabat zip dorsal et collerette, manchons poignet glideskin, moustaches d’échappement détendeur et raccord 360°, aile donut gonflable en direct, culot de bloc, plaque inox 316L et rails de palmes",
+      "Synchronisation combinaison étanche et équipement boutique (canister, crochet de récif, ardoise) ; caustiques dynamiques sur les épaules, verre de masque haute clarté, gestes LPI & équilibrage Valsalva, réponses visuelles du binôme IA, bulles de purge LPI précises et éclairage adaptatif selon la profondeur"
     ]
   }
 }

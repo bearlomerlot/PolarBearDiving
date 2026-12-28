@@ -352,3 +352,35 @@
   - `src/App.tsx`: Localized remaining washing-machine current toast, surface-interval exit toast, logbook suit/entry/notes, and all 3 Android in-app APK updater status toasts across all 5 languages.
 - **Verification Note**: Host `powershell.exe` remains hung, so `tsc -b` / `vite build` / `npm test` / `gradlew` await execution via Node.js CMD script `node scripts/deploy_latest.mjs`.
 - **Remaining Roadmap (Updates `11/20–20/20`)**: Continue iterative photorealistic diver refinements (`11/20–20/20`).
+
+## v10.9.0 (2026-12-28) — Update 11/20 (`versionCode 124`): Flatlock Neoprene PBR, Back-Zip Spine Flap & Neck Seal
+- **Diver Refinement `11/20` (`src/scene/pbrTextures.ts`, `src/scene/DiveSceneCanvas.tsx`)**: Added twin-needle flatlock stitch tracks (`stitchTrack`) to `neoprene` procedural PBR roughness/height maps, plus bone-parented (`h.spine`) back-zip spine neoprene flap, neoprene neck collar seal, and trailing back-zipper pull lanyard with T-handle.
+
+## v11.0.0 (2026-12-28) — Update 12/20 (`versionCode 125`): Glideskin Wrist Seals, Exhaust Tee Whiskers & 360° Swivel
+- **Diver Refinement `12/20` (`src/scene/DiveSceneCanvas.tsx`)**: Added bone-parented glideskin wetsuit wrist cuff seals (`h.armL`, `h.armR`), compact regulator exhaust tee whiskers, and brushed chrome 360° hose swivel collar (`h.regMouth`).
+
+## v11.1.0 (2026-12-28) — Update 13/20 (`versionCode 126`): Live-Inflating Donut Wing Bladder, Tank Boot & Hydro Collar
+- **Diver Refinement `13/20` (`src/scene/DiveSceneCanvas.tsx`)**: Added bone-parented (`h.spine`) sculpted Cordura donut wing bladder (`userData.wingBladderMesh`) dynamically scaling with `phys.bcdAirLiters / phys.bcdMaxLiters`, molded rubber tank bottom boot, and sky-blue hydro-inspection tank neck collar.
+
+## v11.2.0 (2026-12-28) — Update 14/20 (`versionCode 127`): Brushed 316L Stainless Backplate, Wing Bolts & Tank ID Band
+- **Diver Refinement `14/20` (`src/scene/DiveSceneCanvas.tsx`)**: Added bone-parented (`h.spine`) brushed 316L stainless backplate spine with twin wing-bolt studs, high-visibility yellow tank shoulder ID band, and DIR crotch-strap scooter D-ring.
+
+## v11.3.0 (2026-12-28) — Update 15/20 (`versionCode 128`): Hydrodynamic Fin Side-Rail Stiffeners & Vent Ribs
+- **Diver Refinement `15/20` (`src/scene/DiveSceneCanvas.tsx`)**: Added bone-parented (`h.finL`, `h.finR`) matte graphite hydrodynamic side-rail stiffeners and twin center vent-channel ribs along both fin blades.
+
+## v11.4.0 (2026-12-28) — Update 16/20 (`versionCode 129`): Exposure Suit & Equipped Shop Gear Visual Sync
+- **Diver Refinement `16/20` (`src/scene/DiveSceneCanvas.tsx`, `src/App.tsx`)**: Wired `suitId` so selecting `'drysuit'` renders a chest inflator valve & left-shoulder auto-exhaust valve on `h.spine`; dynamically attached equipped shop gear (`canister-light` right-hip battery canister, `reef-hook` clipped stainless hook, `slate-pencil` left forearm dive slate).
+
+## v11.5.0 (2026-12-28) — Update 17/20 (`versionCode 130`): Live Underwater Shoulder Caustics & Mask Glass Optics
+- **Diver Refinement `17/20` (`src/scene/DiveSceneCanvas.tsx`, `src/scene/diverModelLoader.ts`)**: Enabled gentle live rippling sun caustics across `WetsuitMat` (`0.22`) and `SkinMat` (`0.18`), and refined `MaskGlassMat` clarity (`#cffafe`, `opacity 0.16`, `clearcoatRoughness 0.012`, `envMapIntensity 1.45`).
+
+## v11.6.0 (2026-12-28) — Update 18/20 (`versionCode 131`): LPI Reach, Valsalva Equalization & Flutter Shoulder Twist
+- **Diver Refinement `18/20` (`src/scene/diverAnimationEngine.ts`, `src/scene/DiveSceneCanvas.tsx`, `src/App.tsx`)**: Added `isAdjustingBcd` left-arm LPI inflator-hold reach, `equalizeAgeSec` right-hand Valsalva nose-pinch gesture (`1.2s` smooth envelope triggered by `onEqualize`), and subtle natural counter-shoulder yaw twist during flutter kicks.
+
+## v11.7.0 (2026-12-28) — Update 19/20 (`versionCode 132`): Responsive AI Buddy Signal Replies & Wing/SPG Sync
+- **Diver Refinement `19/20` (`src/scene/DiveSceneCanvas.tsx`)**: Nearby AI buddies (`< 14m`) now visibly reply with mirrored underwater hand signals (`OK`, `Air Check`, `Up`, `Down`) after a natural `0.5s` delay, while breathing gently animates their donut wing bladder and low-vis/night dives illuminate buddy SPG dials.
+
+## v11.8.0 (2026-12-28) — Update 20/20 GRAND FINALE (`versionCode 133`): Exact LPI Vent Bubbles & Depth-Adaptive 3-Point Lighting
+- **Diver Refinement `20/20` (`src/scene/DiveSceneCanvas.tsx`)**: Stored `lpiHead` world reference (`userData.lpiHeadNode`) so BCD deflation & ascent-venting bubbles emit precisely from the corrugated inflator mouthpiece; upgraded player 3-point fill/rim lighting to smoothly tint by depth (`0m` turquoise `#bae6fd` → `15m` aqua `#38bdf8` → `30m` cobalt `#1d4ed8`).
+- **20-Round Diver Photorealism Program COMPLETE (`v9.9.0 → v11.8.0`)**!
+- **Verification Note**: Host `powershell.exe` remains hung, so `tsc -b` / `vite build` / `npm test` / `gradlew` await execution via Node.js CMD script `node scripts/deploy_latest.mjs`.

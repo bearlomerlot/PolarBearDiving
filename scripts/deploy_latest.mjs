@@ -184,7 +184,7 @@ if (hasRelease) {
     '--title',
     `PolarBearDiving ${tag}`,
     '--notes',
-    `Includes v10.8.0 (Updates 5/20–10/20 Milestone): full bone-parented GUE/DIR diver gear kit (cam-bands, D-rings, fin spring straps, BCD dump cord, compact rolled DSMB + spool, wrist compass, Kevlar knee pads, titanium line-cutter, low-volume mask frame); interactive 3P hand-signal gestures + live SPG/OLED emissive telemetry; and complete 5-language localization sweep across World Dive Map (51 countries / 207+ sites), Gear Shop, built-in 3D dive sites & app toasts.`,
+    `Includes v11.8.0 (20/20 Diver Photorealism Grand Finale!): flatlock-stitched neoprene PBR, back-zip flap & neck seal, glideskin wrist seals, regulator exhaust whiskers & 360° swivel, live-inflating donut wing bladder, tank boot & hydro collar, 316L stainless backplate, fin side-rail ribs, drysuit/shop gear visual sync, live shoulder caustics, LPI reach & Valsalva equalization gestures, AI buddy hand-signal replies, exact LPI vent bubbles, and depth-adaptive 3-point lighting.`,
   ]);
 }
 

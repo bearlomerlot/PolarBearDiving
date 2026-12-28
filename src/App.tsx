@@ -436,6 +436,7 @@ export const App: React.FC = () => {
   const teddyPhotographedRef = useRef<boolean>(false);
   const padiExamUsedRef = useRef<boolean>(false);
   const activeSignalRef = useRef<{ id: string; atMs: number } | null>(null);
+  const lastEqualizeAtMsRef = useRef<number>(0);
   const [padiExamDone, setPadiExamDone] = useState<boolean>(false);
   const [padiModalOpen, setPadiModalOpen] = useState<boolean>(false);
   const buddySignalUsedRef = useRef<Set<string>>(new Set());
@@ -2289,6 +2290,8 @@ export const App: React.FC = () => {
             setHighlightReel((prev) => (prev.length >= 6 ? prev : [...prev, frame]))
           }
           activeSignalRef={activeSignalRef}
+          suitId={gear.suitId}
+          lastEqualizeAtMsRef={lastEqualizeAtMsRef}
         />
       </Suspense>
 
@@ -2425,6 +2428,7 @@ export const App: React.FC = () => {
           showToast(getToastMsgs(lang).instructorHover);
         }}
         onEqualize={() => {
+          lastEqualizeAtMsRef.current = performance.now();
           setEqualizeNeeded(false);
           setEqualizeUrgent(false);
           equalizePendingDepthRef.current = null;
