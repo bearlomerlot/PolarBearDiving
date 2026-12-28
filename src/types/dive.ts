@@ -181,9 +181,12 @@ export interface DiveSite {
   name: string;
   region: string;
   latitude: number; // -90 to +90
+  longitude?: number; // -180 to +180
   climate: ClimateZone;
   topography: TopographyType;
   maxDepthM: number;
+  /** Optional 5x5 bathymetry elevation offset grid (meters) sampled from nautical chart coordinates */
+  bathymetryGrid?: number[];
   /** Elevation above sea level in meters (for Altitude Diving physics) */
   altitudeM?: number;
   /** True for freshwater lakes (2.5% less buoyant than seawater) */

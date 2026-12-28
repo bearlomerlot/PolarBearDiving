@@ -201,6 +201,7 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
   const [animLabel, setAnimLabel] = useState<string | null>(null);
   const [animProgress, setAnimProgress] = useState(0);
+  const [animStyle, setAnimStyle] = useState<'giant-stride' | 'back-roll' | 'shore'>('giant-stride');
 
   useEffect(() => {
     if (!open) {
@@ -215,10 +216,11 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
 
   const runEntryTransition = (label: string, boatStyle?: BoatEntryStyle) => {
     audioHaptics.playExhaleBubbles();
+    setAnimStyle(entryMethod === 'shore' ? 'shore' : boatStyle ?? 'giant-stride');
     setAnimLabel(label);
     setAnimProgress(0);
     const start = performance.now();
-    const duration = 1000; // 1.0s animated entry cutscene
+    const duration = 2200; // 2.2s multi-keyframe cinematic entry cutscene
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       setAnimProgress(Math.round(p * 100));
@@ -275,68 +277,132 @@ export const EntryTransitionModal: React.FC<EntryTransitionModalProps> = ({
         </div>
 
         {animLabel ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 8px', textAlign: 'center' }}>
-            {/* Real-time Visual Entry Animation (Boat Giant-Stride / Back-Roll or Shore Surf Wade-In) */}
-            <svg
-              viewBox="0 0 360 170"
-              style={{
-                width: '100%',
-                borderRadius: 14,
-                background: 'linear-gradient(180deg, #0ea5e9 0%, #0ea5e9 34%, #0284c7 35%, #062847 100%)',
-                border: '1px solid rgba(56, 189, 248, 0.45)',
-              }}
-            >
-              {/* Water surface wave */}
-              <path
-                d={`M0,60 Q45,${54 + Math.sin(animProgress * 0.25) * 4} 90,60 T180,60 T270,60 T360,60 L360,170 L0,170 Z`}
-                fill="rgba(3, 105, 161, 0.65)"
-              />
-              {entryMethod === 'boat' ? (
-                <>
-                  {/* Dive Boat Deck */}
-                  <path d="M10,32 L120,32 L138,58 L10,58 Z" fill="#1e293b" stroke="#94a3b8" strokeWidth="1.5" />
-                  <rect x="22" y="16" width="52" height="16" rx="3" fill="#334155" />
-                  {/* Animated Diver Jumping & Splashing Down */}
-                  <g
-                    transform={`translate(${125 + animProgress * 0.75}, ${
-                      animProgress < 40
-                        ? 34 + (animProgress / 40) * 32
-                        : 66 + ((animProgress - 40) / 60) * 68
-                    }) rotate(${animProgress < 45 ? -20 + animProgress * 1.1 : 35})`}
-                  >
-                    <ellipse cx="0" cy="0" rx="14" ry="7" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
-                    <circle cx="14" cy="-2" r="6" fill="#e2e8f0" />
-                    <rect x="-24" y="-3" width="14" height="6" rx="2" fill="#facc15" />
-                  </g>
-                  {/* Splash & Bubbles */}
-                  {animProgress >= 32 && (
-                    <g opacity={Math.max(0.2, 1 - (animProgress - 32) / 68)}>
-                      <ellipse cx={155 + animProgress * 0.4} cy="60" rx={8 + (animProgress - 32) * 0.55} ry="5" fill="none" stroke="#e0f2fe" strokeWidth="2" />
-                      <circle cx={152 + animProgress * 0.5} cy={55 + animProgress * 0.4} r="3" fill="#bae6fd" />
-                      <circle cx={170 + animProgress * 0.5} cy={72 + animProgress * 0.4} r="4" fill="#e0f2fe" />
-                    </g>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '10px 4px', textAlign: 'center' }}>
+            {/* Cinematic Multi-Keyframe Water Entry Sequence (Ken-Burns + Bubbles + Sunbeams + Splash) */}
+            {(() => {
+              const p = animProgress / 100;
+              const frameIdx = p < 0.34 ? 1 : p < 0.68 ? 2 : 3;
+              const zoomScale = 1.0 + p * 0.14;
+              const splashAlpha = p > 0.25 && p < 0.72 ? Math.sin(((p - 0.25) / 0.47) * Math.PI) : 0;
+              const skyShiftPct = Math.min(48, Math.round(p * 42));
+              const fallbackBg =
+                animStyle === 'shore'
+                  ? './images/encyclopedia/kelp_seagrass.jpg'
+                  : './images/encyclopedia/whale_dolphin.jpg';
+              const keyframeUrl = `./images/animations/entry_${animStyle.replace('-', '_')}_${frameIdx}.jpg`;
+              return (
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    aspectRatio: '16 / 9',
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                    background: 'linear-gradient(180deg, #0ea5e9 0%, #0369a1 38%, #04243d 100%)',
+                    boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+                  }}
+                >
+                  <img
+                    key={`${animStyle}-${frameIdx}`}
+                    src={keyframeUrl}
+                    alt={animLabel}
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (!img.dataset.fallback) {
+                        img.dataset.fallback = '1';
+                        img.src = fallbackBg;
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      transform: `scale(${zoomScale.toFixed(3)}) translateY(${(-p * 6).toFixed(1)}%)`,
+                      filter: `brightness(${(1.05 - p * 0.22).toFixed(2)}) saturate(1.12) contrast(1.06)`,
+                      transition: 'transform 0.12s linear',
+                      display: 'block',
+                    }}
+                  />
+                  {/* Dynamic Underwater Descent Vignette & Sunbeam Veil */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: `linear-gradient(180deg, rgba(186,230,253,${(0.32 - p * 0.12).toFixed(2)}) 0%, rgba(2,132,199,${(0.18 + p * 0.28).toFixed(2)}) ${Math.max(20, 62 - skyShiftPct)}%, rgba(2,12,27,${(0.28 + p * 0.52).toFixed(2)}) 100%)`,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  {/* Animated Diagonal Sun Rays */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: '-10% 10% 0',
+                      background:
+                        'repeating-linear-gradient(108deg, transparent 0px, rgba(224,242,254,0.18) 24px, transparent 58px)',
+                      transform: `translateX(${(p * 28 - 14).toFixed(1)}px)`,
+                      opacity: Math.max(0.15, 0.72 - p * 0.35),
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  {/* Dynamic Water Splash Burst */}
+                  {splashAlpha > 0.02 && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: '50%',
+                        top: '44%',
+                        width: `${Math.round(80 + p * 180)}px`,
+                        height: `${Math.round(28 + p * 54)}px`,
+                        transform: 'translate(-50%, -50%)',
+                        borderRadius: '50%',
+                        border: '3px solid rgba(240,249,255,0.9)',
+                        boxShadow: '0 0 28px rgba(224,242,254,0.9), inset 0 0 22px rgba(186,230,253,0.75)',
+                        opacity: splashAlpha * 0.85,
+                        pointerEvents: 'none',
+                      }}
+                    />
                   )}
-                </>
-              ) : (
-                <>
-                  {/* Coastal Reef Slope */}
-                  <path d="M0,45 L95,70 L185,112 L360,158 L360,170 L0,170 Z" fill="#475569" opacity="0.85" />
-                  {/* Animated Diver Wading & Swimming Out */}
-                  <g
-                    transform={`translate(${45 + animProgress * 2.1}, ${
-                      46 + (animProgress / 100) * 76
-                    }) rotate(${18 + (animProgress > 40 ? 12 : 0)})`}
+                  {/* Rising Bubble Curtain */}
+                  {[12, 23, 34, 46, 55, 67, 78, 88].map((leftPct, i) => (
+                    <span
+                      key={leftPct}
+                      style={{
+                        position: 'absolute',
+                        left: `${leftPct}%`,
+                        bottom: `${((p * 135 + i * 19) % 110) - 10}%`,
+                        width: 6 + (i % 4) * 4,
+                        height: 6 + (i % 4) * 4,
+                        borderRadius: '50%',
+                        border: '1.5px solid rgba(240,249,255,0.85)',
+                        background:
+                          'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(56,189,248,0.12))',
+                        opacity: p > 0.2 ? 0.82 : 0.22,
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  ))}
+                  {/* Stage Pill Badge */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 8,
+                      left: 10,
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                      background: 'rgba(2,16,28,0.78)',
+                      border: '1px solid rgba(125,211,252,0.55)',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      color: '#bae6fd',
+                    }}
                   >
-                    <ellipse cx="0" cy="0" rx="15" ry="7" fill="#0f172a" stroke="#34d399" strokeWidth="1.5" />
-                    <circle cx="15" cy="-2" r="6" fill="#e2e8f0" />
-                    <rect x="-24" y="-3" width="14" height="6" rx="2" fill="#facc15" />
-                  </g>
-                  <circle cx={50 + animProgress * 1.9} cy={42 + animProgress * 0.65} r="3.5" fill="#e0f2fe" opacity="0.7" />
-                  <circle cx={38 + animProgress * 1.8} cy={50 + animProgress * 0.55} r="2.5" fill="#bae6fd" opacity="0.6" />
-                </>
-              )}
-            </svg>
-            <strong style={{ fontSize: '1.0rem', color: '#7dd3fc' }}>{animLabel}</strong>
+                    {animStyle === 'shore' ? 'SHORE' : animStyle === 'back-roll' ? 'BACK-ROLL' : 'GIANT STRIDE'} · FRAME {frameIdx}/3
+                  </div>
+                </div>
+              );
+            })()}
+            <strong style={{ fontSize: '0.96rem', color: '#7dd3fc' }}>{animLabel}</strong>
             <div style={{ width: '100%', height: 10, borderRadius: 999, background: 'rgba(15, 23, 42, 0.85)', overflow: 'hidden', border: '1px solid rgba(56, 189, 248, 0.4)' }}>
               <div
                 style={{

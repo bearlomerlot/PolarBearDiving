@@ -56,6 +56,7 @@ import {
 } from './organicMarineTextures';
 import { audioHaptics } from '../engine/audioHaptics';
 import { getSeabedHeight } from '../engine/reefObstacles';
+import { computeGearBonuses } from '../engine/progressionStore';
 import { RemoteDiverState } from '../engine/multiplayerRoom';
 import { recordTelemetryEvent } from '../engine/telemetryQueue';
 import blenderPanoUrl from '../assets/kenting_hd_360.jpg';
@@ -147,9 +148,9 @@ function buildOceanEnvironmentGroup(
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    // Steep outer reef bowl rim rising slightly outside playable radius r>92
+    // Steep outer reef bowl rim rising slightly outside playable radius r>92, clamped below surface so terrain never overhangs shallow divers
     const rimLift = r > 92 ? Math.min(8, (r - 92) * 0.25) : 0;
-    const h = getSeabedHeight(x, z, site, entryMethod) + rimLift;
+    const h = Math.min(site.maxDepthM - 4.4, getSeabedHeight(x, z, site, entryMethod) + rimLift);
     pos.setY(i, h);
     const patch = Math.sin(x * 0.08 + z * 0.06) * 0.5 + Math.cos(x * 0.19 - z * 0.15) * 0.5;
     const shellPatch = Math.sin(x * 0.14 - z * 0.11 + 1.7);
@@ -205,7 +206,8 @@ function buildOceanEnvironmentGroup(
       groundAtZero: false,
     })
       .then(({ model }) => {
-        model.position.set(0, floorDepth + (site.id === 'kenting-outlet' ? 7.0 : -0.65), 0);
+        const yLift = site.id === 'kenting-outlet' ? Math.min(5.2, Math.max(0, site.maxDepthM - 16)) : -0.65;
+        model.position.set(0, floorDepth + yLift, 0);
         if (uwUniforms) {
           model.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
@@ -468,7 +470,7 @@ function buildOceanEnvironmentGroup(
           x = Math.cos(angle) * dist;
           z = Math.sin(angle) * dist;
         }
-        const yOffset = site.id === 'kenting-outlet' ? 0.2 : -0.25;
+        const yOffset = site.id === 'kenting-outlet' ? -0.22 : -0.28;
         yOffsets[i] = yOffset;
         const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) + yOffset;
         const sc = (site.id === 'kenting-outlet' ? 1.42 : 1.05) + hash01(seed + 2) * 1.5;
@@ -513,8 +515,8 @@ function buildOceanEnvironmentGroup(
       const gz = (hU - hD) / 2.4;
       const slope = Math.hypot(gx, gz);
       if (slope > 0.28 || attempt > wallFanCount * 4) {
-        const wy = floorDepth + getSeabedHeight(wx, wz, site, entryMethod) + 0.12;
-        wallYOffsets[placedWallFans] = 0.12;
+        const wy = floorDepth + getSeabedHeight(wx, wz, site, entryMethod) - 0.18;
+        wallYOffsets[placedWallFans] = -0.18;
         const sc = 1.15 + hash01(seed + 2) * 1.45;
         const wallYaw = Math.atan2(gx, gz);
         coralDummy.position.set(wx, wy, wz);
@@ -554,7 +556,7 @@ function buildOceanEnvironmentGroup(
       const dist = 2.4 + Math.sqrt(hash01(seed + 1)) * (site.id === 'kenting-outlet' ? 38 : 80);
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
-      const yOffset = site.id === 'kenting-outlet' ? -0.1 : -0.22;
+      const yOffset = site.id === 'kenting-outlet' ? -0.28 : -0.36;
       moundYOffsets[i] = yOffset;
       const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) + yOffset;
       const sc = 0.95 + hash01(seed + 2) * 1.55;
@@ -597,8 +599,8 @@ function buildOceanEnvironmentGroup(
           const dist = 4.5 + hash01(seed + 1) * (site.id === 'kenting-outlet' ? 42 : 52);
           const x = Math.cos(angle) * dist;
           const z = Math.sin(angle) * dist;
-          heroYOffsets[i] = -0.04;
-          const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.06;
+          heroYOffsets[i] = -0.22;
+          const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.22;
           coralDummy.position.set(x, y, z);
           coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
           coralDummy.scale.setScalar(1.2 + hash01(seed + 3) * 1.4);
@@ -672,7 +674,7 @@ function buildOceanEnvironmentGroup(
         scZ = 2.0 + hash01(seed + 4) * 2.6;
       }
 
-      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.35;
+      const y = floorDepth + getSeabedHeight(x, z, site, entryMethod) - 0.78;
       coralDummy.position.set(x, y, z);
       coralDummy.rotation.set(0, hash01(seed + 5) * Math.PI * 2, 0);
       coralDummy.scale.set(scX, scY, scZ);
@@ -790,8 +792,8 @@ function buildOceanEnvironmentGroup(
         const slope =
           Math.abs(getSeabedHeight(bx + 1.2, bz, site, entryMethod) - hC) +
           Math.abs(getSeabedHeight(bx, bz + 1.2, site, entryMethod) - hC);
-        // Item 22: Keep sand creatures off vertical cliffs
-        const by = slope > 0.35 ? -999 : floorDepth + hC + (bSpec.key === 'seahorse' ? 0.55 : 0.08);
+        // Item 22: Keep sand creatures off vertical cliffs & seat flush into sand
+        const by = slope > 0.32 ? -999 : floorDepth + hC + (bSpec.key === 'seahorse' ? 0.42 : -0.04);
         coralDummy.position.set(bx, by, bz);
         coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
         coralDummy.scale.setScalar(bSpec.scale * (0.8 + hash01(seed + 3) * 0.45));
@@ -829,7 +831,7 @@ function buildOceanEnvironmentGroup(
     const dist = 3.5 + hash01(seed + 1) * 115;
     const px = Math.cos(ang) * dist;
     const pz = Math.sin(ang) * dist;
-    const py = floorDepth + getSeabedHeight(px, pz, site, entryMethod) + 0.03;
+    const py = floorDepth + getSeabedHeight(px, pz, site, entryMethod) - 0.05;
     coralDummy.position.set(px, py, pz);
     coralDummy.rotation.set(hash01(seed + 2) * 3, hash01(seed + 3) * 6, hash01(seed + 4) * 3);
     coralDummy.scale.set(0.7 + hash01(seed + 5) * 1.4, 0.38 + hash01(seed + 6) * 0.6, 0.7 + hash01(seed + 7) * 1.4);
@@ -842,10 +844,10 @@ function buildOceanEnvironmentGroup(
   if (pebbleInst.instanceColor) pebbleInst.instanceColor.needsUpdate = true;
   env.add(pebbleInst);
 
-  // Lush Seagrass Meadow on flatter sandy seabed patches
-  const meadowCount = 640;
-  const meadowGeo = new THREE.PlaneGeometry(1.15, 1.35);
-  meadowGeo.translate(0, 0.62, 0);
+  // Lush Seagrass Meadow on flatter sandy seabed patches (realistic knee-high 0.5-1.0m blades)
+  const meadowCount = 560;
+  const meadowGeo = new THREE.PlaneGeometry(0.95, 0.78);
+  meadowGeo.translate(0, 0.32, 0);
   const meadowMat = new THREE.MeshStandardMaterial({
     map: seagrassTex,
     alphaTest: 0.35,
@@ -854,26 +856,26 @@ function buildOceanEnvironmentGroup(
     roughness: 0.84,
     metalness: 0.0,
   });
-  if (uwUniforms) applyBeerLambertUnderwaterShader(meadowMat, uwUniforms, 0.2, 0.16, 0.18);
+  if (uwUniforms) applyBeerLambertUnderwaterShader(meadowMat, uwUniforms, 0.2, 0.14, 0.16);
   const meadowInst = new THREE.InstancedMesh(meadowGeo, meadowMat, meadowCount);
   const meadowPalette = ['#23523a', '#2d6346', '#3a7250', '#4a6b3d', '#285e58'];
   let placedMeadow = 0;
   for (let i = 0; i < meadowCount * 2 && placedMeadow < meadowCount; i++) {
     const seed = 79000 + i;
     const ang = hash01(seed) * Math.PI * 2;
-    const dist = 3.0 + Math.sqrt(hash01(seed + 1)) * 96;
+    const dist = 4.6 + Math.sqrt(hash01(seed + 1)) * 94;
     const mx = Math.cos(ang) * dist;
     const mz = Math.sin(ang) * dist;
     const hC = getSeabedHeight(mx, mz, site, entryMethod);
     const slope =
       Math.abs(getSeabedHeight(mx + 1.0, mz, site, entryMethod) - hC) +
       Math.abs(getSeabedHeight(mx, mz + 1.0, site, entryMethod) - hC);
-    if (slope > 0.65) continue;
-    const my = floorDepth + hC - 0.08;
+    if (slope > 0.55) continue;
+    const my = floorDepth + hC - 0.18;
     coralDummy.position.set(mx, my, mz);
-    coralDummy.rotation.set((hash01(seed + 2) - 0.5) * 0.22, hash01(seed + 3) * Math.PI, (hash01(seed + 4) - 0.5) * 0.22);
-    const s = 0.75 + hash01(seed + 5) * 1.15;
-    coralDummy.scale.set(s, s * (0.85 + hash01(seed + 6) * 0.55), s);
+    coralDummy.rotation.set((hash01(seed + 2) - 0.5) * 0.18, hash01(seed + 3) * Math.PI, (hash01(seed + 4) - 0.5) * 0.18);
+    const s = 0.65 + hash01(seed + 5) * 0.58;
+    coralDummy.scale.set(s, s * (0.78 + hash01(seed + 6) * 0.42), s);
     coralDummy.updateMatrix();
     meadowInst.setMatrixAt(placedMeadow, coralDummy.matrix);
     coralTint.set(meadowPalette[placedMeadow % meadowPalette.length]);
@@ -1040,6 +1042,7 @@ function buildOceanEnvironmentGroup(
   if (topoMode === 'kelp-forest' || isTemperateOrCold) {
     // Towering 72 giant kelp spires filling temperate & cold-water terrain
     const kelpGeo = new THREE.CylinderGeometry(0.08, 0.26, 11.5, 6, 6);
+    kelpGeo.translate(0, 5.2, 0);
     const kPos = kelpGeo.attributes.position as THREE.BufferAttribute;
     for (let v = 0; v < kPos.count; v++) {
       const vy = kPos.getY(v);
@@ -1061,7 +1064,7 @@ function buildOceanEnvironmentGroup(
       const dist = 5 + hash01(seed + 1) * 62;
       const kx = Math.cos(ang) * dist;
       const kz = Math.sin(ang) * dist;
-      const ky = floorDepth + getSeabedHeight(kx, kz, site, entryMethod) + 5.2;
+      const ky = floorDepth + getSeabedHeight(kx, kz, site, entryMethod) - 0.25;
       coralDummy.position.set(kx, ky, kz);
       coralDummy.rotation.set(0, hash01(seed + 2) * Math.PI * 2, 0);
       coralDummy.scale.setScalar(0.85 + hash01(seed + 3) * 0.65);
@@ -1510,6 +1513,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
   trimTiltRef.current = trimTiltRatio;
   const equippedGearSetRef = useRef<Set<string>>(new Set(equippedGear));
   equippedGearSetRef.current = new Set(equippedGear);
+  const equippedGearBonusesRef = useRef(computeGearBonuses({ diveCoins: 0, unlockedLenses: ['standard'], equippedLens: 'standard', unlockedGear: equippedGear, equippedGear, wetsuitColorHex, finColorHex, bestDepthM: 0, bestScore: 0, bestSacLMin: null, examsPassed: [], trashCollectedTotal: 0 }));
+  equippedGearBonusesRef.current = computeGearBonuses({ diveCoins: 0, unlockedLenses: ['standard'], equippedLens: 'standard', unlockedGear: equippedGear, equippedGear, wetsuitColorHex, finColorHex, bestDepthM: 0, bestScore: 0, bestSacLMin: null, examsPassed: [], trashCollectedTotal: 0 });
   const remotePeersInternalRef = useRef<RemoteDiverState[]>([]);
   const activePeersRef = remotePeersRef || remotePeersInternalRef;
   const gyroEnabledRef = useRef<boolean>(gyroEnabled);
@@ -1890,12 +1895,21 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         if (cancelled || !glbGeo) return;
         const g = glbGeo.clone();
         g.computeBoundingBox();
-        const bb = g.boundingBox;
+        let bb = g.boundingBox;
         const bbSize = new THREE.Vector3();
         const bbCenter = new THREE.Vector3();
         if (bb) {
           bb.getSize(bbSize);
-          bb.getCenter(bbCenter);
+          // Auto-align fish GLB so its longest horizontal body axis (head -> tail) sits along +X
+          if (bbSize.z > bbSize.x * 1.15) {
+            g.rotateY(Math.PI / 2);
+            g.computeBoundingBox();
+            bb = g.boundingBox;
+          }
+          if (bb) {
+            bb.getSize(bbSize);
+            bb.getCenter(bbCenter);
+          }
         }
         const maxExtent = Math.max(bbSize.x, bbSize.y, bbSize.z, 0.001);
         const posAttr = g.attributes.position as THREE.BufferAttribute;
@@ -1936,19 +1950,20 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Exhale 3D rising bubbles (smooth glossy spheres instead of low-poly hexagonal GLB)
+    // Exhale 3D rising bubbles (smooth high-segment glossy glass spheres — zero hexagonal facets)
     const exhaleCount = 48;
-    const fallbackExhaleGeo = new THREE.SphereGeometry(0.044, 16, 12);
+    const fallbackExhaleGeo = new THREE.SphereGeometry(0.028, 20, 14);
     const exhaleMat = new THREE.MeshPhysicalMaterial({
       color: '#e0f2fe',
       emissive: '#38bdf8',
-      emissiveIntensity: 0.16,
-      roughness: 0.04,
-      metalness: 0.08,
+      emissiveIntensity: 0.1,
+      roughness: 0.02,
+      metalness: 0.12,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.02,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.36,
+      depthWrite: false,
     });
     const exhaleBubbles: { mesh: THREE.Mesh; life: number; vx: number; vy: number; vz: number }[] = [];
     for (let i = 0; i < exhaleCount; i++) {
@@ -2016,20 +2031,20 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
     bioPoints.visible = false;
     scene.add(bioPoints);
 
-    // Sand-kick cloud particles (bursts when stirring up sand with flutter kick near seabed)
+    // Soft billowing sand-kick silt cloud sprites (eliminates flat 6-sided hexagonal spheres)
     const sandCloudCount = 36;
-    const sandCloudMat = new THREE.MeshBasicMaterial({
-      color: '#e7d5b5',
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
-    const sandCloudGeo = new THREE.SphereGeometry(0.16, 6, 6);
     const sandCloudPool = Array.from({ length: sandCloudCount }, () => {
-      const m = new THREE.Mesh(sandCloudGeo, sandCloudMat);
+      const mat = new THREE.SpriteMaterial({
+        map: softParticleTex,
+        color: '#dfd0b4',
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+      });
+      const m = new THREE.Sprite(mat);
       m.visible = false;
       scene.add(m);
-      return { mesh: m, life: 0, vx: 0, vy: 0, vz: 0 };
+      return { mesh: m, mat, life: 0, vx: 0, vy: 0, vz: 0 };
     });
     let sandCursor = 0;
     let exhaleCursor = 0;
@@ -2720,7 +2735,7 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         [-6.4, -9.2],
       ];
       anemoneSpots.forEach(([ax, az], aIdx) => {
-        const ay = eelFloorBase + getSeabedHeight(ax, az, site, entryMethod) + 0.06;
+        const ay = eelFloorBase + getSeabedHeight(ax, az, site, entryMethod) - 0.06;
         const clusterGrp = new THREE.Group();
         clusterGrp.position.set(ax, ay, az);
         const baseMesh = new THREE.Mesh(anemoneBaseGeo, anemoneBaseMat);
@@ -2970,8 +2985,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
         yawVel *= 0.88;
         pitchVel *= 0.88;
       }
-      if (ctrl.turnLeft) yaw += 0.024;
-      if (ctrl.turnRight) yaw -= 0.024;
+      if (ctrl.turnLeft) yaw += 0.024 * (equippedGearBonusesRef.current.turnRateMult || 1.0);
+      if (ctrl.turnRight) yaw -= 0.024 * (equippedGearBonusesRef.current.turnRateMult || 1.0);
 
       // Subtle breathing vertical oscillation while hovering (inhale rises, exhale settles)
       const hoverFactor = Math.abs(phys.verticalVelocityMs) < 0.4 ? 0.14 : 0.05;
@@ -3308,8 +3323,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           camera.getWorldDirection(camDir);
           b.mesh.position
             .copy(camera.position)
-            .addScaledVector(camDir, 0.75)
-            .add(new THREE.Vector3((Math.random() - 0.5) * 0.3, -0.22, (Math.random() - 0.5) * 0.3));
+            .addScaledVector(camDir, 1.05)
+            .add(new THREE.Vector3((Math.random() - 0.5) * 0.42, -0.34, (Math.random() - 0.5) * 0.42));
         }
         b.vx = (Math.random() - 0.5) * 0.01;
         b.vy = 0.035 + Math.random() * 0.025;
@@ -3338,8 +3353,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           b.mesh.position.x += b.vx + Math.sin(t * 5.4 + b.life * 10) * 0.011;
           b.mesh.position.y += b.vy;
           b.mesh.position.z += b.vz + Math.cos(t * 4.6 + b.life * 8) * 0.007;
-          const bScale = 0.42 + (1 - b.life) * 0.72;
-          b.mesh.scale.set(bScale * 1.16, bScale * 0.84, bScale * 1.16);
+          const bScale = 0.34 + (1 - b.life) * 0.52;
+          b.mesh.scale.set(bScale * 1.12, bScale * 0.88, bScale * 1.12);
           // Item 25: Dissolve bubbles cleanly at water surface (y >= -0.05)
           if (b.life <= 0 || b.mesh.position.y >= -0.05) {
             b.life = 0;
@@ -3369,7 +3384,9 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           sp.mesh.position.x += sp.vx;
           sp.mesh.position.y += sp.vy;
           sp.mesh.position.z += sp.vz;
-          sp.mesh.scale.setScalar(0.8 + (1 - sp.life) * 2.4);
+          const sz = 0.45 + (1 - sp.life) * 1.15;
+          sp.mesh.scale.set(sz, sz, 1);
+          sp.mat.opacity = Math.max(0, sp.life * 0.36);
           if (sp.life <= 0) sp.mesh.visible = false;
         }
       });
@@ -3670,7 +3687,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
           const approachAlert = ctrl.dpvEnabled
             ? 2.2
             : Math.max(0, (smoothedDiverSpeedMs - 0.55) * 1.35);
-          const scatterRadius = (ctrl.flashlightMode === 'high' ? 6.2 : 3.8) + Math.min(4.8, approachAlert * 1.45);
+          const stealthMult = equippedGearBonusesRef.current.fishStealthMult || 1.0;
+          const scatterRadius = ((ctrl.flashlightMode === 'high' ? 6.2 : 3.8) + Math.min(4.8, approachAlert * 1.45)) * stealthMult;
           let nx = nx0;
           let nz = nz0;
           if (dDiv < scatterRadius && dDiv > 0.05) {
@@ -3744,7 +3762,8 @@ export const DiveSceneCanvas: React.FC<DiveSceneCanvasProps> = ({
             const r = cf.orbitR * (1 - cf.hideRatio * 0.72);
             const yHover = 0.42 + Math.sin(t * 3.2 + cf.phase) * 0.08 - cf.hideRatio * 0.28;
             cf.group.position.set(Math.cos(ang) * r, yHover, Math.sin(ang) * r);
-            cf.group.rotation.y = -ang + Math.PI / 2;
+            // Fix 180-deg backwards swim: tangent is (-sin(ang), cos(ang)), +X forward yaw = atan2(-tz, tx)
+            cf.group.rotation.y = Math.atan2(-Math.cos(ang), -Math.sin(ang));
           }
         }
       }

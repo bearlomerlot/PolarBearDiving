@@ -65,6 +65,7 @@ import {
   LENS_CATALOG,
   LOADOUT_PRESETS,
   PlayerProgression,
+  computeGearBonuses,
 } from '../engine/progressionStore';
 import { AdminPhysicsOverrides, DEFAULT_ADMIN_PHYSICS } from '../engine/buoyancyPhysics';
 import { EncyclopediaModal } from './EncyclopediaModal';
@@ -631,6 +632,28 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                   <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
                     🤿 {lang === 'ja' ? `水中器材ショップ (${GEAR_SHOP_CATALOG.length} 点)` : lang === 'fr' ? `Boutique Équipement (${GEAR_SHOP_CATALOG.length} articles)` : lang === 'en' ? `Underwater Gear Shop (${GEAR_SHOP_CATALOG.length} Pro Items)` : lang === 'zh-CN' ? `水下装备商店 (${GEAR_SHOP_CATALOG.length} 项专业装备)` : `水下裝備商店 (${GEAR_SHOP_CATALOG.length} 項專業裝備)`}
                   </div>
+                  {(() => {
+                    const b = computeGearBonuses(progression);
+                    const chips = [
+                      { label: lang === 'en' ? 'Speed' : lang === 'fr' ? 'Vitesse' : lang === 'ja' ? '泳速' : '游速', val: `+${Math.round((b.speedMult - 1) * 100)}%`, col: '#38bdf8' },
+                      { label: lang === 'en' ? 'Trim' : 'Trim', val: `+${Math.round((b.trimStabilityMult - 1) * 100)}%`, col: '#34d399' },
+                      { label: lang === 'en' ? 'Air Save' : lang === 'fr' ? 'Air' : lang === 'ja' ? '省気' : '省氣', val: `-${Math.round((1 - b.sacMult) * 100)}%`, col: '#a78bfa' },
+                      { label: 'NDL', val: `+${Math.round((b.ndlMult - 1) * 100)}%`, col: '#fbbf24' },
+                      { label: lang === 'en' ? 'Anti-Fog' : lang === 'fr' ? 'Buée' : lang === 'ja' ? '防曇' : '防霧', val: `+${Math.round((1 - b.maskFogResistMult) * 100)}%`, col: '#22d3ee' },
+                      { label: lang === 'en' ? 'Current' : lang === 'fr' ? 'Courant' : lang === 'ja' ? '抗流' : '抗流', val: `+${Math.round((1 - b.currentResistMult) * 100)}%`, col: '#f472b6' },
+                      { label: lang === 'en' ? 'Warmth' : lang === 'fr' ? 'Froid' : lang === 'ja' ? '防寒' : '耐寒', val: `+${b.coldResistC}°C`, col: '#fb923c' },
+                      { label: lang === 'en' ? 'Score' : lang === 'fr' ? 'Score' : lang === 'ja' ? '得点' : '得分', val: `+${Math.round((b.scoreMult - 1) * 100)}%`, col: '#fde047' },
+                    ];
+                    return (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '7px 9px', borderRadius: 10, background: 'rgba(8, 47, 73, 0.55)', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+                        {chips.map((c) => (
+                          <span key={c.label} style={{ fontSize: '0.69rem', fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: 'rgba(2, 16, 28, 0.72)', color: c.col, border: `1px solid ${c.col}44` }}>
+                            {c.label} {c.val}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {(['全部', '電腦錶', '蛙鞋', '防寒衣/乾衣', '照明/攝影', '安全/導航', '呼吸/配重'] as const).map((cat) => {
                       const catLabels: Record<string, Record<LanguageCode, string>> = {
@@ -687,6 +710,9 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.icon} {item.name} <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>({catBadge})</span></div>
                           <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.desc}</div>
+                          <div style={{ marginTop: 3, display: 'inline-block', fontSize: '0.68rem', fontWeight: 700, color: '#34d399', background: 'rgba(6, 78, 59, 0.45)', border: '1px solid rgba(52, 211, 153, 0.35)', borderRadius: 6, padding: '1px 6px' }}>
+                            ⚡ {item.statBadge}
+                          </div>
                         </div>
                         <button
                           type="button"
@@ -1954,7 +1980,16 @@ export const PreDiveSetup: React.FC<PreDiveSetupProps> = ({
         </div>
       )}
       <EncyclopediaModal open={encyclopediaOpen} lang={lang} onClose={() => setEncyclopediaOpen(false)} />
-      <WorldDiveMapModal open={worldMapOpen} lang={lang} onClose={() => setWorldMapOpen(false)} />
+      <WorldDiveMapModal
+        open={worldMapOpen}
+        lang={lang}
+        onClose={() => setWorldMapOpen(false)}
+        onSelectDiveSite={(newSite) => {
+          onAddGeneratedSite?.(newSite);
+          onChangeSite(newSite);
+          setWorldMapOpen(false);
+        }}
+      />
       {progression && onUpdateProgression && (
         <AdminPanelModal
           open={adminOpen}

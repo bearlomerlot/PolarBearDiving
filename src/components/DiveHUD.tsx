@@ -79,6 +79,7 @@ interface DiveHUDProps {
   onInstructorNeutralHover?: () => void;
   onEqualize: () => void;
   onBuddyOk: () => void;
+  onTriggerMaskDrill?: (kind: 'fog' | 'flood') => void;
   onOpenLog: () => void;
   onToggleChart: () => void;
   onOpenTutorial: () => void;
@@ -133,6 +134,7 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
   onInstructorNeutralHover,
   onEqualize,
   onBuddyOk,
+  onTriggerMaskDrill,
   onOpenLog,
   onToggleChart,
   onOpenTutorial,
@@ -382,6 +384,17 @@ export const DiveHUD: React.FC<DiveHUDProps> = ({
           <button type="button" className="hud-pill compact-pill" onClick={onToggleChart} title={t.ui.chartViewBtn}>
             <Compass size={13} />
           </button>
+
+          {onTriggerMaskDrill && (
+            <button
+              type="button"
+              className="hud-pill compact-pill"
+              onClick={() => onTriggerMaskDrill(Math.random() < 0.5 ? 'fog' : 'flood')}
+              title="Mask Clearing Drill"
+            >
+              <span>🥽</span>
+            </button>
+          )}
 
               <button
                 type="button"

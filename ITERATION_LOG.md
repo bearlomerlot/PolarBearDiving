@@ -154,3 +154,25 @@
   - Added right-chest D-ring anodized backup dive torch & luminous analog SPG pressure dial face, crowning 12 iterative Cycles-QA rounds across all 12 male & female diver GLBs (`1.45–1.59 MB`).
   - Added authentic **GUE Scuba Back-Kick (`isReversing`)** to `src/scene/diverAnimationEngine.ts` & `src/scene/DiveSceneCanvas.tsx` (dorsiflexed forward-scooping reverse propulsion when moving backward away from reefs).
   - Rendered and verified 5 high-sample (1200×800) Cycles Master Showcase images (`diver_male_final_r12`, `diver_female_final_r12`, `diver_male_front_final_r12`, `diver_female_front_final_r12`, `diver_female_frogkick_final_r12`).
+
+## v7.0.0 – v7.5.0 (2026-12-28) — Real Nautical Chart, Mask Clearing Drills, 56-Item Gear Stats, Screenshot Bug Fixes & Entry/DSMB Upgrade
+- **Screenshot Visual Bugs Fixed (`src/scene/DiveSceneCanvas.tsx`)**:
+  - Replaced 6-sided flat hexagonal `sandCloudPool` (`SphereGeometry(0.16, 6, 6)`) with soft radial billowing `THREE.Sprite` (`softParticleTex`) silt plumes.
+  - Upgraded `exhaleBubbles` to smooth high-segment translucent glass spheres (`SphereGeometry(0.028, 20, 14)`, opacity `0.36`, delicate scale `0.34..0.86`, spawned `1.05m` forward/lower).
+  - Clamped terrain ridge height (`Math.min(site.maxDepthM - 4.4, ...)`) and capped `kenting-outlet` GLB lift (`Math.min(5.2, Math.max(0, site.maxDepthM - 16))`) so steep terrain never forms shallow overhanging slabs at 5m depth.
+  - Trimmed `meadowGeo` seagrass blades from up to 3.6m tall down to realistic `0.5–1.0m` height (`0.95×0.78`, `dist > 4.6m`).
+  - Added missing `computeGearBonuses` import and automatic `+X` forward-axis alignment for fish GLBs whose longest horizontal axis is Z.
+  - Fixed clownfish backwards orbit around anemones (`Math.atan2(-Math.cos(ang), -Math.sin(ang))`) and grounded corals/rocks/kelp/benthic props/anemones flush into seabed.
+- **Full 56-Item Gear Shop Bonuses (`progressionStore.ts`, `buoyancyPhysics.ts`, `PreDiveSetup.tsx`, `App.tsx`)**:
+  - Added `statBadge` and `effects` across all 56 catalog items; expanded `EquippedGearBonuses` to 12 stats (`speedMult`, `turnRateMult`, `trimStabilityMult`, `sacMult`, `ndlMult`, `batteryDrainMult`, `coldResistC`, `scoreMult`, `maskFogResistMult`, `currentResistMult`, `fishStealthMult`, `trashBonusMult`).
+  - Wired all bonuses into physics, trim drift, fish stealth scatter, photo/discovery score, trash cleanup rewards, thermal comfort, and mask fogging resistance.
+- **Mask Fogging & Flooding Clearing Drills (`src/components/MaskClearingOverlay.tsx`, `src/App.tsx`, `src/components/DiveHUD.tsx`)**:
+  - Frosted condensation blur (`backdrop-filter`) + animated rising turquoise water meniscus with 5-language PADI step-by-step clearing procedures (Fog 2-step crack & nose exhale; Flood 3-step remove, replace & seal, nose exhale) + HUD `🥽` practice drill button.
+- **Real Bathymetry Nautical Chart & Google Maps Site Generator (`src/engine/bathymetryChartService.ts`, `src/components/WorldDiveMapModal.tsx`, `src/engine/reefObstacles.ts`)**:
+  - Interactive drag-pan/zoom slippy nautical chart using Esri `World_Ocean_Base` / `World_Ocean_Reference` / `World_Imagery` (`{z}/{y}/{x}`) + toggleable OpenSeaMap seamark overlay (`{z}/{x}/{y}`).
+  - Google Maps URL & decimal coordinate parser, external Google Maps / OpenSeaMap deep links, click-anywhere-on-ocean pin drop, `localStorage` saved custom spots, and 1-click 3D `DiveSite` generation with bilinearly interpolated `5×5` bathymetry heightmap sculpting.
+- **World Dive Map Representative Photos & 2D Bathymetry Profiler (`src/data/worldDiveMapData.ts`, `src/components/WorldDiveMapModal.tsx`)**:
+  - Added representative country hero photos across all 32 countries with guaranteed offline local fallbacks (`public/images/encyclopedia/*.jpg`) plus interactive 2D seabed depth cross-section profiler (0m, 5m Stop, 18m OW, 30m AOW, 40m Rec).
+- **Water Entry & DSMB Deployment Animations (`src/components/EntryTransitionModal.tsx`, `src/components/SafetyStopComputer.tsx`)**:
+  - Replaced flat SVGs with multi-keyframe cinematic players (Ken-Burns zoom, animated sunbeams, splash burst, Snell's window glow, rising bubble curtains, and `./images/animations/` auto-loading with graceful offline fallback).
+  - Note: Generated 1 photorealistic shore-entry keyframe (`entry_shore_1_1798434512657.jpg`) before `image-generator` hit HTTP 429 (`RESOURCE_EXHAUSTED`, quota resets in ~39 min).

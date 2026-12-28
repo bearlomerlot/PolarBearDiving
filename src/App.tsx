@@ -1,4 +1,15 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { registerPlugin } from '@capacitor/core';
+
+interface AppUpdaterNativePlugin {
+  addListener?: (
+    ev: 'updateProgress',
+    cb: (d: { percent: number; downloadedMb?: number; totalMb?: number }) => void
+  ) => Promise<{ remove: () => void }>;
+  downloadAndInstall: (opts: { url: string }) => Promise<{ started?: boolean; needsPermission?: boolean }>;
+}
+
+const NativeAppUpdater = registerPlugin<AppUpdaterNativePlugin>('AppUpdater');
 import {
   CERT_MAX_DEPTH_M,
   ControlInputs,
@@ -71,6 +82,7 @@ import { SafetyStopComputer } from './components/SafetyStopComputer';
 import { BoatEntryStyle, EntryTransitionModal } from './components/EntryTransitionModal';
 import { GameTutorialModal } from './components/GameTutorialModal';
 import { DiveChartModal, DiveTrailPoint } from './components/DiveChartModal';
+import { MaskClearingOverlay, MaskClearStage } from './components/MaskClearingOverlay';
 import { RescueTrainingPanel } from './components/RescueTrainingPanel';
 import { PadiSkillModal } from './components/PadiSkillModal';
 import {
@@ -488,6 +500,13 @@ export const App: React.FC = () => {
   });
   const [trimLost, setTrimLost] = useState(false);
   const [drysuitLegGasHigh, setDrysuitLegGasHigh] = useState(false);
+  const [maskFogLevel, setMaskFogLevel] = useState(0);
+  const [maskFloodLevel, setMaskFloodLevel] = useState(0);
+  const [maskClearStage, setMaskClearStage] = useState<MaskClearStage>('none');
+  const maskFogRef = useRef(0);
+  const maskFloodRef = useRef(0);
+  const maskStageRef = useRef<MaskClearStage>('none');
+  const maskFloodTriggeredRef = useRef(false);
   const trimDriftSecRef = useRef(0);
   const drysuitLegGasRef = useRef(0);
   const safetyStopOutOfZoneSecRef = useRef(0);
@@ -784,6 +803,13 @@ export const App: React.FC = () => {
     buddySignalUsedRef.current = new Set();
     safetyStopOutOfZoneSecRef.current = 0;
     photoSpeciesCountRef.current = {};
+    maskFogRef.current = 0;
+    maskFloodRef.current = 0;
+    maskStageRef.current = 'none';
+    maskFloodTriggeredRef.current = false;
+    setMaskFogLevel(0);
+    setMaskFloodLevel(0);
+    setMaskClearStage('none');
     setCapturedPhotos([]);
     setRescueState(
       plan.gameMode === 'rescue'
@@ -1161,6 +1187,10 @@ export const App: React.FC = () => {
           gearSpeedMult: gearBonuses.speedMult,
           gearSacMult: gearBonuses.sacMult,
           gearBatteryDrainMult: gearBonuses.batteryDrainMult,
+          gearCurrentResistMult: gearBonuses.currentResistMult,
+          gearNdlMult: gearBonuses.ndlMult,
+          gearTrimStabilityMult: gearBonuses.trimStabilityMult,
+          gearTurnRateMult: gearBonuses.turnRateMult,
         },
       });
 
@@ -1309,10 +1339,10 @@ export const App: React.FC = () => {
         showToast(getToastMsgs(lang).sandKick);
       }
 
-      // Standard mode Trim drift (only accumulates while actively swimming; 75s realistic interval)
+      // Standard mode Trim drift (slowed significantly by trim stability gear!)
       if (plan.gameMode === 'standard') {
         if (controlsRef.current.moveForward || controlsRef.current.moveBackward) {
-          trimDriftSecRef.current += dt;
+          trimDriftSecRef.current += dt / gearBonuses.trimStabilityMult;
         }
         if (trimDriftSecRef.current >= 75) {
           setTrimLost(true);
@@ -1322,6 +1352,27 @@ export const App: React.FC = () => {
           if (drysuitLegGasRef.current >= 0.68) {
             setDrysuitLegGasHigh(true);
           }
+        }
+        // Gradual mask fogging (slowed dramatically by anti-fog gel / twin-lens mask gear!)
+        if (maskStageRef.current === 'none') {
+          const fogRate = (0.0085 * dt) / Math.max(0.5, gearBonuses.maskFogResistMult || 1.0);
+          maskFogRef.current = Math.min(0.88, maskFogRef.current + fogRate);
+          if (maskFogRef.current >= 0.56) {
+            maskStageRef.current = 'fog-crack';
+            setMaskClearStage('fog-crack');
+            audioHaptics.triggerHaptic([25, 25]);
+          }
+          // Periodic mask flooding event around 85s once per dive
+          if (!maskFloodTriggeredRef.current && elapsed >= 85 && next.depthM > 2.5) {
+            maskFloodTriggeredRef.current = true;
+            maskFloodRef.current = 0.72;
+            maskStageRef.current = 'flood-remove';
+            setMaskFloodLevel(0.72);
+            setMaskClearStage('flood-remove');
+            audioHaptics.triggerHaptic([55, 30, 55]);
+          }
+        } else if (maskStageRef.current.startsWith('flood-')) {
+          maskFloodRef.current = Math.min(0.84, maskFloodRef.current + dt * 0.025);
         }
       }
 
@@ -1485,6 +1536,12 @@ export const App: React.FC = () => {
         setScore(Math.round(scoreRef.current));
         setCurrentChallenge({ ...ch });
         setSafetyStop({ ...ss });
+        if (Math.abs(maskFogRef.current - maskFogLevel) > 0.015 || maskFogRef.current === 0) {
+          setMaskFogLevel(maskFogRef.current);
+        }
+        if (Math.abs(maskFloodRef.current - maskFloodLevel) > 0.015 || maskFloodRef.current === 0) {
+          setMaskFloodLevel(maskFloodRef.current);
+        }
         if (next.elapsedSeconds - lastTrailSampleSecRef.current >= 1.5) {
           lastTrailSampleSecRef.current = next.elapsedSeconds;
           setDiveTrail((prevT) => {
@@ -1589,8 +1646,9 @@ export const App: React.FC = () => {
   const handleCaptureScore = useCallback(
     (points: number, instance: SpawnedSpeciesInstance) => {
       if (points > 0) {
-        scoreRef.current += points;
-        setScore(scoreRef.current);
+        const scoreMult = computeGearBonuses(progression).scoreMult;
+        scoreRef.current += Math.round(points * scoreMult);
+        setScore(Math.round(scoreRef.current));
         setSpeciesList((prev) =>
           prev.map((item) =>
             item.instanceId === instance.instanceId ? { ...item, discovered: true } : item
@@ -1603,7 +1661,7 @@ export const App: React.FC = () => {
         );
       }
     },
-    []
+    [progression]
   );
 
   const handleToggleGyro = async () => {
@@ -1654,7 +1712,7 @@ export const App: React.FC = () => {
     const handleOneClickUpdate = async () => {
       if (isCapacitorNative && /Android/i.test(navigator.userAgent) && updateInfo?.apkUrl) {
         try {
-          const updater = capWin?.Plugins?.AppUpdater;
+          const updater = capWin?.Plugins?.AppUpdater ?? NativeAppUpdater;
           if (updater?.downloadAndInstall) {
             setApkDownloadPct(0);
             setApkDownloadDetail('準備下載新版 APK...');
@@ -1675,10 +1733,13 @@ export const App: React.FC = () => {
             }
             return;
           }
+          window.open(updateInfo.apkUrl, '_blank', 'noopener,noreferrer');
+          return;
         } catch (err) {
           setApkDownloadPct(null);
           setApkDownloadDetail('');
-          showToast(`⚠️ 軟體內下載失敗：${err instanceof Error ? err.message : '請稍後重試'}`);
+          showToast(`⚠️ 軟體內下載失敗（${err instanceof Error ? err.message : '未知錯誤'}），已改為開啟瀏覽器直接下載 APK`);
+          window.open(updateInfo.apkUrl, '_blank', 'noopener,noreferrer');
           return;
         }
       }
@@ -1821,6 +1882,25 @@ export const App: React.FC = () => {
                 <button type="button" className="ghost-btn" onClick={() => setUpdateModalOpen(false)}>
                   {exUi.laterBtn}
                 </button>
+                {hasNewUpdate && updateInfo?.apkUrl && (
+                  <a
+                    href={updateInfo.apkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="chip-btn"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                  >
+                    {lang === 'en'
+                      ? '🌐 Direct APK Download'
+                      : lang === 'fr'
+                        ? '🌐 Télécharger APK'
+                        : lang === 'ja'
+                          ? '🌐 APK直接ダウンロード'
+                          : lang === 'zh-CN'
+                            ? '🌐 直接下载 APK'
+                            : '🌐 直接下載 APK'}
+                  </a>
+                )}
                 {hasNewUpdate && (
                   <button type="button" className="chip-btn active" disabled={apkDownloadPct !== null} onClick={handleOneClickUpdate}>
                     {apkDownloadPct !== null
@@ -2096,17 +2176,20 @@ export const App: React.FC = () => {
           onBuddyDistanceUpdate={setBuddyDistanceM}
           onTurtleTouch={handleTurtleTouch}
           onTrashCollected={() => {
-            scoreRef.current += 60;
+            const gBonuses = computeGearBonuses(progression);
+            const trashPts = Math.round(60 * gBonuses.trashBonusMult * gBonuses.scoreMult);
+            const trashCoins = Math.round(25 * gBonuses.trashBonusMult);
+            scoreRef.current += trashPts;
             setScore(Math.round(scoreRef.current));
             const nextP = {
               ...progression,
-              diveCoins: progression.diveCoins + 25,
+              diveCoins: progression.diveCoins + trashCoins,
               trashCollectedTotal: progression.trashCollectedTotal + 1,
             };
             setProgression(nextP);
             saveProgression(nextP);
             audioHaptics.playDiscoveryChime();
-            showToast(getToastMsgs(lang).trashCleaned(nextP.trashCollectedTotal));
+            showToast(`${getToastMsgs(lang).trashCleaned(nextP.trashCollectedTotal)} (+${trashPts}pt / +${trashCoins}🪙)`);
           }}
           onRelicCollected={(relicName) => {
             scoreRef.current += 120;
@@ -2270,9 +2353,95 @@ export const App: React.FC = () => {
           showToast(getToastMsgs(lang).buddyOk);
         }}
         onOpenLog={() => setLogOpen(true)}
+        onTriggerMaskDrill={(kind) => {
+          if (kind === 'fog') {
+            maskFogRef.current = 0.74;
+            maskFloodRef.current = 0;
+            maskStageRef.current = 'fog-crack';
+            setMaskFogLevel(0.74);
+            setMaskFloodLevel(0);
+            setMaskClearStage('fog-crack');
+          } else {
+            maskFloodRef.current = 0.78;
+            maskStageRef.current = 'flood-remove';
+            setMaskFloodLevel(0.78);
+            setMaskClearStage('flood-remove');
+          }
+          audioHaptics.triggerHaptic([35, 25]);
+        }}
         onToggleChart={() => setChartOpen((v) => !v)}
         onOpenTutorial={() => setTutorialOpen(true)}
         onExitDive={handleRequestEndDive}
+      />
+
+      <MaskClearingOverlay
+        lang={lang}
+        fogLevel={maskFogLevel}
+        floodLevel={maskFloodLevel}
+        stage={maskClearStage}
+        onAdvanceStage={() => {
+          const st = maskStageRef.current;
+          audioHaptics.playExhaleBubbles();
+          audioHaptics.triggerHaptic([30, 20]);
+          if (st === 'fog-crack') {
+            maskFogRef.current = 0.42;
+            maskFloodRef.current = 0.28;
+            maskStageRef.current = 'fog-exhale';
+            setMaskFogLevel(0.42);
+            setMaskFloodLevel(0.28);
+            setMaskClearStage('fog-exhale');
+          } else if (st === 'fog-exhale') {
+            const pts = Math.round(100 * computeGearBonuses(progression).scoreMult);
+            maskFogRef.current = 0;
+            maskFloodRef.current = 0;
+            maskStageRef.current = 'none';
+            setMaskFogLevel(0);
+            setMaskFloodLevel(0);
+            setMaskClearStage('none');
+            scoreRef.current += pts;
+            setScore(Math.round(scoreRef.current));
+            audioHaptics.playDiscoveryChime();
+            showToast(
+              lang === 'en'
+                ? `✨ Mask defogged & cleared! (+${pts} pts)`
+                : lang === 'fr'
+                  ? `✨ Buée éliminée avec succès ! (+${pts} pts)`
+                  : lang === 'ja'
+                    ? `✨ マスクの曇り取り完了！(+${pts} pts)`
+                    : `✨ 面鏡除霧排水完成！視野清晰 (+${pts} 分)`
+            );
+          } else if (st === 'flood-remove') {
+            maskFloodRef.current = 0.82;
+            maskStageRef.current = 'flood-replace';
+            setMaskFloodLevel(0.82);
+            setMaskClearStage('flood-replace');
+          } else if (st === 'flood-replace') {
+            maskFloodRef.current = 0.52;
+            maskStageRef.current = 'flood-exhale';
+            setMaskFloodLevel(0.52);
+            setMaskClearStage('flood-exhale');
+          } else if (st === 'flood-exhale') {
+            const pts = Math.round(100 * computeGearBonuses(progression).scoreMult);
+            maskFogRef.current = 0;
+            maskFloodRef.current = 0;
+            maskStageRef.current = 'none';
+            setMaskFogLevel(0);
+            setMaskFloodLevel(0);
+            setMaskClearStage('none');
+            scoreRef.current += pts;
+            setScore(Math.round(scoreRef.current));
+            audioHaptics.playDiscoveryChime();
+            showToast(
+              lang === 'en'
+                ? `✨ Mask R&R clearing completed! (+${pts} pts)`
+                : lang === 'fr'
+                  ? `✨ Vidage de masque terminé ! (+${pts} pts)`
+                  : lang === 'ja'
+                    ? `✨ マスク脱着・クリア完了！(+${pts} pts)`
+                    : `✨ 面鏡脫著與鼻吐氣排水完成！(+${pts} 分)`
+            );
+          }
+        }}
       />
 
       <SafetyStopComputer
@@ -2470,8 +2639,9 @@ export const App: React.FC = () => {
                     ? `Photo sous-marine prise ! (+${earned} pts)`
                     : `Underwater photo snapped! (+${earned} pts)`;
             }
+            earned = Math.max(1, Math.round(earned * computeGearBonuses(progression).scoreMult));
             scoreRef.current += earned;
-            setScore(scoreRef.current);
+            setScore(Math.round(scoreRef.current));
             if (res.spottedSpecies) {
               handleSpeciesDiscovered(res.spottedSpecies);
             }

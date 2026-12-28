@@ -423,48 +423,124 @@ export const SafetyStopComputer: React.FC<SafetyStopComputerProps> = ({
                   </button>
                 )}
               </div>
-              {dsmbAnimPct !== null && (
-                <div style={{ marginTop: 10 }}>
-                  <svg
-                    viewBox="0 0 280 110"
-                    style={{
-                      width: '100%',
-                      borderRadius: 10,
-                      background: 'linear-gradient(180deg, #0ea5e9 0%, #0369a1 30%, #041c32 100%)',
-                      border: '1px solid rgba(56, 189, 248, 0.35)',
-                    }}
-                  >
-                    <line x1="0" y1="22" x2="280" y2="22" stroke="#bae6fd" strokeWidth="1.5" strokeDasharray="4 3" />
-                    {/* Diver releasing reel at bottom */}
-                    <ellipse cx="140" cy="92" rx="18" ry="6" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.2" />
-                    {/* Spool line extending up */}
-                    <line
-                      x1="140"
-                      y1="88"
-                      x2="140"
-                      y2={84 - (dsmbAnimPct / 100) * 66}
-                      stroke="#f8fafc"
-                      strokeWidth="1.5"
-                    />
-                    {/* Rising & inflating DSMB */}
-                    <rect
-                      x="133"
-                      y={84 - (dsmbAnimPct / 100) * 72}
-                      width="14"
-                      height={10 + (dsmbAnimPct / 100) * 26}
-                      rx="6"
-                      fill={safetyStop.dsmbChoice === 'yellow' ? '#facc15' : '#f97316'}
-                      stroke="#ffffff"
-                      strokeWidth="1.2"
-                    />
-                    <circle cx="130" cy={80 - (dsmbAnimPct / 100) * 55} r="2.5" fill="#e0f2fe" opacity="0.8" />
-                    <circle cx="150" cy={82 - (dsmbAnimPct / 100) * 62} r="3" fill="#bae6fd" opacity="0.7" />
-                  </svg>
-                  <div style={{ fontSize: '0.76rem', color: '#7dd3fc', textAlign: 'center', marginTop: 4 }}>
-                    {st.dsmbDeploying} ({dsmbAnimPct}%)
+              {dsmbAnimPct !== null && (() => {
+                const p = dsmbAnimPct / 100;
+                const frameIdx = p < 0.34 ? 1 : p < 0.68 ? 2 : 3;
+                const buoyColor = safetyStop.dsmbChoice === 'yellow' ? '#facc15' : '#f97316';
+                return (
+                  <div style={{ marginTop: 10 }}>
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        aspectRatio: '16 / 9',
+                        borderRadius: 12,
+                        overflow: 'hidden',
+                        border: `1.5px solid ${buoyColor}`,
+                        background: 'linear-gradient(180deg, #38bdf8 0%, #0369a1 28%, #041c32 100%)',
+                        boxShadow: '0 10px 28px rgba(0,0,0,0.48)',
+                      }}
+                    >
+                      <img
+                        key={`smb-${frameIdx}`}
+                        src={`./images/animations/smb_deploy_${frameIdx}.jpg`}
+                        alt="DSMB deployment"
+                        onError={(e) => {
+                          const img = e.currentTarget as HTMLImageElement;
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
+                            img.src = './images/encyclopedia/shark.jpg';
+                          }
+                        }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          opacity: 0.42,
+                          transform: `scale(${(1 + p * 0.1).toFixed(3)})`,
+                          display: 'block',
+                        }}
+                      />
+                      {/* Animated Snell's Window Surface Glow */}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: -18,
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          width: '74%',
+                          height: 46,
+                          borderRadius: '50%',
+                          background: 'radial-gradient(ellipse, rgba(224,242,254,0.85), rgba(56,189,248,0.18) 65%, transparent)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                      {/* Taut Guide Line & Ascending High-Visibility Inflated DSMB */}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: '50%',
+                          bottom: 12,
+                          transform: 'translateX(-50%)',
+                          width: 2,
+                          height: `${Math.round(14 + p * 74)}%`,
+                          background: 'rgba(248,250,252,0.92)',
+                          boxShadow: '0 0 6px rgba(255,255,255,0.6)',
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: '50%',
+                          bottom: `${Math.round(14 + p * 68)}%`,
+                          transform: 'translateX(-50%)',
+                          width: 18 + Math.round(p * 8),
+                          height: 24 + Math.round(p * 34),
+                          borderRadius: 10,
+                          background: `linear-gradient(90deg, ${buoyColor}, #fff7ed 48%, ${buoyColor})`,
+                          boxShadow: `0 0 20px ${buoyColor}`,
+                          border: '1.5px solid rgba(255,255,255,0.85)',
+                          transition: 'bottom 0.08s linear, height 0.08s linear',
+                        }}
+                      />
+                      {/* Purged Inflation Bubbles */}
+                      {[42, 47, 52, 57].map((lp, idx) => (
+                        <span
+                          key={lp}
+                          style={{
+                            position: 'absolute',
+                            left: `${lp}%`,
+                            bottom: `${((p * 110 + idx * 14) % 85) + 6}%`,
+                            width: 5 + (idx % 3) * 3,
+                            height: 5 + (idx % 3) * 3,
+                            borderRadius: '50%',
+                            border: '1px solid rgba(240,249,255,0.85)',
+                            background: 'rgba(224,242,254,0.35)',
+                          }}
+                        />
+                      ))}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 7,
+                          left: 9,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: 'rgba(2,16,28,0.82)',
+                          color: '#fde68a',
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                        }}
+                      >
+                        DSMB · {frameIdx === 1 ? 'UNROLL' : frameIdx === 2 ? 'PURGE AIR' : 'ASCENDING'}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#7dd3fc', textAlign: 'center', marginTop: 4 }}>
+                      {st.dsmbDeploying} ({dsmbAnimPct}%)
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             <div className="dc-actions-row">

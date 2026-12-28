@@ -20,6 +20,30 @@ export function getSeabedHeight(
 ): number {
   let y = 0;
 
+  // Phase 6: Bilinearly interpolate 5x5 real nautical-chart bathymetry grid when present
+  if (site.bathymetryGrid && site.bathymetryGrid.length === 25) {
+    const spanHalf = 70;
+    const gx = Math.max(0, Math.min(3.999, ((x + spanHalf) / (spanHalf * 2)) * 4));
+    const gz = Math.max(0, Math.min(3.999, ((z + spanHalf) / (spanHalf * 2)) * 4));
+    const ix = Math.floor(gx);
+    const iz = Math.floor(gz);
+    const tx = gx - ix;
+    const tz = gz - iz;
+    const g = site.bathymetryGrid;
+    const h00 = g[iz * 5 + ix];
+    const h10 = g[iz * 5 + ix + 1];
+    const h01 = g[(iz + 1) * 5 + ix];
+    const h11 = g[(iz + 1) * 5 + ix + 1];
+    const interp = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+    const microRelief =
+      Math.sin(x * 0.16 + z * 0.12) * 0.85 + Math.cos(x * 0.24 - z * 0.19) * 0.45;
+    y = interp + microRelief;
+    if (entryMethod === 'shore' && z > 2) {
+      y += Math.min(site.maxDepthM - 2.5, (z - 2) * 0.85);
+    }
+    return y;
+  }
+
   if (site.isRandomSite) {
     // Randomized multi-feature seabed with 14m-24m vertical terrain relief
     y =

@@ -26,6 +26,10 @@ export interface AdminPhysicsOverrides {
   gearSpeedMult?: number;
   gearSacMult?: number;
   gearBatteryDrainMult?: number;
+  gearCurrentResistMult?: number;
+  gearNdlMult?: number;
+  gearTrimStabilityMult?: number;
+  gearTurnRateMult?: number;
 }
 
 export const DEFAULT_ADMIN_PHYSICS: AdminPhysicsOverrides = {
@@ -467,7 +471,9 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     isFreshwater,
   });
 
-  // Gentler upward buoyancy response so ascent speed is smooth & controllable
+  // Gentler upward buoyancy response so ascent speed is smooth & controllable;
+  // Trim stability gear (backplate/wing, trim pockets, RK3 fins) dampens unwanted vertical bobbing
+  const trimStab = clamp(adminOverrides.gearTrimStabilityMult ?? 1.0, 1.0, 1.9);
   const effectiveMassKg = Math.max(45, (profile.weightKg + gear.ballastWeightKg + 18) * 0.62);
   const rawBuoyancyAccel = (-netBuoyancyKg * 9.81) / effectiveMassKg;
   const buoyancyAccelMs2 = rawBuoyancyAccel < 0 ? rawBuoyancyAccel * 0.72 : rawBuoyancyAccel;
@@ -477,7 +483,7 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
       state.verticalVelocityMs *
       state.verticalVelocityMs *
       1.15 -
-      state.verticalVelocityMs * 0.72) *
+      state.verticalVelocityMs * 0.72 * trimStab) *
     ascentDragMult;
 
   let verticalVelocityMs =
@@ -521,10 +527,11 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
     );
   }
 
-  // 6. Horizontal finning + Ocean Current vector
+  // 6. Horizontal finning + Ocean Current vector (attenuated by reef hook / Jet Fin / heavy trim gear)
+  const currentResist = clamp(adminOverrides.gearCurrentResistMult ?? 1.0, 0.4, 1.0);
   const currentRad = (currentDirectionDeg * Math.PI) / 180;
-  const currentVx = Math.sin(currentRad) * currentSpeedMs;
-  const currentVz = -Math.cos(currentRad) * currentSpeedMs;
+  const currentVx = Math.sin(currentRad) * currentSpeedMs * currentResist;
+  const currentVz = -Math.cos(currentRad) * currentSpeedMs * currentResist;
 
   const forwardDirX = Math.sin(headingRad);
   const forwardDirZ = -Math.cos(headingRad);
@@ -580,9 +587,10 @@ export function stepDivePhysics(params: StepPhysicsParams): PhysicsState {
                     : eadDepth <= 35
                       ? 14
                       : 9;
-  const nitroRate = (0.32 + eadDepth / 14) * (profile.certification === 'nitrox' ? 0.82 : 1.0);
+  const ndlMult = clamp(adminOverrides.gearNdlMult ?? 1.0, 1.0, 1.6);
+  const nitroRate = (0.32 + eadDepth / 14) * (profile.certification === 'nitrox' ? 0.82 : 1.0) / ndlMult;
   const nitrogenMinutes = state.nitrogenMinutes + (safeDt / 60) * nitroRate;
-  const targetNdl = Math.max(0, ndlTableCap - nitrogenMinutes * 0.75);
+  const targetNdl = Math.max(0, ndlTableCap * ndlMult - nitrogenMinutes * 0.75);
   // Smoothly converge NDL toward current depth's limit (recovers when ascending to shallower water)
   const ndlMinutes = clamp(
     state.ndlMinutes + (targetNdl - state.ndlMinutes) * Math.min(1, safeDt * 0.45),

@@ -1,31 +1,84 @@
-import React, { useMemo, useState } from 'react';
-import { Globe, MapPin, Search, X } from 'lucide-react';
-import { CountryDiveProfile, WORLD_DIVE_COUNTRIES } from '../data/worldDiveMapData';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Anchor,
+  Compass,
+  ExternalLink,
+  Globe,
+  Layers,
+  MapPin,
+  Minus,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  CountryDiveProfile,
+  WORLD_DIVE_COUNTRIES,
+  getCountryHeroPhoto,
+} from '../data/worldDiveMapData';
+import { DiveSite } from '../types/dive';
+import {
+  ChartBaseLayer,
+  buildExternalChartLinks,
+  deleteSavedChartSite,
+  estimateBathymetryProfile,
+  generateBathymetryDiveSite,
+  getTileUrl,
+  latLngToWorldTile,
+  loadSavedChartSites,
+  parseGoogleMapsCoordInput,
+  saveChartSite,
+  worldTileToLatLng,
+} from '../engine/bathymetryChartService';
 import { LanguageCode } from '../i18n/translations';
 
 interface WorldDiveMapModalProps {
   open: boolean;
   lang?: LanguageCode;
   onClose: () => void;
+  onSelectDiveSite?: (site: DiveSite) => void;
 }
 
 interface WorldMapCopy {
   title: (countries: number, sites: number) => string;
   subtitle: string;
   searchPlaceholder: string;
+  coordPlaceholder: string;
+  parseBtn: string;
+  parseErr: string;
+  layerOcean: string;
+  layerSat: string;
+  layerSeamark: string;
+  layerLabels: string;
   allRegions: string;
   regionLabels: Record<string, string>;
   levelPrefix: string;
   depthPrefix: string;
   seasonPrefix: string;
+  profilerTitle: string;
+  diveHereBtn: string;
+  saveSpotBtn: string;
+  savedTitle: string;
+  googleMapsBtn: string;
+  openSeaMapBtn: string;
+  tapHint: string;
 }
 
 const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
   'zh-TW': {
-    title: (c, s) => `🌍 世界潛水地圖（${c} 個國家 · ${s} 個知名潛點）`,
-    subtitle: '點選地圖標記或國家列表查看潛點資訊、推薦潛水季節與等級難度',
-    searchPlaceholder: '搜尋國家、潛點或特色（如：鎚頭鯊、沈船、洞穴）...',
-    allRegions: '全部區域',
+    title: (c, s) => `🌍 真實海圖與世界潛水地圖（${c} 國 · ${s} 潛點）`,
+    subtitle: '即時 Esri 海洋等深線海圖＋OpenSeaMap 航標疊層，支援貼上 Google 地圖連結或點選海域直接生成 3D 潛點',
+    searchPlaceholder: '搜尋國家、潛點或特色（鎚頭鯊、沈船、洞穴）...',
+    coordPlaceholder: '貼上 Google 地圖網址或經緯度（如 21.932, 120.745）',
+    parseBtn: '解析定位',
+    parseErr: '找不到有效座標，請貼上 Google 地圖連結或輸入「緯度, 經度」',
+    layerOcean: '海圖等深線',
+    layerSat: '衛星珊瑚礁',
+    layerSeamark: 'OpenSeaMap 航標',
+    layerLabels: '海洋地名',
+    allRegions: '全部',
     regionLabels: {
       'Asia-Pacific': '亞太區',
       Americas: '美洲區',
@@ -34,13 +87,27 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     },
     levelPrefix: '等級：',
     depthPrefix: '深度 ',
-    seasonPrefix: '🗓️ 推薦季節：',
+    seasonPrefix: '🗓️ 季節：',
+    profilerTitle: '2D 海床等深剖面圖（點選海圖可即時重新取樣）',
+    diveHereBtn: '🤿 生成此處 3D 潛點並設為目標',
+    saveSpotBtn: '⭐ 收藏海圖潛點',
+    savedTitle: '已收藏的自訂海圖潛點',
+    googleMapsBtn: 'Google 地圖',
+    openSeaMapBtn: 'OpenSeaMap 海圖',
+    tapHint: '拖曳平移 · 點擊任一海域插旗產生真實等深線潛點',
   },
   'zh-CN': {
-    title: (c, s) => `🌍 世界潜水地图（${c} 个国家 · ${s} 个知名潜点）`,
-    subtitle: '点选地图标记或国家列表查看潜点信息、推荐潜水季节与等级难度',
-    searchPlaceholder: '搜索国家、潜点或特色（如：锤头鲨、沉船、洞穴）...',
-    allRegions: '全部区域',
+    title: (c, s) => `🌍 真实海图与世界潜水地图（${c} 国 · ${s} 潜点）`,
+    subtitle: '实时 Esri 海洋等深线海图＋OpenSeaMap 航标叠层，支持粘贴 Google 地图链接或点选海域直接生成 3D 潜点',
+    searchPlaceholder: '搜索国家、潜点或特色（锤头鲨、沉船、洞穴）...',
+    coordPlaceholder: '粘贴 Google 地图网址或经纬度（如 21.932, 120.745）',
+    parseBtn: '解析定位',
+    parseErr: '未找到有效坐标，请粘贴 Google 地图链接或输入“纬度, 经度”',
+    layerOcean: '海图等深线',
+    layerSat: '卫星珊瑚礁',
+    layerSeamark: 'OpenSeaMap 航标',
+    layerLabels: '海洋地名',
+    allRegions: '全部',
     regionLabels: {
       'Asia-Pacific': '亚太区',
       Americas: '美洲区',
@@ -49,13 +116,27 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     },
     levelPrefix: '等级：',
     depthPrefix: '深度 ',
-    seasonPrefix: '🗓️ 推荐季节：',
+    seasonPrefix: '🗓️ 季节：',
+    profilerTitle: '2D 海床等深剖面图（点选海图可即时重新采样）',
+    diveHereBtn: '🤿 生成此处 3D 潜点并设为目标',
+    saveSpotBtn: '⭐ 收藏海图潜点',
+    savedTitle: '已收藏的自定义海图潜点',
+    googleMapsBtn: 'Google 地图',
+    openSeaMapBtn: 'OpenSeaMap 海图',
+    tapHint: '拖动平移 · 点击任一海域插旗产生真实等深线潜点',
   },
   ja: {
-    title: (c, s) => `🌍 世界ダイビングマップ（${c} ヶ国 · ${s} 名所スポット）`,
-    subtitle: 'マップのピンまたは国一覧から、ダイブポイント情報・ベストシーズン・難易度を確認できます',
-    searchPlaceholder: '国・ポイント名・特徴（ハンマーヘッド、沈船、洞窟など）を検索...',
-    allRegions: 'すべての地域',
+    title: (c, s) => `🌍 リアル海図＆世界ダイビングマップ（${c}ヶ国 · ${s}スポット）`,
+    subtitle: 'Esri 海洋等深線マップ＋OpenSeaMap 航路標識レイヤー。GoogleマップURLや海域タップで3D潜点を自動生成',
+    searchPlaceholder: '国・ポイント名・特徴を検索...',
+    coordPlaceholder: 'GoogleマップURLまたは緯度経度（例: 26.866, 127.848）',
+    parseBtn: '座標解析',
+    parseErr: '有効な座標が見つかりませんでした',
+    layerOcean: '海洋等深線',
+    layerSat: '衛星リーフ',
+    layerSeamark: 'OpenSeaMap',
+    layerLabels: '地名ラベル',
+    allRegions: 'すべて',
     regionLabels: {
       'Asia-Pacific': 'アジア太平洋',
       Americas: 'アメリカ大陸',
@@ -64,13 +145,27 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     },
     levelPrefix: 'レベル：',
     depthPrefix: '水深 ',
-    seasonPrefix: '🗓️ おすすめ時期：',
+    seasonPrefix: '🗓️ 時期：',
+    profilerTitle: '2D 海底断面プロファイル',
+    diveHereBtn: '🤿 この海域で3D潜点を生成して選択',
+    saveSpotBtn: '⭐ 保存',
+    savedTitle: '保存済みの海図ポイント',
+    googleMapsBtn: 'Googleマップ',
+    openSeaMapBtn: 'OpenSeaMap',
+    tapHint: 'ドラッグで移動・海域をクリックしてピン設置',
   },
   en: {
-    title: (c, s) => `🌍 World Dive Map (${c} Countries · ${s} Iconic Dive Sites)`,
-    subtitle: 'Select a map pin or country to view dive site info, recommended seasons, and certification level',
-    searchPlaceholder: 'Search country, dive site, or feature (e.g., hammerhead, wreck, cave)...',
-    allRegions: 'All Regions',
+    title: (c, s) => `🌍 Live Nautical Chart & World Dive Map (${c} Countries · ${s} Sites)`,
+    subtitle: 'Esri Ocean Bathymetry + OpenSeaMap seamark overlay. Paste a Google Maps link or click ocean to generate a 3D dive site',
+    searchPlaceholder: 'Search country, dive site, or feature (hammerhead, wreck, cave)...',
+    coordPlaceholder: 'Paste Google Maps URL or lat, lng (e.g. 21.932, 120.745)',
+    parseBtn: 'Locate',
+    parseErr: 'No valid coordinates found — paste a Google Maps URL or "lat, lng"',
+    layerOcean: 'Ocean Bathymetry',
+    layerSat: 'Satellite Reef',
+    layerSeamark: 'OpenSeaMap',
+    layerLabels: 'Ocean Labels',
+    allRegions: 'All',
     regionLabels: {
       'Asia-Pacific': 'Asia-Pacific',
       Americas: 'Americas',
@@ -79,13 +174,27 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     },
     levelPrefix: 'Level: ',
     depthPrefix: 'Depth ',
-    seasonPrefix: '🗓️ Best Season: ',
+    seasonPrefix: '🗓️ Season: ',
+    profilerTitle: '2D Bathymetry Depth Cross-Section Profiler',
+    diveHereBtn: '🤿 Generate 3D Dive Site Here',
+    saveSpotBtn: '⭐ Save Chart Spot',
+    savedTitle: 'Saved Custom Chart Spots',
+    googleMapsBtn: 'Google Maps',
+    openSeaMapBtn: 'OpenSeaMap',
+    tapHint: 'Drag to pan · Click ocean anywhere to drop a pin & sample depth profile',
   },
   fr: {
-    title: (c, s) => `🌍 Carte Mondiale de Plongée (${c} Pays · ${s} Sites Emblématiques)`,
-    subtitle: 'Sélectionnez un repère ou un pays pour voir les infos du site, la saison idéale et le niveau requis',
-    searchPlaceholder: 'Rechercher pays, site ou attraction (marteau, épave, grotte)...',
-    allRegions: 'Toutes les régions',
+    title: (c, s) => `🌍 Carte Marine Réelle & Sites Mondiaux (${c} Pays · ${s} Sites)`,
+    subtitle: 'Bathymétrie Esri Ocean + balises OpenSeaMap. Collez un lien Google Maps ou cliquez sur l’océan pour générer un site 3D',
+    searchPlaceholder: 'Rechercher pays, site ou attraction...',
+    coordPlaceholder: 'Coller un lien Google Maps ou lat, lng (ex. 21.932, 120.745)',
+    parseBtn: 'Localiser',
+    parseErr: 'Coordonnées invalides — entrez un lien Google Maps ou "lat, lng"',
+    layerOcean: 'Bathymétrie',
+    layerSat: 'Satellite',
+    layerSeamark: 'OpenSeaMap',
+    layerLabels: 'Étiquettes',
+    allRegions: 'Tous',
     regionLabels: {
       'Asia-Pacific': 'Asie-Pacifique',
       Americas: 'Amériques',
@@ -94,9 +203,19 @@ const WORLD_MAP_COPY: Record<LanguageCode, WorldMapCopy> = {
     },
     levelPrefix: 'Niveau : ',
     depthPrefix: 'Prof. ',
-    seasonPrefix: '🗓️ Saison idéale : ',
+    seasonPrefix: '🗓️ Saison : ',
+    profilerTitle: 'Profil bathymétrique 2D des fonds marins',
+    diveHereBtn: '🤿 Générer ce site 3D',
+    saveSpotBtn: '⭐ Enregistrer',
+    savedTitle: 'Sites personnalisés enregistrés',
+    googleMapsBtn: 'Google Maps',
+    openSeaMapBtn: 'OpenSeaMap',
+    tapHint: 'Glisser pour déplacer · Cliquer en mer pour échantillonner la profondeur',
   },
 };
+
+const TILE_SIZE = 256;
+const MAP_HEIGHT = 270;
 
 function getCountryLabel(c: CountryDiveProfile, lang: LanguageCode): string {
   return lang === 'en' || lang === 'fr' ? c.countryEn : c.countryZh;
@@ -106,10 +225,38 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
   open,
   lang = 'en',
   onClose,
+  onSelectDiveSite,
 }) => {
   const [selectedCode, setSelectedCode] = useState<string>('TW');
   const [regionFilter, setRegionFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
+
+  // Slippy Nautical Chart state
+  const [centerLat, setCenterLat] = useState(21.94);
+  const [centerLng, setCenterLng] = useState(120.78);
+  const [zoom, setZoom] = useState(4);
+  const [baseLayer, setBaseLayer] = useState<ChartBaseLayer>('esri-ocean');
+  const [showSeamarks, setShowSeamarks] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+
+  const [pinLat, setPinLat] = useState(21.932);
+  const [pinLng, setPinLng] = useState(120.745);
+  const [pinLabel, setPinLabel] = useState('墾丁出海口 · Kenting Reef');
+  const [coordInput, setCoordInput] = useState('');
+  const [coordError, setCoordError] = useState('');
+  const [savedSpots, setSavedSpots] = useState<DiveSite[]>(() => loadSavedChartSites());
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+
+  const mapBoxRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ active: boolean; moved: boolean; startX: number; startY: number; startTx: number; startTy: number }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    startTx: 0,
+    startTy: 0,
+  });
+
   const copy = WORLD_MAP_COPY[lang] ?? WORLD_MAP_COPY.en;
 
   const filteredCountries = useMemo(() => {
@@ -138,6 +285,21 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
     );
   }, [filteredCountries, selectedCode]);
 
+  const heroPhoto = useMemo(
+    () => getCountryHeroPhoto(activeCountry.code, activeCountry.regionGroup),
+    [activeCountry.code, activeCountry.regionGroup]
+  );
+
+  const bathyProfile = useMemo(
+    () => estimateBathymetryProfile(pinLat, pinLng),
+    [pinLat, pinLng]
+  );
+
+  const externalLinks = useMemo(
+    () => buildExternalChartLinks(pinLat, pinLng),
+    [pinLat, pinLng]
+  );
+
   const totalSitesCount = useMemo(
     () => WORLD_DIVE_COUNTRIES.reduce((acc, c) => acc + c.sites.length, 0),
     []
@@ -145,11 +307,142 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
 
   if (!open) return null;
 
-  // Equirectangular projection into 720x320 SVG map
-  const project = (lat: number, lng: number) => ({
-    x: ((lng + 180) / 360) * 720,
-    y: ((90 - lat) / 180) * 320,
+  const focusCoords = (lat: number, lng: number, label: string, nextZoom?: number) => {
+    setCenterLat(lat);
+    setCenterLng(lng);
+    setPinLat(lat);
+    setPinLng(lng);
+    setPinLabel(label);
+    if (nextZoom !== undefined) setZoom(nextZoom);
+    setCoordError('');
+  };
+
+  const handleSelectCountry = (c: CountryDiveProfile) => {
+    setSelectedCode(c.code);
+    setPhotoSrc(null);
+    focusCoords(c.lat, c.lng, getCountryLabel(c, lang), Math.max(zoom, 5));
+  };
+
+  const handleParseCoord = () => {
+    const parsed = parseGoogleMapsCoordInput(coordInput);
+    if (!parsed) {
+      setCoordError(copy.parseErr);
+      return;
+    }
+    focusCoords(
+      parsed.lat,
+      parsed.lng,
+      parsed.label || `${parsed.lat.toFixed(3)}, ${parsed.lng.toFixed(3)}`,
+      Math.max(zoom, 10)
+    );
+  };
+
+  const handleGenerateAndDive = () => {
+    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel);
+    if (onSelectDiveSite) {
+      onSelectDiveSite(generated);
+    } else {
+      setSavedSpots(saveChartSite(generated));
+      onClose();
+    }
+  };
+
+  const handleSaveCurrentSpot = () => {
+    const generated = generateBathymetryDiveSite(pinLat, pinLng, pinLabel);
+    setSavedSpots(saveChartSite(generated));
+  };
+
+  // Compute visible slippy map tiles around center
+  const viewW = mapBoxRef.current?.clientWidth || 760;
+  const viewH = MAP_HEIGHT;
+  const centerWorld = latLngToWorldTile(centerLat, centerLng, zoom);
+  const maxTiles = Math.pow(2, zoom);
+
+  const halfTilesX = Math.ceil(viewW / TILE_SIZE / 2) + 1;
+  const halfTilesY = Math.ceil(viewH / TILE_SIZE / 2) + 1;
+  const cTileX = Math.floor(centerWorld.tx);
+  const cTileY = Math.floor(centerWorld.ty);
+
+  const tiles: { key: string; x: number; y: number; left: number; top: number }[] = [];
+  for (let dy = -halfTilesY; dy <= halfTilesY; dy++) {
+    const ty = cTileY + dy;
+    if (ty < 0 || ty >= maxTiles) continue;
+    for (let dx = -halfTilesX; dx <= halfTilesX; dx++) {
+      const tx = cTileX + dx;
+      const left = viewW / 2 + (tx - centerWorld.tx) * TILE_SIZE;
+      const top = viewH / 2 + (ty - centerWorld.ty) * TILE_SIZE;
+      if (left > viewW || left + TILE_SIZE < 0 || top > viewH || top + TILE_SIZE < 0) continue;
+      tiles.push({ key: `${zoom}-${tx}-${ty}`, x: tx, y: ty, left, top });
+    }
+  }
+
+  const projectToView = (lat: number, lng: number) => {
+    const pt = latLngToWorldTile(lat, lng, zoom);
+    let dxTiles = pt.tx - centerWorld.tx;
+    if (dxTiles > maxTiles / 2) dxTiles -= maxTiles;
+    if (dxTiles < -maxTiles / 2) dxTiles += maxTiles;
+    return {
+      x: viewW / 2 + dxTiles * TILE_SIZE,
+      y: viewH / 2 + (pt.ty - centerWorld.ty) * TILE_SIZE,
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTx: centerWorld.tx,
+      startTy: centerWorld.ty,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.hypot(dx, dy) > 5) dragRef.current.moved = true;
+    const nextTx = dragRef.current.startTx - dx / TILE_SIZE;
+    const nextTy = Math.max(0.2, Math.min(maxTiles - 0.2, dragRef.current.startTy - dy / TILE_SIZE));
+    const ll = worldTileToLatLng(nextTx, nextTy, zoom);
+    setCenterLat(ll.lat);
+    setCenterLng(ll.lng);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!wasMoved && mapBoxRef.current) {
+      const rect = mapBoxRef.current.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const clickTx = centerWorld.tx + (px - rect.width / 2) / TILE_SIZE;
+      const clickTy = centerWorld.ty + (py - rect.height / 2) / TILE_SIZE;
+      const ll = worldTileToLatLng(clickTx, clickTy, zoom);
+      setPinLat(Math.round(ll.lat * 10000) / 10000);
+      setPinLng(Math.round(ll.lng * 10000) / 10000);
+      setPinLabel(`${ll.lat.toFixed(3)}°, ${ll.lng.toFixed(3)}°`);
+    }
+  };
+
+  const pinPx = projectToView(pinLat, pinLng);
+
+  // Build 2D Bathymetry Depth Cross-Section SVG path
+  const profW = 460;
+  const profH = 104;
+  const maxChartDepth = Math.max(40, bathyProfile.estimatedMaxDepthM + 4);
+  const depthY = (d: number) => 12 + (d / maxChartDepth) * (profH - 22);
+  const profPoints = bathyProfile.depthProfileM.map((d, idx) => {
+    const x = 18 + (idx / Math.max(1, bathyProfile.depthProfileM.length - 1)) * (profW - 36);
+    const y = depthY(d);
+    return { x, y, d };
   });
+  const profLine = profPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const profFill = `18,${profH - 6} ${profLine} ${profW - 18},${profH - 6}`;
 
   return (
     <div
@@ -157,19 +450,19 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
         position: 'fixed',
         inset: 0,
         zIndex: 80,
-        background: 'rgba(2, 10, 22, 0.86)',
+        background: 'rgba(2, 10, 22, 0.88)',
         backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 12,
+        padding: 10,
       }}
       onClick={onClose}
     >
       <div
         style={{
-          width: 'min(1040px, 100%)',
-          maxHeight: '92vh',
+          width: 'min(1120px, 100%)',
+          maxHeight: '94vh',
           background: 'linear-gradient(160deg, #07192d 0%, #03101f 100%)',
           border: '1px solid rgba(56, 189, 248, 0.35)',
           borderRadius: 18,
@@ -177,36 +470,36 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
           flexDirection: 'column',
           overflow: 'hidden',
           color: '#e0f2fe',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.65)',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.68)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div
           style={{
-            padding: '14px 18px',
+            padding: '10px 16px',
             borderBottom: '1px solid rgba(56, 189, 248, 0.2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 10,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Globe size={20} color="#38bdf8" />
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.08rem', color: '#f0f9ff' }}>
+              <h2 style={{ margin: 0, fontSize: '1.0rem', color: '#f0f9ff' }}>
                 {copy.title(WORLD_DIVE_COUNTRIES.length, totalSitesCount)}
               </h2>
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                {copy.subtitle}
-              </div>
+              <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{copy.subtitle}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             style={{
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               borderRadius: 10,
               border: '1px solid rgba(148,163,184,0.35)',
               background: 'rgba(15, 23, 42, 0.8)',
@@ -220,147 +513,11 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
           </button>
         </div>
 
-        {/* High-Detail Interactive World Dive Map SVG */}
-        <div style={{ padding: '10px 16px 4px', background: 'rgba(2, 16, 30, 0.85)' }}>
-          <svg
-            viewBox="0 0 720 320"
-            style={{
-              width: '100%',
-              maxHeight: 245,
-              borderRadius: 12,
-              background: 'radial-gradient(ellipse at 50% 42%, #0c4a6e 0%, #062847 55%, #021224 100%)',
-              border: '1px solid rgba(56,189,248,0.32)',
-            }}
-          >
-            <defs>
-              <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#334155" stopOpacity="0.82" />
-                <stop offset="100%" stopColor="#1e293b" stopOpacity="0.92" />
-              </linearGradient>
-              <filter id="pinGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="2.2" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* Longitude & Latitude Graticule */}
-            {[-60, -30, 0, 30, 60].map((latLine) => {
-              const yPos = ((90 - latLine) / 180) * 320;
-              return (
-                <line
-                  key={`lat-${latLine}`}
-                  x1="0"
-                  y1={yPos}
-                  x2="720"
-                  y2={yPos}
-                  stroke={latLine === 0 ? 'rgba(56,189,248,0.28)' : 'rgba(56,189,248,0.1)'}
-                  strokeDasharray={latLine === 0 ? '5 4' : '2 5'}
-                />
-              );
-            })}
-            {[-120, -60, 0, 60, 120].map((lngLine) => {
-              const xPos = ((lngLine + 180) / 360) * 720;
-              return (
-                <line
-                  key={`lng-${lngLine}`}
-                  x1={xPos}
-                  y1="0"
-                  x2={xPos}
-                  y2="320"
-                  stroke="rgba(56,189,248,0.1)"
-                  strokeDasharray="2 5"
-                />
-              );
-            })}
-
-            {/* Bathymetric Ocean Trench Contours */}
-            <path
-              d="M570,70 Q625,100 618,165 Q610,205 635,235 M120,125 Q165,160 185,200 M385,115 L415,155"
-              fill="none"
-              stroke="rgba(14, 165, 233, 0.25)"
-              strokeWidth="2.5"
-              strokeDasharray="3 3"
-            />
-
-            {/* Detailed Multi-Continent & Island Silhouettes */}
-            <g fill="url(#landGrad)" stroke="#64748b" strokeWidth="0.75" strokeLinejoin="round">
-              {/* North America */}
-              <path d="M52,55 L95,42 L150,38 L195,52 L212,72 L198,92 L182,102 L166,118 L158,136 L142,130 L128,118 L112,108 L95,92 L78,78 L52,68 Z" />
-              {/* Greenland */}
-              <path d="M235,24 L276,20 L288,44 L268,66 L242,58 Z" />
-              {/* Central America & Caribbean */}
-              <path d="M158,136 L176,144 L188,156 L196,164 L188,168 L172,154 Z" />
-              <path d="M192,134 L212,136 L216,142 L194,140 Z" />
-              {/* South America */}
-              <path d="M196,164 L222,162 L252,182 L264,205 L252,235 L234,265 L218,296 L204,298 L202,265 L196,225 L186,192 Z" />
-              {/* UK & Ireland */}
-              <path d="M338,60 L347,58 L349,72 L339,75 Z" />
-              {/* Scandinavia & Continental Europe */}
-              <path d="M352,42 L388,34 L408,42 L396,64 L372,66 L354,58 Z" />
-              <path d="M340,78 L368,68 L412,64 L424,84 L408,104 L388,106 L378,96 L364,104 L344,102 L334,92 Z" />
-              {/* Africa & Madagascar */}
-              <path d="M332,116 L374,114 L404,122 L424,148 L446,160 L438,186 L422,216 L402,252 L384,254 L368,218 L360,186 L336,174 L322,148 Z" />
-              <path d="M446,204 L456,200 L452,226 L442,224 Z" />
-              {/* Middle East & Arabian Peninsula */}
-              <path d="M416,112 L456,112 L472,132 L452,154 L428,150 L414,128 Z" />
-              {/* Asia Mainland, India & SE Asia */}
-              <path d="M412,56 L478,36 L568,38 L642,48 L662,64 L622,78 L602,94 L594,118 L576,142 L552,152 L538,172 L526,158 L512,138 L496,156 L484,142 L470,126 L454,110 L424,104 Z" />
-              {/* Japan, Taiwan, Philippines, Indonesia */}
-              <path d="M622,82 L636,72 L642,88 L628,102 Z" />
-              <path d="M598,118 L604,116 L604,128 L598,128 Z" />
-              <path d="M598,136 L608,138 L610,158 L598,156 Z" />
-              <path d="M542,174 L574,178 L598,186 L588,194 L548,186 Z" />
-              {/* Australia & New Zealand */}
-              <path d="M578,208 L624,196 L654,208 L664,238 L644,258 L614,256 L584,244 L572,226 Z" />
-              <path d="M694,252 L706,244 L702,268 L688,274 Z" />
-            </g>
-
-            {/* Country Pins */}
-            {filteredCountries.map((c) => {
-              const p = project(c.lat, c.lng);
-              const isSelected = c.code === activeCountry.code;
-              return (
-                <g
-                  key={c.code}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setSelectedCode(c.code)}
-                >
-                  {isSelected && (
-                    <circle cx={p.x} cy={p.y} r="10" fill="rgba(250, 204, 21, 0.25)" stroke="#fde047" strokeWidth="1.2" />
-                  )}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={isSelected ? 5.2 : 3.6}
-                    fill={isSelected ? '#facc15' : '#38bdf8'}
-                    stroke="#020617"
-                    strokeWidth="1"
-                  />
-                  {isSelected && (
-                    <text
-                      x={p.x}
-                      y={p.y - 9}
-                      textAnchor="middle"
-                      fontSize="9.5"
-                      fontWeight="800"
-                      fill="#fef08a"
-                    >
-                      {getCountryLabel(c, lang)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Search & Region Filter */}
+        {/* Google Maps URL / Coordinate Parser + Layer Toggles */}
         <div
           style={{
-            padding: '8px 16px',
+            padding: '8px 14px',
+            background: 'rgba(3, 19, 34, 0.92)',
             borderBottom: '1px solid rgba(56, 189, 248, 0.16)',
             display: 'flex',
             flexWrap: 'wrap',
@@ -368,122 +525,575 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
             alignItems: 'center',
           }}
         >
-          <div style={{ position: 'relative', flex: '1 1 200px' }}>
-            <Search
-              size={14}
-              color="#7dd3fc"
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
-            />
+          <div style={{ display: 'flex', flex: '1 1 280px', gap: 6 }}>
             <input
               type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={copy.searchPlaceholder}
+              value={coordInput}
+              onChange={(e) => setCoordInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleParseCoord();
+              }}
+              placeholder={copy.coordPlaceholder}
               style={{
-                width: '100%',
-                padding: '6px 10px 6px 30px',
+                flex: 1,
+                padding: '6px 10px',
                 borderRadius: 10,
-                border: '1px solid rgba(56,189,248,0.3)',
-                background: 'rgba(15, 23, 42, 0.75)',
+                border: '1px solid rgba(56,189,248,0.35)',
+                background: 'rgba(15, 23, 42, 0.82)',
                 color: '#f8fafc',
-                fontSize: '0.8rem',
+                fontSize: '0.76rem',
               }}
             />
-          </div>
-          {['all', 'Asia-Pacific', 'Americas', 'Europe & Atlantic', 'Red Sea & Africa'].map((rg) => (
             <button
-              key={rg}
               type="button"
-              onClick={() => setRegionFilter(rg)}
+              onClick={handleParseCoord}
               style={{
-                padding: '5px 10px',
-                borderRadius: 999,
-                border: regionFilter === rg ? '1px solid #38bdf8' : '1px solid rgba(148,163,184,0.25)',
-                background: regionFilter === rg ? 'rgba(2, 132, 199, 0.45)' : 'rgba(15, 23, 42, 0.65)',
-                color: '#e0f2fe',
-                fontSize: '0.73rem',
+                padding: '6px 12px',
+                borderRadius: 10,
+                border: '1px solid #38bdf8',
+                background: 'rgba(2, 132, 199, 0.55)',
+                color: '#f0f9ff',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
-              {rg === 'all' ? copy.allRegions : (copy.regionLabels[rg] ?? rg)}
+              <Compass size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+              {copy.parseBtn}
             </button>
-          ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+            <Layers size={14} color="#7dd3fc" />
+            <button
+              type="button"
+              onClick={() => setBaseLayer('esri-ocean')}
+              style={chipStyle(baseLayer === 'esri-ocean')}
+            >
+              {copy.layerOcean}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBaseLayer('esri-satellite')}
+              style={chipStyle(baseLayer === 'esri-satellite')}
+            >
+              {copy.layerSat}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSeamarks((v) => !v)}
+              style={chipStyle(showSeamarks)}
+            >
+              ⚓ {copy.layerSeamark}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLabels((v) => !v)}
+              style={chipStyle(showLabels)}
+            >
+              {copy.layerLabels}
+            </button>
+          </div>
+          {coordError && (
+            <div style={{ width: '100%', fontSize: '0.72rem', color: '#fca5a5' }}>{coordError}</div>
+          )}
         </div>
 
-        {/* Split Country Selector + Site Cards */}
+        {/* Interactive Real Slippy Bathymetry & Nautical Chart */}
+        <div
+          ref={mapBoxRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: MAP_HEIGHT,
+            overflow: 'hidden',
+            background: '#052b47',
+            cursor: 'grab',
+            userSelect: 'none',
+            touchAction: 'none',
+            flexShrink: 0,
+            borderBottom: '1px solid rgba(56, 189, 248, 0.28)',
+          }}
+        >
+          {/* Base Ocean / Satellite Tiles */}
+          {tiles.map((t) => (
+            <React.Fragment key={t.key}>
+              <img
+                src={getTileUrl(baseLayer, zoom, t.x, t.y)}
+                alt=""
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  left: t.left,
+                  top: t.top,
+                  width: TILE_SIZE + 1,
+                  height: TILE_SIZE + 1,
+                  pointerEvents: 'none',
+                }}
+              />
+              {showLabels && baseLayer === 'esri-ocean' && (
+                <img
+                  src={getTileUrl('esri-ocean-ref', zoom, t.x, t.y)}
+                  alt=""
+                  draggable={false}
+                  style={{
+                    position: 'absolute',
+                    left: t.left,
+                    top: t.top,
+                    width: TILE_SIZE + 1,
+                    height: TILE_SIZE + 1,
+                    pointerEvents: 'none',
+                    opacity: 0.9,
+                  }}
+                />
+              )}
+              {showSeamarks && zoom >= 4 && (
+                <img
+                  src={getTileUrl('openseamap', zoom, t.x, t.y)}
+                  alt=""
+                  draggable={false}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                  style={{
+                    position: 'absolute',
+                    left: t.left,
+                    top: t.top,
+                    width: TILE_SIZE + 1,
+                    height: TILE_SIZE + 1,
+                    pointerEvents: 'none',
+                  }}
+                />
+              )}
+            </React.Fragment>
+          ))}
+
+          {/* Country Markers */}
+          {filteredCountries.map((c) => {
+            const p = projectToView(c.lat, c.lng);
+            if (p.x < -16 || p.x > viewW + 16 || p.y < -16 || p.y > viewH + 16) return null;
+            const isSel = c.code === activeCountry.code;
+            return (
+              <button
+                key={c.code}
+                type="button"
+                title={`${getCountryLabel(c, lang)} (${c.sites.length})`}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  handleSelectCountry(c);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: p.x,
+                  top: p.y,
+                  transform: 'translate(-50%, -50%)',
+                  width: isSel ? 18 : 12,
+                  height: isSel ? 18 : 12,
+                  borderRadius: '50%',
+                  border: isSel ? '2.5px solid #fef08a' : '1.5px solid #020617',
+                  background: isSel ? '#f97316' : '#0ea5e9',
+                  boxShadow: isSel ? '0 0 12px rgba(250,204,21,0.9)' : '0 2px 6px rgba(0,0,0,0.6)',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              />
+            );
+          })}
+
+          {/* Dropped Sample Pin */}
+          {pinPx.x >= -20 && pinPx.x <= viewW + 20 && pinPx.y >= -20 && pinPx.y <= viewH + 20 && (
+            <div
+              style={{
+                position: 'absolute',
+                left: pinPx.x,
+                top: pinPx.y,
+                transform: 'translate(-50%, -95%)',
+                pointerEvents: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+              }}
+            >
+              <span
+                style={{
+                  padding: '2px 7px',
+                  borderRadius: 6,
+                  background: 'rgba(2, 16, 28, 0.9)',
+                  border: '1px solid #facc15',
+                  color: '#fef08a',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  marginBottom: 2,
+                }}
+              >
+                {pinLabel} · {bathyProfile.estimatedMaxDepthM}m
+              </span>
+              <Anchor size={20} color="#facc15" style={{ filter: 'drop-shadow(0 2px 4px #000)' }} />
+            </div>
+          )}
+
+          {/* Zoom Controls */}
+          <div style={{ position: 'absolute', right: 10, top: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setZoom((z) => Math.min(13, z + 1))}
+              style={zoomBtnStyle}
+              aria-label="Zoom in"
+            >
+              <Plus size={16} />
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setZoom((z) => Math.max(2, z - 1))}
+              style={zoomBtnStyle}
+              aria-label="Zoom out"
+            >
+              <Minus size={16} />
+            </button>
+            <div
+              style={{
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                textAlign: 'center',
+                padding: '2px 4px',
+                borderRadius: 6,
+                background: 'rgba(2,16,28,0.85)',
+                color: '#7dd3fc',
+              }}
+            >
+              z{zoom}
+            </div>
+          </div>
+
+          {/* Hint + External Map Deep-Links */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 10,
+              bottom: 8,
+              right: 10,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              pointerEvents: 'none',
+            }}
+          >
+            <span
+              style={{
+                padding: '3px 9px',
+                borderRadius: 999,
+                background: 'rgba(2, 16, 28, 0.84)',
+                fontSize: '0.68rem',
+                color: '#bae6fd',
+                border: '1px solid rgba(56,189,248,0.35)',
+              }}
+            >
+              {copy.tapHint}
+            </span>
+            <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+              <a
+                href={externalLinks.googleMapsTerrainUrl}
+                target="_blank"
+                rel="noreferrer"
+                onPointerDown={(e) => e.stopPropagation()}
+                style={extLinkStyle}
+              >
+                <ExternalLink size={12} /> {copy.googleMapsBtn}
+              </a>
+              <a
+                href={externalLinks.openSeaMapUrl}
+                target="_blank"
+                rel="noreferrer"
+                onPointerDown={(e) => e.stopPropagation()}
+                style={extLinkStyle}
+              >
+                <ExternalLink size={12} /> {copy.openSeaMapBtn}
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Lower Split Body: Country List + Representative Photo + 2D Bathymetry Profiler + Sites */}
         <div
           style={{
             flex: 1,
+            overflowY: 'auto',
             display: 'grid',
-            gridTemplateColumns: 'minmax(180px, 240px) 1fr',
-            overflow: 'hidden',
+            gridTemplateColumns: 'minmax(170px, 230px) 1fr',
+            minHeight: 220,
           }}
         >
-          {/* Country List */}
+          {/* Left: Region Filter & Country List */}
           <div
             style={{
-              overflowY: 'auto',
               borderRight: '1px solid rgba(56, 189, 248, 0.16)',
               padding: 10,
               display: 'flex',
               flexDirection: 'column',
-              gap: 4,
+              gap: 6,
             }}
           >
-            {filteredCountries.map((c) => {
-              const active = c.code === activeCountry.code;
-              return (
+            <div style={{ position: 'relative' }}>
+              <Search size={13} color="#7dd3fc" style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)' }} />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={copy.searchPlaceholder}
+                style={{
+                  width: '100%',
+                  padding: '5px 8px 5px 27px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(56,189,248,0.28)',
+                  background: 'rgba(15, 23, 42, 0.78)',
+                  color: '#f8fafc',
+                  fontSize: '0.74rem',
+                }}
+              />
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              {['all', 'Asia-Pacific', 'Americas', 'Europe & Atlantic', 'Red Sea & Africa'].map((rg) => (
                 <button
-                  key={c.code}
+                  key={rg}
                   type="button"
-                  onClick={() => setSelectedCode(c.code)}
-                  style={{
-                    textAlign: 'left',
-                    padding: '7px 10px',
-                    borderRadius: 10,
-                    border: active ? '1px solid #38bdf8' : '1px solid transparent',
-                    background: active ? 'rgba(2, 132, 199, 0.35)' : 'transparent',
-                    color: active ? '#ffffff' : '#cbd5e1',
-                    fontSize: '0.8rem',
-                    fontWeight: active ? 800 : 500,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                  }}
+                  onClick={() => setRegionFilter(rg)}
+                  style={chipStyle(regionFilter === rg)}
                 >
-                  <span>{getCountryLabel(c, lang)}</span>
-                  <span style={{ fontSize: '0.7rem', color: '#7dd3fc' }}>{c.sites.length}</span>
+                  {rg === 'all' ? copy.allRegions : (copy.regionLabels[rg] ?? rg)}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 260, overflowY: 'auto' }}>
+              {filteredCountries.map((c) => {
+                const active = c.code === activeCountry.code;
+                return (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => handleSelectCountry(c)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '6px 9px',
+                      borderRadius: 9,
+                      border: active ? '1px solid #38bdf8' : '1px solid transparent',
+                      background: active ? 'rgba(2, 132, 199, 0.35)' : 'transparent',
+                      color: active ? '#fff' : '#cbd5e1',
+                      fontSize: '0.78rem',
+                      fontWeight: active ? 800 : 500,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <span>{getCountryLabel(c, lang)}</span>
+                    <span style={{ fontSize: '0.68rem', color: '#7dd3fc' }}>{c.sites.length}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Active Country Sites */}
-          <div style={{ overflowY: 'auto', padding: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <MapPin size={18} color="#facc15" />
-              <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#ffffff' }}>
-                {getCountryLabel(activeCountry, lang)} ({activeCountry.countryEn})
-              </h3>
-              <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-                · {copy.regionLabels[activeCountry.regionGroup] ?? activeCountry.regionGroup}
-              </span>
+          {/* Right: 2D Bathymetry Profiler + Country Photo + Saved Spots + Dive Site Cards */}
+          <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {/* Top Grid: 16:9 Hero Photo + 2D Bathymetry Cross-Section Profiler */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+              {/* 16:9 Representative Photo Card */}
+              <div
+                style={{
+                  position: 'relative',
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  background: '#082f49',
+                  aspectRatio: '16 / 9',
+                }}
+              >
+                <img
+                  src={photoSrc ?? heroPhoto.photoUrl}
+                  alt={heroPhoto.caption}
+                  onError={() => setPhotoSrc(heroPhoto.fallbackUrl)}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 'auto 0 0 0',
+                    padding: '14px 10px 7px',
+                    background: 'linear-gradient(180deg, transparent 0%, rgba(2,10,22,0.88) 100%)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-end',
+                    gap: 6,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#fff' }}>
+                      {getCountryLabel(activeCountry, lang)} ({activeCountry.countryEn})
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: '#bae6fd' }}>{heroPhoto.caption}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2D Bathymetry Depth Cross-Section Profiler */}
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 12,
+                  background: 'rgba(15, 23, 42, 0.78)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', fontWeight: 700, color: '#7dd3fc' }}>
+                  <span>📊 {copy.profilerTitle}</span>
+                  <span>
+                    {bathyProfile.minReefDepthM}–{bathyProfile.estimatedMaxDepthM}m · {bathyProfile.slopeDegrees}°
+                  </span>
+                </div>
+                <svg viewBox={`0 0 ${profW} ${profH}`} style={{ width: '100%', height: 96, borderRadius: 8, background: '#031526' }}>
+                  {[
+                    { d: 0, label: '0m', color: '#bae6fd' },
+                    { d: 5, label: '5m Stop', color: '#34d399' },
+                    { d: 18, label: '18m OW', color: '#38bdf8' },
+                    { d: 30, label: '30m AOW', color: '#fbbf24' },
+                    { d: 40, label: '40m Rec', color: '#f87171' },
+                  ].map((ln) => (
+                    <g key={ln.d}>
+                      <line
+                        x1="18"
+                        y1={depthY(ln.d)}
+                        x2={profW - 18}
+                        y2={depthY(ln.d)}
+                        stroke={ln.color}
+                        strokeDasharray="4 4"
+                        strokeWidth="0.9"
+                        opacity="0.55"
+                      />
+                      <text x="20" y={depthY(ln.d) - 2} fill={ln.color} fontSize="8" fontWeight="700">
+                        {ln.label}
+                      </text>
+                    </g>
+                  ))}
+                  <polygon points={profFill} fill="rgba(14,165,233,0.28)" />
+                  <polyline points={profLine} fill="none" stroke="#38bdf8" strokeWidth="2.4" strokeLinejoin="round" />
+                  {profPoints.map((pt, idx) => (
+                    <circle key={idx} cx={pt.x} cy={pt.y} r="2.2" fill="#fde047" />
+                  ))}
+                </svg>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAndDive}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      borderRadius: 9,
+                      border: 'none',
+                      background: 'linear-gradient(90deg, #0284c7, #0ea5e9)',
+                      color: '#fff',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {copy.diveHereBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveCurrentSpot}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: 9,
+                      border: '1px solid rgba(250,204,21,0.55)',
+                      background: 'rgba(113,63,18,0.45)',
+                      color: '#fef08a',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Star size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                    {copy.saveSpotBtn}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div style={{ display: 'grid', gap: 10 }}>
+
+            {/* Saved Custom Chart Spots */}
+            {savedSpots.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#fde047' }}>
+                  ⭐ {copy.savedTitle} ({savedSpots.length})
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {savedSpots.map((sp) => (
+                    <div
+                      key={sp.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '4px 8px',
+                        borderRadius: 999,
+                        background: 'rgba(15, 23, 42, 0.8)',
+                        border: '1px solid rgba(250, 204, 21, 0.35)',
+                        fontSize: '0.72rem',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onSelectDiveSite) onSelectDiveSite(sp);
+                          else if (sp.longitude !== undefined) focusCoords(sp.latitude, sp.longitude, sp.name, 10);
+                        }}
+                        style={{ background: 'none', border: 'none', color: '#fef08a', cursor: 'pointer', fontWeight: 700, padding: 0 }}
+                      >
+                        {sp.name} ({sp.maxDepthM}m)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSavedSpots(deleteSavedChartSite(sp.id))}
+                        style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0, display: 'flex' }}
+                        aria-label="Delete saved spot"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Active Country Dive Sites */}
+            <div style={{ display: 'grid', gap: 8 }}>
               {activeCountry.sites.map((s) => (
                 <div
                   key={s.name}
                   style={{
-                    padding: 12,
-                    borderRadius: 12,
-                    background: 'rgba(15, 23, 42, 0.7)',
+                    padding: 10,
+                    borderRadius: 11,
+                    background: 'rgba(15, 23, 42, 0.72)',
                     border: '1px solid rgba(56, 189, 248, 0.22)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                    <strong style={{ color: '#f8fafc', fontSize: '0.92rem' }}>{s.name}</strong>
-                    <div style={{ display: 'flex', gap: 6, fontSize: '0.72rem' }}>
+                    <strong style={{ color: '#f8fafc', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <MapPin size={14} color="#facc15" /> {s.name}
+                    </strong>
+                    <div style={{ display: 'flex', gap: 5, fontSize: '0.7rem' }}>
                       <span
                         style={{
                           padding: '2px 8px',
@@ -512,10 +1122,10 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#7dd3fc', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#7dd3fc', marginTop: 3 }}>
                     📍 {s.region} · {copy.seasonPrefix}{s.bestSeason}
                   </div>
-                  <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.45 }}>
+                  <p style={{ margin: '5px 0 0', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4 }}>
                     {s.info}
                   </p>
                 </div>
@@ -526,4 +1136,41 @@ export const WorldDiveMapModal: React.FC<WorldDiveMapModalProps> = ({
       </div>
     </div>
   );
+};
+
+const chipStyle = (active: boolean): React.CSSProperties => ({
+  padding: '4px 9px',
+  borderRadius: 999,
+  border: active ? '1px solid #38bdf8' : '1px solid rgba(148,163,184,0.28)',
+  background: active ? 'rgba(2, 132, 199, 0.5)' : 'rgba(15, 23, 42, 0.72)',
+  color: active ? '#f0f9ff' : '#cbd5e1',
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  cursor: 'pointer',
+});
+
+const zoomBtnStyle: React.CSSProperties = {
+  width: 30,
+  height: 30,
+  borderRadius: 8,
+  border: '1px solid rgba(56,189,248,0.45)',
+  background: 'rgba(2, 16, 28, 0.88)',
+  color: '#f0f9ff',
+  display: 'grid',
+  placeItems: 'center',
+  cursor: 'pointer',
+};
+
+const extLinkStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
+  padding: '3px 8px',
+  borderRadius: 999,
+  background: 'rgba(2, 16, 28, 0.88)',
+  border: '1px solid rgba(56,189,248,0.45)',
+  color: '#bae6fd',
+  fontSize: '0.68rem',
+  fontWeight: 700,
+  textDecoration: 'none',
 };
